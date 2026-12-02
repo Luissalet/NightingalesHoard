@@ -2,7 +2,7 @@
 
 `data_transform` recibe un nombre de operación y un objeto JSON en `params`.
 Primero usa la vista previa con `preview=true` (valor predeterminado); aplica
-con `preview=false` cuando el resultado sea correcto. `GET /api/transforms`
+con `preview=false` cuando el resultado sea correcto. `GET /data/api/transforms`
 devuelve este inventario en JSON; añade `?op=replace` para consultar una sola
 operación. Añade `&dataset=ventas` para incluir los nombres y tipos de columna,
 la versión actual y el número de filas de ese conjunto. Desde MCP, usa

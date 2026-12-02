@@ -133,12 +133,12 @@ useful as a starting point, not a live dashboard.
 
 ## API
 
-`/api/dac/semantic` (GET/PUT), `/api/dac/semantic/validate` (POST),
-`/api/dac/semantic/suggest?dataset=` (GET), `/api/dac/dashboards`
-(GET/POST), `/api/dac/dashboards/{slug}` (GET/PUT/DELETE),
-`/api/dac/dashboards/{slug}/rename`, `/validate`, `/render` (POST with
+`/data/api/dac/semantic` (GET/PUT), `/data/api/dac/semantic/validate` (POST),
+`/data/api/dac/semantic/suggest?dataset=` (GET), `/data/api/dac/dashboards`
+(GET/POST), `/data/api/dac/dashboards/{slug}` (GET/PUT/DELETE),
+`/data/api/dac/dashboards/{slug}/rename`, `/validate`, `/render` (POST with
 `{"filters": {...}}`), `/history`, `/diff?a=&b=current`, `/export`, and
-`/api/dac/dashboards/import`.
+`/data/api/dac/dashboards/import`.
 
 ## Agent tool
 

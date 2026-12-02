@@ -6,7 +6,7 @@ conservando el libro:
 
 En Datasets, **Conservar libro original (.xlsx)** aparece junto a la exportación
 plana. Consulta el inventario nativo y descarga la hoja del dataset/versión
-seleccionados mediante `POST /api/export/workbook/download` (`dataset` y `version`
+seleccionados mediante `POST /data/api/export/workbook/download` (`dataset` y `version`
 no negativa explícita). La ruta devuelve el archivo del motor existente. Cambiar
 dataset/versión retira el inventario y estado anteriores. La UI indica que se
 solicitó la descarga al navegador, sin afirmar que se guardó el archivo.
@@ -14,11 +14,11 @@ solicitó la descarga al navegador, sin afirmar que se guardó el archivo.
 1. Importa el archivo con `data_ingest(kind="file", path=..., name=...)`.
    Cada hoja seleccionada pasa a ser un dataset. El origen guarda una huella
    SHA-256, el inventario de hojas/tablas y las huellas de las partes OOXML.
-   Consulta `GET /api/workbooks/{dataset}` o `data_export(mode="inventory")`
+   Consulta `GET /data/api/workbooks/{dataset}` o `data_export(mode="inventory")`
    para ver el inventario y comprobar si el origen sigue intacto.
 2. Usa el flujo habitual de previsualización, transformación, controles y
    deshacer. Exporta una versión con `data_export(dataset=..., format="xlsx",
-   mode="preserve_workbook", version=...)` o `POST /api/export` con esos campos.
+   mode="preserve_workbook", version=...)` o `POST /data/api/export` con esos campos.
    Nightingale obtiene la hoja y la fila de encabezados del registro de
    importación de la versión cero.
 3. Se crea una copia en `data/exports/` y un recibo

@@ -2,7 +2,7 @@
 
 `data_transform` accepts one operation name and a JSON object in `params`.
 Preview first with `preview=true` (the default), then apply with `preview=false`
-when the proposed result is correct. `GET /api/transforms` returns this
+when the proposed result is correct. `GET /data/api/transforms` returns this
 operation inventory as JSON for clients that need machine-readable guidance;
 add `?op=replace` to retrieve just one contract. Add `&dataset=sales` to include
 that dataset's current column names and types, version, and row count. MCP-only

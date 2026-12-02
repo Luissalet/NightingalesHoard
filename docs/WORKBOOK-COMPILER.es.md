@@ -1,6 +1,6 @@
 # Libros de Excel como cálculo
 
-Nightingale compila un libro `.xlsx`/`.xlsm` en un cálculo ejecutable: lee las fórmulas y los valores que guardó Excel, separa **parámetros** (celdas que una fórmula lee directamente), **tablas** (celdas que solo se leen a través de rangos) y **resultados** (fórmulas que ninguna otra lee), y ejecuta cada fórmula con la semántica de Excel. Página **Libros Excel**, API `/api/sheets/*` y herramienta de agente `data_workbook`.
+Nightingale compila un libro `.xlsx`/`.xlsm` en un cálculo ejecutable: lee las fórmulas y los valores que guardó Excel, separa **parámetros** (celdas que una fórmula lee directamente), **tablas** (celdas que solo se leen a través de rangos) y **resultados** (fórmulas que ninguna otra lee), y ejecuta cada fórmula con la semántica de Excel. Página **Libros Excel**, API `/data/api/sheets/*` y herramienta de agente `data_workbook`.
 
 ## Qué hace
 
@@ -30,7 +30,7 @@ Funciones soportadas: aritmética y comparación con las reglas de tipos de Exce
 
 ## Explicar el cálculo
 
-Tres vistas sobre el mismo motor compilado (sin un segundo juego de fórmulas). Paneles de la página **Libros Excel**, `/api/sheets/{id}/sensitivity|scenarios|units` y las acciones `sensitivity`, `scenarios` y `units` de `data_workbook`. Cada ejecución queda en el registro de análisis.
+Tres vistas sobre el mismo motor compilado (sin un segundo juego de fórmulas). Paneles de la página **Libros Excel**, `/data/api/sheets/{id}/sensitivity|scenarios|units` y las acciones `sensitivity`, `scenarios` y `units` de `data_workbook`. Cada ejecución queda en el registro de análisis.
 
 - **Sensibilidad** (`action="sensitivity"`, `output`, `delta`, `steps`): cada parámetro numérico se cambia por separado en ±`delta` (10 % por defecto) o en un paso absoluto dado por parámetro, se recalcula la salida y se ordenan los parámetros por oscilación (|salida alta − salida baja|), con su peso sobre la oscilación total y el dominante. Los parámetros que no se varían (texto, booleanos, fechas, opciones de lista, base 0 sin paso absoluto) y los casos cuya salida es un error o no es un número se listan con el motivo, nunca se omiten. Los que no afectan a la salida se listan aparte. Sin `output`, cada resultado con etiqueta tiene su ordenación.
 - **Escenarios** (`action="scenarios"`, `op` = `list`, `save`, `delete`, `compare`): un escenario es un conjunto con nombre de valores de parámetros (`scenario`, `inputs`, `note` opcional) guardado con el libro. `compare` devuelve todos los resultados con etiqueta para la base y para cada escenario (`scenario_names`, por defecto todos), con la diferencia absoluta y relativa respecto a la base. Un escenario que no se puede evaluar sale en `failed`.
@@ -50,6 +50,6 @@ La revisión2 de2006 corrige también el selector de fecha de la página: toma e
 
 Conserva números, textos, booleanos, opciones de las listas de validación y fechas/horas. Usa el sistema 1900/1904 del libro. Los errores de Excel se muestran como errores y los resultados congelados se identifican. Permite fijar la fecha de HOY/AHORA y restablecer los parámetros originales. Comparte el cálculo y los límites del módulo Python: no reproduce una hoja de cálculo completa ni ejecuta macros.
 
-API: `GET /api/sheets/{id}/export.app.py`. MCP: `data_workbook` con `action="export"`, `workbook_id` y `format="app"`. Omitir `format`, o usar `"python"`, mantiene la exportación del módulo de cálculo. El archivo guardado por MCP coincide en bytes UTF-8 con la descarga HTTP, también en Windows.
+API: `GET /data/api/sheets/{id}/export.app.py`. MCP: `data_workbook` con `action="export"`, `workbook_id` y `format="app"`. Omitir `format`, o usar `"python"`, mantiene la exportación del módulo de cálculo. El archivo guardado por MCP coincide en bytes UTF-8 con la descarga HTTP, también en Windows.
 
 Caso inventado probado: presupuesto de mecanizado con unidades, precio, material, IVA, urgencia y fecha del pedido. Para 24 unidades de acero sin urgencia, entrega 617,83 € y fecha prevista 2026-11-10; la aplicación exportada y el cálculo nativo coinciden. Diez pruebas del exportador cubren ambos sistemas de fechas, tipos, congelados, errores, conversión de entradas JavaScript, API/herramienta y servidor real con `python -I -S`. La capacidad 2011 revisión 2 está aprobada e integrada en c6781c2, conservando la corrección 2006 y los módulos de datos actuales.

@@ -15,11 +15,11 @@ outputs and optimization/Pareto results go to new datasets, exactly like the ori
 
 Reached two ways:
 
-- **REST**: `/api/lab/*`, documented below.
+- **REST**: `/data/api/lab/*`, documented below.
 - **MCP/agent tools**: new `mode`s on `data_profile` and new `action`s on `data_model` — see
   `docs/MCP.md`. The tool catalogue stays at 18 tools; nothing new was added.
 
-Every call is recorded in the analysis log (`data_log` / `GET /api/log`) with an id like
+Every call is recorded in the analysis log (`data_log` / `GET /data/api/log`) with an id like
 `N-000123`, same as every other operation in the app.
 
 ## The model registry vs. the original `data_model`
@@ -29,7 +29,7 @@ The original `model_train`/`model_cluster`/`model_forecast` methods (and their `
 do not persist a model artifact to disk, so they can't later be evaluated/tuned/explained/
 optimized.
 
-Lab adds a second, persisted path: `POST /api/lab/models/train` (or `data_model` with `lab=true`)
+Lab adds a second, persisted path: `POST /data/api/lab/models/train` (or `data_model` with `lab=true`)
 trains through a larger backend registry and saves the fitted model (joblib, or pickle as a
 fallback when joblib isn't importable — in practice joblib is always present, since scikit-learn
 depends on it) under `<data_dir>/lab_models/model_<id>.joblib`, with its row in the same `models`
@@ -39,7 +39,7 @@ its `model_id`.
 
 ## 1. EDA / quality score / drift
 
-### `GET /api/lab/datasets/{name}/eda`
+### `GET /data/api/lab/datasets/{name}/eda`
 
 The full bundle: correlation, null patterns, outliers, encoding suggestions, quality score.
 
@@ -88,11 +88,11 @@ placeholder-looking values, no IQR outliers, no constant columns) — the weight
 99 whenever any single component falls short, even a lightly-weighted one like `outliers`, so a
 dataset that isn't actually perfect can't round up to a perfect-looking 100.
 
-### `GET /api/lab/datasets/{name}/quality-score`
+### `GET /data/api/lab/datasets/{name}/quality-score`
 
 Just the `quality_score` object above.
 
-### `POST /api/lab/drift`
+### `POST /data/api/lab/drift`
 
 Distribution drift between two datasets (or two slices, each ingested/filtered into its own
 dataset first): KS test, PSI, Wasserstein distance, mean/sd shift, per numeric column.
@@ -114,7 +114,7 @@ Response:
 }
 ```
 
-### `POST /api/lab/compare-curves`
+### `POST /data/api/lab/compare-curves`
 
 Generic curve/series comparison: overlay, gap/noise detection, growth rate, and (with exactly two
 groups) systematic bias between them.
@@ -141,7 +141,7 @@ Without `group`, the response is `{"series": {...one group's shape...}}`.
 
 ## 2. Model registry
 
-### `GET /api/lab/backends?task=regression|classification`
+### `GET /data/api/lab/backends?task=regression|classification`
 
 ```json
 {
@@ -162,7 +162,7 @@ Without `group`, the response is `{"series": {...one group's shape...}}`.
 (`classification` swaps `linear`/`ridge`→`logistic`/`ridge` classifiers etc.; omit `task` to get
 both.)
 
-### `POST /api/lab/models/train`
+### `POST /data/api/lab/models/train`
 
 Request:
 ```json
@@ -183,7 +183,7 @@ Response (shape mirrors the original `data_model` train result, plus `backend` i
 }
 ```
 
-### `POST /api/lab/models/tune`
+### `POST /data/api/lab/models/tune`
 
 Request:
 ```json
@@ -203,13 +203,13 @@ Response: the same shape as `train`, plus:
 `method` is `"random_search"` (a `ParameterSampler`-driven, cross-validated search) when Optuna
 isn't installed — same response shape either way.
 
-### `GET /api/lab/models`, `GET /api/lab/models/{id}`, `POST /api/lab/models/compare`, `DELETE /api/lab/models/{id}`
+### `GET /data/api/lab/models`, `GET /data/api/lab/models/{id}`, `POST /data/api/lab/models/compare`, `DELETE /data/api/lab/models/{id}`
 
 List/get/compare/delete registered Lab models (`?dataset=name` filters the list).
 `compare` request: `{"model_ids": [7, 9]}` → `{"models": [<registry get shape>, ...]}`.
 `delete` removes the SQLite row and the joblib file.
 
-### `POST /api/lab/models/{id}/evaluate`
+### `POST /data/api/lab/models/{id}/evaluate`
 
 Request: `{"eval_dataset": "sales_holdout", "date_col": "order_date", "group_col": "region"}` (all
 optional — with no `eval_dataset`, the model's own training dataset is re-scored in-sample, and the
@@ -245,7 +245,7 @@ model exposes `predict_proba`, it also adds a `roc_curve`: for a binary classifi
 slice leaves some class with no positive or no negative examples, that class's curve is skipped
 (or `roc_curve` becomes `{"note": "..."}` when this happens for every class).
 
-### `POST /api/lab/models/{id}/explain`
+### `POST /data/api/lab/models/{id}/explain`
 
 Request: `{"dataset": "sales", "sample_size": 200, "row_index": 5, "seed": 42}` (`dataset` optional,
 default the training dataset).
@@ -265,7 +265,7 @@ Response (SHAP, when installed):
 Fallback (`method: "permutation_importance"`) additionally returns `partial_dependence` for the
 top features, and a row explanation built by zeroing each feature to the sample mean in turn.
 
-### `POST /api/lab/models/{id}/optimize`
+### `POST /data/api/lab/models/{id}/optimize`
 
 Request:
 ```json
@@ -292,7 +292,7 @@ Response:
 }
 ```
 
-### `POST /api/lab/pareto`
+### `POST /data/api/lab/pareto`
 
 Request:
 ```json
@@ -309,7 +309,7 @@ Request:
 }
 ```
 
-### `POST /api/lab/report`
+### `POST /data/api/lab/report`
 
 Request: `{"dataset": "sales", "model_id": 7, "eval_dataset": null, "optimize": true, "optimize_params": {"direction": "maximize"}}`
 (`model_id`/`optimize` optional — the report only renders sections it was given).
@@ -320,7 +320,7 @@ Through MCP (`data_model`, action `report`) `dataset` can be left out when `mode
 
 ## 3. Visual pipeline (node editor)
 
-### `GET /api/lab/datasets/{name}/pipeline`
+### `GET /data/api/lab/datasets/{name}/pipeline`
 
 The dataset's recorded recipe as a graph:
 ```json
@@ -336,7 +336,7 @@ The dataset's recorded recipe as a graph:
 }
 ```
 
-### `POST /api/lab/datasets/{name}/pipeline/apply`
+### `POST /data/api/lab/datasets/{name}/pipeline/apply`
 
 Request: `{"graph": {...same shape, edited...}, "dry_run": true}`.
 

@@ -1,6 +1,6 @@
 # Excel workbooks as calculations
 
-Nightingale compiles an `.xlsx`/`.xlsm` workbook into an executable calculation: it reads formulas and Excel's saved values, separates **parameters** (cells a formula reads directly), **tables** (cells only read through ranges) and **results** (formulas no other formula reads), and runs each formula with Excel's semantics. **Workbooks** page, `/api/sheets/*` API and the `data_workbook` agent tool.
+Nightingale compiles an `.xlsx`/`.xlsm` workbook into an executable calculation: it reads formulas and Excel's saved values, separates **parameters** (cells a formula reads directly), **tables** (cells only read through ranges) and **results** (formulas no other formula reads), and runs each formula with Excel's semantics. **Workbooks** page, `/data/api/sheets/*` API and the `data_workbook` agent tool.
 
 - `compile` (path or upload; macros never run), `evaluate` (new values by address, label or defined name; `as_of` for TODAY/NOW), `trace`, `check` (every formula against Excel's saved value), `verify` (seeded new cases recalculated by Excel through COM, or LibreOffice, compared result by result) and `export` (standalone Python module, standard library only, `compute()` and a command line).
 - List validations become parameter options, including the cross-sheet ones Excel stores in an x14 extension.
@@ -11,7 +11,7 @@ Nightingale compiles an `.xlsx`/`.xlsm` workbook into an executable calculation:
 
 ## Explain the calculation
 
-Three views on the same compiled engine (no second set of formulas). Page **Workbooks** panels, `/api/sheets/{id}/sensitivity|scenarios|units`, and the `sensitivity`, `scenarios` and `units` actions of `data_workbook`. Every run is written to the analysis log.
+Three views on the same compiled engine (no second set of formulas). Page **Workbooks** panels, `/data/api/sheets/{id}/sensitivity|scenarios|units`, and the `sensitivity`, `scenarios` and `units` actions of `data_workbook`. Every run is written to the analysis log.
 
 - **Sensitivity** (`action="sensitivity"`, `output`, `delta`, `steps`): each numeric parameter is changed on its own by ±`delta` (default 10%) or by an absolute step given per parameter, the output is recalculated, and the parameters are ranked by swing (|output at high − output at low|) with their share of the total swing and the dominant one. Parameters that are not varied (text, booleans, dates, list options, a base of 0 without an absolute step) and cases whose output is an error or not a number are listed with the reason, never dropped. Parameters with no effect on the output are listed apart. Without `output`, every labelled result gets its own ranking.
 - **Scenarios** (`action="scenarios"`, `op` = `list`, `save`, `delete`, `compare`): a scenario is a named set of parameter overrides (`scenario`, `inputs`, optional `note`) saved with the workbook. `compare` returns every labelled result for the base values and for each scenario (`scenario_names`, default all), with the absolute and relative delta against the base. A scenario that cannot be evaluated is reported in `failed`.
@@ -27,6 +27,6 @@ Corrections2006:38workbook tests pass, including independent recalculation by in
 
 Numeric inputs, text, booleans, validation lists and date/time fields retain their types. Dates use the workbook's 1900/1904 epoch. Errors remain visible as Excel errors; frozen results are identified. An optional calculation date controls TODAY/NOW. Reset restores the workbook inputs. The calculation and the supported formula subset are identical to the Python module export; this does not reproduce an entire spreadsheet or execute macros.
 
-API: `GET /api/sheets/{id}/export.app.py`. MCP: `data_workbook` with `action="export"`, `workbook_id` and `format="app"`. Omit `format`, or use `"python"`, for the existing calculation module. Exports saved by MCP and downloaded through HTTP contain the same UTF-8 bytes, including on Windows.
+API: `GET /data/api/sheets/{id}/export.app.py`. MCP: `data_workbook` with `action="export"`, `workbook_id` and `format="app"`. Omit `format`, or use `"python"`, for the existing calculation module. Exports saved by MCP and downloaded through HTTP contain the same UTF-8 bytes, including on Windows.
 
 Example: a machining quotation with quantities, unit price, material, VAT, urgency and order date produces a total and a working-day delivery date. The invented fixture gives 617.83 EUR and 2026-11-10 for 24 steel units, without urgency. The exported form and native MCP agree. Ten export tests cover both epochs, mixed types, frozen values and errors, JavaScript input conversion, native API/tool export and an actual server started with `python -I -S`. Feature 2011 submission 2 is reviewed and installed (merge c6781c2), preserving corrections 2006 and the current data modules.

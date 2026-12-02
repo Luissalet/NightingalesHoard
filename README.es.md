@@ -8,35 +8,35 @@ Banco de trabajo de datos local: ingesta, limpieza, validación, gráficos y mod
 
 ## Qué es
 
-Nightingale's Hoard es la aplicación de datos de la familia Hoard. Cargas un archivo sucio, lo limpias con pasos versionados que puedes deshacer, lo validas con reglas que defines, lo conviertes en gráficos y paneles, entrenas un modelo rápido y le haces preguntas en lenguaje natural. Un asistente puede hacer todo esto por MCP exactamente igual que tú en el navegador.
+Nightingale's Hoard es la aplicación de datos de la familia Hoard. Carga un archivo, límpialo con pasos versionados que puedes deshacer, valídalo con reglas, crea gráficos y paneles, entrena un modelo y haz preguntas en lenguaje natural. El módulo de Datos también ofrece herramientas por MCP.
 
-Todo se queda en tu máquina: DuckDB guarda los datos y SQLite los metadatos (fuentes, versiones, reglas de calidad, gráficos, paneles, modelos y el registro de análisis). No hay cuentas ni llamadas de red salvo a la URL de archivo que le des.
+DuckDB almacena los datos del banco de trabajo y SQLite guarda los metadatos (fuentes, versiones, reglas de calidad, gráficos, paneles, modelos y el registro de análisis). Las importaciones por URL, las integraciones con los Hoards y las funciones de modelo de lenguaje compartido se conectan a sus servicios.
 
-Limpiar un conjunto de datos real suele ser un camino sin vuelta. Aquí cada paso crea una versión nueva y materializada, así que deshacer es instantáneo y un paso que no te gustó nunca tocó la versión anterior. Si el archivo de origen cambia, actualizar lo vuelve a ingerir y reproduce toda la receta sobre los datos nuevos, deteniéndose limpiamente si un paso ya no se puede aplicar.
+Cada transformación aplicada crea una versión materializada. Deshacer vuelve a una versión anterior. Para las fuentes compatibles, actualizar reconstruye el historial a partir de los datos nuevos y reproduce los pasos hasta la versión seleccionada. Se detiene en el primer paso que ya no se puede aplicar.
 
-La app incluye además dos módulos activables, Datos y Cálculo. Ambos están desactivados en una instalación nueva; activa solo lo que necesites desde Funciones. Cálculo (aritmética exacta, matemática simbólica, unidades, fechas, estadística, SQL sobre archivos) funciona sin cargar el banco de datos ni DuckDB.
+La app incluye dos módulos activables, Datos y Cálculo. Ambos están desactivados en una instalación nueva y guardan su estado. Activa el que necesites desde Funciones. Cálculo funciona por separado y abre su propio catálogo DuckDB en la primera operación con un conjunto de datos. Para consultar el banco de trabajo de Datos, hay que activarlo.
 
 ## Qué hace
 
 ### Ingesta
-- CSV/TSV (incluidos los separados por punto y coma y con coma decimal, con BOM inicial y con finales de línea mezclados LF y CRLF), Excel, Parquet, JSON/NDJSON, SQLite, un patrón de carpeta (los archivos con columnas distintas se apilan por nombre de columna), una URL o texto pegado.
-- Registros que devuelve otra app Hoard o el propio Hoard Hub (sus tareas, su actividad o los recibos de una orden), aplanados a una fila por registro, con preajustes como los movimientos de Ledger.
-- Actualizar reingiere una fuente que cambió, reproduce la receta y ejecuta las reglas de calidad guardadas.
-- Borrar un conjunto de datos arrastra sus reglas, gráficos y modelos, tras listar lo que depende de él.
+- CSV/TSV (incluidos los separados por punto y coma y con coma decimal, con BOM inicial y con finales de línea mezclados LF, CRLF o CR), Excel, Parquet, JSON/NDJSON, SQLite, un patrón de carpeta (apila archivos de un mismo formato por nombre de columna), una URL o texto pegado.
+- Registros que devuelven las herramientas de otro Hoard o del Hoard Hub, aplanados a una fila por registro, con preajustes como los movimientos contables.
+- Actualizar reingiere las fuentes de archivo, URL y Hoard compatibles, reproduce la receta y ejecuta las reglas de calidad guardadas. Los libros, las tablas SQLite y los patrones de carpeta se vuelven a importar a mano.
+- Al borrar un conjunto se eliminan sus versiones, reglas, gráficos y modelos. Antes de confirmar, la app lista los gráficos, paneles y modelos que dependen de él. Los paneles se conservan, pero los elementos que usaban esos datos pueden dejar de funcionar.
 
 ### Limpieza y transformación
 - 22 tipos de paso: filtrar, seleccionar, quitar, renombrar, convertir tipo, rellenar nulos, quitar duplicados, derivar, dividir columna, operaciones de texto, reemplazar, intervalos (por número o con límites explícitos), partes de fecha, agrupar (editor visual de agregaciones), pivotar, despivotar, unir, concatenar, ordenar, muestrear, ventana (lag/lead, sumas y medias móviles) y SQL directo.
 - Todo paso se puede previsualizar antes de aplicarlo; aplicar crea una versión nueva.
-- Deshacer, rehacer y un panel de receta desde el que se abre cualquier versión guardada; la receta se exporta como script SQL ejecutable.
+- Deshacer, rehacer y un panel de receta desde el que se abren las versiones guardadas. Aplicar un paso después de deshacer sustituye el historial de rehacer. La receta se exporta como script SQL ejecutable.
 - Uniones con pares de columnas exactos y comprobación de coincidencias antes de aplicar.
 - Comparación de dos versiones por perfil de columnas o por filas (solo en A / solo en B, contando filas repetidas).
 - Frecuencias por columna con recuentos y porcentajes exactos, paginadas.
 - Rejilla de datos formateada según el tipo de columna y el idioma de la interfaz, con el valor original a un paso con el ratón.
-- Exportación de una versión a CSV, JSON, Parquet o XLSX; varios conjuntos como hojas de un XLSX nuevo, con fila de totales opcional; exportación a una copia del libro original cambiando solo las celdas modificadas (una o varias hojas).
+- Exportación de una versión a CSV, JSON, Parquet o XLSX, o de varios conjuntos como hojas de un XLSX nuevo con totales opcionales. En un XLSX importado, los cambios de celdas se guardan en una copia del libro original con las mismas dimensiones de hoja, también si se actualizan varias hojas. Las exportaciones a archivo hechas por MCP se pueden deshacer con `data_export_undo`.
 
 ### Reglas de calidad
 - Nueve tipos de regla: no nulo, único, valores aceptados, rango, expresión regular, número de filas, frescura, integridad referencial y SQL personalizado.
-- Se ejecutan a demanda con historial de aciertos y fallos; una regla de unicidad fallida indica cuántos valores se repiten y cuántas filas quedarían tras eliminar duplicados.
+- Se ejecutan a demanda con historial de aciertos y fallos. Una regla de no nulo puede comprobar varias columnas a la vez. Si falla una regla de unicidad, indica cuántos valores se repiten y cuántas filas quedarían tras eliminar duplicados.
 
 ### Gráficos y paneles
 - 11 tipos de gráfico agregados en SQL, interactivos (Vega-Lite) y en PNG, con filtro de filas opcional y «usar como punto de partida» para copiar un gráfico guardado.
@@ -44,72 +44,82 @@ La app incluye además dos módulos activables, Datos y Cálculo. Ambos están d
 - Paneles como código: un archivo YAML sobre una capa semántica de métricas y dimensiones con nombre, con filtros, pestañas, bucles, condiciones y métricas derivadas; validado con pistas, versionado, comparable e importable/exportable.
 
 ### Modelos y Lab
-- Aprendizaje supervisado con detección automática de la tarea y validación cruzada, k-means, PCA, detección de anomalías con isolation forest y previsión Holt-Winters. Los resultados van a un conjunto nuevo por defecto.
+- Aprendizaje supervisado con detección automática de la tarea y validación cruzada, k-means, PCA, detección de anomalías con isolation forest y previsión de series temporales. Las previsiones usan Holt-Winters cuando procede y, en caso contrario, aplican una previsión ingenua estacional. Los resultados van a un conjunto nuevo por defecto.
 - Lab, una página aparte con siete pestañas (Explorar, Modelos, Diagnóstico, Optimizar, Comparar y deriva, Canalización, Informe):
   - EDA: correlaciones, patrones de nulos con vista previa de imputación, valores atípicos, sugerencias de codificación y una puntuación de calidad de 0 a 100.
   - Registro de modelos (lineal, ridge, logística, bosque aleatorio, gradient boosting, extra trees, k-NN, MLP, proceso gaussiano y, opcionalmente, XGBoost y LightGBM) con modelos versionados y persistentes.
   - Diagnósticos (residuos, predicho frente a real, calibración, ROC), ajuste de hiperparámetros, explicaciones SHAP o por permutación, optimización bayesiana y frentes de Pareto.
   - Detección de deriva, comparación de curvas, informe PDF y editor visual de canalizaciones que comparte el motor de pasos de Conjuntos de datos.
-- Las librerías opcionales (Optuna, SHAP, XGBoost, LightGBM) tienen alternativas documentadas si faltan. Véase [docs/LAB.md](docs/LAB.md).
+- Optuna y SHAP tienen métodos alternativos. XGBoost y LightGBM requieren sus paquetes opcionales. Véase [docs/LAB.md](docs/LAB.md).
 
 ### Relato con los datos
 - Convierte un conjunto de datos en una lista ordenada de hallazgos (tendencia, diferencia entre grupos, atípicos, concentración, cambio entre periodos), cada uno con su gráfico, una frase con la cifra exacta y la consulta que lo produce. Los hallazgos que no superan su umbral estadístico se descartan.
 - Los hallazgos se pueden reordenar, quitar y editar; un modelo de lenguaje solo puede reformular una frase si no aparece ningún número nuevo.
-- Se exporta como un único HTML autónomo o, a través del Hub, como presentación construida por Cicero's Hoard.
+- Se exporta como un único HTML autónomo o se crea una presentación a través del Hub cuando Cicero's Hoard está disponible.
 
 ### Pregunta a tus datos
-- Una pregunta en lenguaje natural se convierte en una consulta SQL visible, ejecutada con un modelo de lenguaje local compartido (Faustus, llama.cpp, Ollama o un endpoint compatible con OpenAI). Si no hay ninguno configurado, lo dice.
+- Un modelo de lenguaje compartido escribe una consulta SQL a partir de una pregunta en lenguaje natural. Nightingale ejecuta la consulta en modo de solo lectura y la muestra con el resultado. Si falta un servicio de modelo configurado, la app lo indica.
 
 ### Herramientas de análisis
 - **Conciliar**: compara dos conjuntos fila a fila por pares de columnas clave, con claves sugeridas, tolerancias y normalización; cada fila y celda se clasifica y el resultado se puede guardar o descargar.
-- **Libros de Excel como cálculo**: compila un `.xlsx` en un cálculo ejecutable, lo ejecuta con valores nuevos, traza resultados, contrasta con los valores guardados por Excel, recalcula en Excel o LibreOffice y exporta un módulo Python autónomo o una pequeña calculadora web local. Véanse [docs/WORKBOOK-COMPILER.es.md](docs/WORKBOOK-COMPILER.es.md) y [docs/WORKBOOK-EXPORT.es.md](docs/WORKBOOK-EXPORT.es.md).
+- **Libros de Excel como cálculo.** Compila un `.xlsx` o `.xlsm`, ejecuta las fórmulas compatibles con valores nuevos, traza resultados y contrástalos con los valores guardados por Excel. Examina la sensibilidad y las unidades o compara escenarios con nombre. Verificar casos nuevos requiere Excel en Windows o LibreOffice. Exporta un módulo Python autónomo o una calculadora web local. Véanse [docs/WORKBOOK-COMPILER.es.md](docs/WORKBOOK-COMPILER.es.md) y [docs/WORKBOOK-EXPORT.es.md](docs/WORKBOOK-EXPORT.es.md).
 - **Escenarios**: simulación de eventos discretos con semilla de una operación (llegadas, estaciones, turnos, colas, costes, existencias) con réplicas, intervalos al 95 %, comparación de variantes y barridos de parámetros.
 - **Migrar**: ensaya una migración a tablas destino tipadas, con filas rechazadas y su motivo, idempotencia de la segunda carga, pruebas de ida y vuelta, totales y consultas funcionales, y DDL y archivo SQLite descargables.
-- **Proceso**: descubre un proceso a partir de un registro de eventos (grafo de sucesión directa, variantes, retrabajo, cuello de botella, carga por recurso), comprueba la conformidad con un proceso de referencia y ensaya cambios frente a la línea base.
-- **Presupuestos de fabricación**: presupuestos con unidades a partir de parámetros con nombre y partidas con fórmula, calibrados con trabajos pasados y comparados por escenarios.
+- **Proceso.** Descubre un proceso a partir de un registro de eventos, comprueba la conformidad y ensaya cambios. Examina las incidencias del registro con sus filas de origen, calibra un modelo editable con llegadas estacionales opcionales, valídalo con casos reservados y exporta una receta reutilizable.
+- **Presupuestos de fabricación.** Crea presupuestos con unidades a partir de parámetros con nombre y partidas con fórmula. Compara escenarios y costes reales, calibra tarifas con trabajos pasados, importa medidas de trayectorias y revisa avisos de inspección.
 - **Experimentos**: ajusta un modelo dinámico interpretable de una serie temporal (gemelo); diseña y analiza experimentos factoriales, de composición central e hipercubos latinos; estima el efecto de un cambio (diferencias en diferencias, series temporales interrumpidas y otros) con ajuste por grafo causal y pruebas de refutación.
 
 ### Módulo de cálculo
-- Aritmética exacta, matemática simbólica, unidades, fechas, estadística, SQL sobre archivos, gráficos e historial de cálculo, independientes del banco de datos. Véase [docs/FUSION.md](docs/FUSION.md).
+- Aritmética exacta, matemática simbólica, unidades, fechas y estadística, con cuaderno e historial de cálculo. Registra archivos para SQL, crea gráficos de los resultados y guarda o vuelve a ejecutar informes de datos. Véase [docs/FUSION.md](docs/FUSION.md).
 
 ### Registro de análisis
-- Cada operación recibe un id como `N-000123` con su entrada, un resumen de una línea, la duración y si la ejecutaste tú o el asistente. Es un rastro de auditoría de solo añadir, no una copia de seguridad de los datos.
+- Las operaciones registradas reciben un id como `N-000123`, con su entrada, resumen, duración y si se ejecutaron desde la interfaz o a través de un agente. El registro guarda las operaciones por separado de los conjuntos de datos.
 
 ## Cómo ejecutarlo
 
-Requiere Python 3.11+ y Node 22+ (Node solo para compilar el cliente).
+Requiere Python 3.11+ y Node 22.13+ para compilar las interfaces web. Compila Datos desde la raíz del repositorio. Para volver a compilar la interfaz de Cálculo incluida, usa `fusion/calculation-ui`.
 
 ```bash
 python -m venv venv
 venv/bin/pip install -r requirements.txt      # Windows: venv\Scripts\pip install -r requirements.txt
-venv/bin/pip install -r requirements-lab.txt  # opcional: Optuna, SHAP, XGBoost, LightGBM
+venv/bin/pip install -r requirements-lab.txt  # extras opcionales de Lab
 npm install
 npm run build
+# Opcional, para volver a compilar la interfaz de Cálculo incluida
+cd fusion/calculation-ui
+npm install
+npm run build
+cd ../..
 venv/bin/python -m nightingale --demo         # Windows: venv\Scripts\python -m nightingale --demo
 ```
 
-Abre http://127.0.0.1:5189 y activa Datos o Cálculo en Funciones. `--demo` crea tres conjuntos inventados en una carpeta aparte `data-demo/`; quítalo para un banco limpio.
+Abre la URL que aparece al arrancar (normalmente `http://127.0.0.1:5189`). En Funciones, activa Datos (`/data/`) o Cálculo (`/calculation/`). Los ajustes de los módulos permiten elegir español o inglés. `--demo` usa `data-demo/` por defecto y carga ejemplos inventados al activar un módulo. Omite la opción para usar la carpeta de datos habitual.
 
-- `python scripts/launch.py` arranca la app en un puerto libre y abre el navegador.
-- `python scripts/dev.py` ejecuta uvicorn con recarga y el servidor de desarrollo de Vite.
+- `python scripts/launch.py` abre la app en el navegador y la arranca si hace falta. `python -m nightingale` solo abre el navegador con `--browser`.
+- `python scripts/dev.py` ejecuta el servidor independiente de Datos con recarga de uvicorn y Vite. Vite usa `VITE_PORT` (por defecto, `5173`).
 
 | Variable | Por defecto | Significado |
 | --- | --- | --- |
-| `NIGHTINGALE_PORT` / `PORT` | `5189` | Puerto preferido; `PORT_STRICT=1` lo fija, si no se usa el primero libre a partir de ahí. |
-| `NIGHTINGALE_DATA_DIR` | `<repo>/data` (`data-demo` con `--demo`) | Archivo DuckDB, SQLite de metadatos, `mcp-token`, exportaciones, imágenes de gráficos. |
-| `NIGHTINGALE_ALLOWED_HOSTS` | | Nombres de host extra aceptados detrás de un túnel. |
+| `NIGHTINGALE_PORT` | `5189` | Puerto preferido para `python -m nightingale`. Usa `--port` para cambiarlo. Los scripts de arranque y desarrollo también leen `PORT` como alternativa. |
+| `PORT_STRICT` | Desactivado | Ponlo a `1` para exigir el puerto preferido. Con el valor por defecto, si otro programa lo ocupa, el arranque normal busca entre los 20 puertos siguientes. |
+| `NIGHTINGALE_DATA_DIR` | `<repo>/data` | Carpeta de datos (`--data-dir` la sustituye). Cálculo usa por defecto la subcarpeta `calculation/`. |
+| `NIGHTINGALE_DEMO` | Desactivado | Activa los ejemplos. La carpeta por defecto en este modo es `<repo>/data-demo`. |
+| `NIGHTINGALE_LANG` | `es` en la primera ejecución | Fija al arrancar el idioma por defecto de la API de Datos (`es` o `en`) por encima del guardado. |
+| `NIGHTINGALE_ALLOWED_HOSTS` | Vacío | Patrones de nombres de host adicionales, separados por comas, para el servidor independiente de Datos que se usa en desarrollo. |
+| `NIGHTINGALE_SOFFICE` / `NIGHTINGALE_NO_EXCEL` | Detección automática | Eligen un ejecutable de LibreOffice o desactivan la verificación con Excel, respectivamente. |
+| `NIGHTINGALE_VULCAN_URL` | `http://127.0.0.1:5186` | Origen por defecto para la importación opcional de geometría de fabricación. |
 
-El servidor escucha en `127.0.0.1` y solo responde a `localhost`, `127.0.0.1` y `[::1]`. Para acceder desde el móvil por un túnel, lista los nombres de host en `NIGHTINGALE_ALLOWED_HOSTS` (separados por comas, exactos o `*.sufijo`, p. ej. `mi-pc.example,*.ts.net`); el `Origin` de las llamadas a la API también debe coincidir. Abierta por el túnel, el navegador ofrece instalarla como PWA.
+El servidor de dos módulos escucha en `127.0.0.1` por defecto y comprueba que el nombre de host sea de bucle local (`localhost`, `127.0.0.1`, `[::1]`). Datos incluye un manifiesto web y un service worker bajo `/data/`.
 
 ## Conexión con Faustus y el Hoard Hub
 
-- `faustus-plugin.json` es el manifiesto del plugin; cárgalo en Faustus para descubrir el catálogo MCP. Arranca la app desde el Hoard Hub y activa el módulo que necesites.
-- El puente MCP (`mcp_server.py`) llama a la API HTTP de la app en marcha, igual que la interfaz del navegador, y nunca abre la base de datos. Las llamadas de agente usan el token Bearer de `<carpeta de datos>/mcp-token` (`GET /api/agent/tools`, `POST /api/agent/call`).
-- Herramientas por grupos: fuentes e ingesta, conjuntos y perfilado, transformaciones, versiones y receta, consultas SQL, calidad, gráficos, paneles (normales y como código), modelos, exportación, relato, libros, conciliación, escenarios, migración, proceso, experimentos, registro de análisis y control de módulos. Referencia de las herramientas de Datos: [docs/MCP.md](docs/MCP.md); herramientas de Cálculo: [fusion/laplace-docs/MCP.md](fusion/laplace-docs/MCP.md). Donde los nombres coinciden, las de Cálculo llevan el prefijo `laplace_`.
-- Al asistente se le indica que previsualice una transformación antes de aplicarla, que nunca suponga el nombre de un conjunto y que cite el id del registro de análisis al informar de un resultado.
-- Como puesto de producción recibe un encargo y entrega una tabla o un gráfico de datos (`x-family.production` en el manifiesto): `data_handoff` da las cifras de un gráfico guardado o de una tabla de un conjunto con su procedencia (conjunto, versión, consulta, fuente y huella de las filas); Cicero las vincula como conjunto de datos y Writer las archiva como tabla citada.
-- Un botón «Faustus» abre dentro de la app el panel de asistente común de la familia. Lleva como contexto el conjunto, panel, modelo de Lab o entrada de registro en pantalla y refresca las listas tras cada turno.
-- La app lleva skills de la biblioteca de la familia para los agentes conectados (limpieza de datos con linaje, mejora medida, bucle de verificación, relato desde datos), disponibles con las herramientas de skills y como prompts.
+- `faustus-plugin.json` es el manifiesto del plugin. El descubrimiento MCP lee el catálogo incluido sin arrancar la app ni sus motores. Arranca la app desde Hoard Hub y activa el módulo que necesites.
+- El puente por stdio (`mcp_server.py`) llama a `POST /api/agent/call` en la app en marcha con un token Bearer. Configura `NIGHTINGALE_URL` para otro puerto y `NIGHTINGALE_TOKEN_FILE` para un archivo de token personalizado. Por defecto, el archivo está en `<carpeta de datos>/mcp-token`. Los clientes HTTP pueden descubrir las herramientas con `GET /api/agent/tools`. La carcasa sirve `GET /api/health` y `GET /api/modules`. Las API de los módulos usan `/data/api/` y `/calculation/api/`.
+- [docs/MCP.md](docs/MCP.md) recoge las herramientas de Datos y Cálculo y los controles de módulos `nightingale_modules` y `nightingale_set_module`. `data_query` puede limitar una consulta de solo lectura a la versión de ingesta de un conjunto. Las tres herramientas de Cálculo que coinciden con las de Datos se publican como `laplace_data_list`, `laplace_data_query` y `laplace_data_chart`.
+- El relevo de producción del manifiesto admite un encargo y puede entregar un gráfico o una tabla. `data_handoff` devuelve filas y CSV con su procedencia (conjunto, versión, consulta, fuente y huella de las filas) para consumidores como Cicero y Writer.
+- El puente pide a los agentes que previsualicen las transformaciones, que listen los conjuntos antes de usar sus nombres y que citen el id de análisis o cálculo devuelto.
+- El botón de Faustus abre el panel compartido del asistente con el contexto de la vista actual. Al terminar el turno, el banco de datos actualiza sus listas y conserva las ediciones sin guardar.
+- Cuando hay entradas en la colección local de skills, el puente las ofrece como prompts y mediante `skills_list`, `skill_read`, `skills_library` y `skills_assign`.
 - Otros documentos: [docs/API.md](docs/API.md), [docs/TRANSFORM-OPERATIONS.es.md](docs/TRANSFORM-OPERATIONS.es.md), [docs/DASHBOARD-ACTIONS.md](docs/DASHBOARD-ACTIONS.md), [docs/DASHBOARDS_AS_CODE.md](docs/DASHBOARDS_AS_CODE.md).
 
 ## Pantallas
@@ -132,18 +142,21 @@ El servidor escucha en `127.0.0.1` y solo responde a `localhost`, `127.0.0.1` y 
 | --- | --- |
 | `nightingale/` | Paquete Python: API, motor del banco, Lab, paneles como código, relato, escenarios, minería de procesos y el resto de herramientas |
 | `client/` | Interfaz React/Vite |
-| `fusion/` | Módulo de cálculo y su documentación |
+| `fusion/` | Carcasa de módulos, catálogo estático de herramientas y código de la interfaz de Cálculo |
+| `laplaces_hoard/` | API y motores de Cálculo |
 | `mcp_server.py` | Puente MCP por stdio |
 | `faustus-plugin.json` | Manifiesto del plugin de Faustus |
 | `scripts/` | `launch.py`, `dev.py` |
 | `tests/` | Pruebas |
 | `docs/` | Documentación de referencia y capturas |
-| `data/` | Datos locales (se crea al ejecutar) |
+| `data/` | Carpeta por defecto de datos locales, con ajustes de módulos, bases, exportaciones y gráficos |
 
 ## Desarrollo
+
+Instala las dependencias de pruebas de `requirements-dev.txt` en el mismo entorno.
 
 ```bash
 venv/bin/python -m pytest -q     # Windows: venv\Scripts\python -m pytest -q
 ```
 
-Los datos viven en `NIGHTINGALE_DATA_DIR`. Licencia: MIT, Luis María Salete Cuartero.
+Licencia [MIT](LICENSE).

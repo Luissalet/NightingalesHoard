@@ -7,7 +7,7 @@ workbook-preserving copy:
 The Datasets UI exposes this as **Preserve original workbook (.xlsx)**, alongside
 the unchanged flat export. It inspects the linked workbook through the existing
 inventory route and downloads one selected dataset/version's sheet through
-`POST /api/export/workbook/download` (`dataset` and explicit nonnegative `version`).
+`POST /data/api/export/workbook/download` (`dataset` and explicit nonnegative `version`).
 That route returns the native exported file; it does not create another exporter.
 Changing the displayed dataset/version clears the previous inventory and download
 state. The UI reports that a browser download was requested, not that it was saved.
@@ -15,11 +15,11 @@ state. The UI reports that a browser download was requested, not that it was sav
 1. Ingest the workbook with `data_ingest(kind="file", path=..., name=...)`.
    Each selected worksheet becomes its own dataset. The source record stores a
    SHA-256 snapshot, worksheet/table inventory and hashes of the original OOXML
-   package parts. `GET /api/workbooks/{dataset}` or `data_export(mode="inventory")`
+   package parts. `GET /data/api/workbooks/{dataset}` or `data_export(mode="inventory")`
    reads that inventory and confirms whether the source still matches.
 2. Preview, transform, check and undo through the existing dataset workflow.
    Export a chosen version with `data_export(dataset=..., format="xlsx",
-   mode="preserve_workbook", version=...)`, or `POST /api/export` with the same
+   mode="preserve_workbook", version=...)`, or `POST /data/api/export` with the same
    fields. The target sheet and original header row are derived from the
    dataset's version-zero ingest record.
 3. Nightingale writes a copy under `data/exports/` plus a

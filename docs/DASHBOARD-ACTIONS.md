@@ -22,7 +22,7 @@ service methods, so a person and an assistant edit the same way and see the same
 | `set_filter` | `filter` (object, replaced as a whole) | `set_filter` with the old one |
 | `set_layout` | `columns` (1-4) | `set_layout` with the old value |
 
-The full JSON schemas: `GET /api/dashboards/action-schemas`, or `data_dashboard` with `action="action_schemas"`.
+The full JSON schemas: `GET /data/api/dashboards/action-schemas`, or `data_dashboard` with `action="action_schemas"`.
 
 ## Errors
 
@@ -41,12 +41,12 @@ current `state`, and `can_undo` / `can_redo`.
 
 | | REST | MCP (`data_dashboard`) |
 |---|---|---|
-| apply | `POST /api/dashboards/{id}/actions` `{"action": {...}}` | `action="apply_action"`, `dashboard_id`, `change` |
-| undo / redo | `POST /api/dashboards/{id}/undo` / `redo` | `action="undo"` / `"redo"` |
-| history | `GET /api/dashboards/{id}/history?limit=` | `action="history"`, optional `limit` |
-| schemas | `GET /api/dashboards/action-schemas` | `action="action_schemas"` |
+| apply | `POST /data/api/dashboards/{id}/actions` `{"action": {...}}` | `action="apply_action"`, `dashboard_id`, `change` |
+| undo / redo | `POST /data/api/dashboards/{id}/undo` / `redo` | `action="undo"` / `"redo"` |
+| history | `GET /data/api/dashboards/{id}/history?limit=` | `action="history"`, optional `limit` |
+| schemas | `GET /data/api/dashboards/action-schemas` | `action="action_schemas"` |
 
-The older `POST /api/dashboards/{id}/items` and `action="add"` still work: they are the `add_item` action.
+The older `POST /data/api/dashboards/{id}/items` and `action="add"` still work: they are the `add_item` action.
 
 ## Existing dashboards
 
