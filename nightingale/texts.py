@@ -1701,6 +1701,12 @@ register({
     "ef.ols_model": {
         "en": "ordinary least squares (no autocorrelation detected in the residuals)",
         "es": "mínimos cuadrados ordinarios (no se detecta autocorrelación en los residuos)"},
+    "wb.upload_too_large": {
+        "en": "The workbook exceeds the {size} MiB upload limit.",
+        "es": "El libro supera el límite de subida de {size} MiB."},
+    "wb.upload_suffix": {
+        "en": "Only .xlsx and .xlsm workbooks can be compiled.",
+        "es": "Solo se compilan libros .xlsx o .xlsm."},
     "wb.no_compiled": {
         "en": "no compiled workbook {wid!r}", "es": "no hay ningún libro compilado {wid!r}"},
 })

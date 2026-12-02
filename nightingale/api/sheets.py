@@ -3,17 +3,55 @@
 from __future__ import annotations
 
 import tempfile
+from shutil import copyfileobj
 from pathlib import Path
 from typing import Any, Literal, Optional
 
-from fastapi import APIRouter, File, Form, Request, UploadFile
+from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import Response
+from fastapi.routing import APIRoute
 from pydantic import BaseModel, Field
+from starlette.exceptions import HTTPException as StarletteHTTPException
+from starlette.formparsers import MultiPartException
 
 from ..sheets.store import SUFFIXES, WorkbookStore
+from ..texts import t
 from .deps import api_errors, services
 
 router = APIRouter(prefix="/api/sheets")
+MAX_WORKBOOK_UPLOAD_MIB = 64
+MAX_WORKBOOK_UPLOAD_BYTES = MAX_WORKBOOK_UPLOAD_MIB * 1024 * 1024
+MAX_WORKBOOK_FORM_OVERHEAD_BYTES = 1024 * 1024
+
+
+def _upload_limit_error(lang=None):
+    return HTTPException(413, t("wb.upload_too_large", lang, size=MAX_WORKBOOK_UPLOAD_MIB))
+
+
+class WorkbookUploadRoute(APIRoute):
+    def get_route_handler(self):
+        handle = super().get_route_handler()
+
+        async def bounded_upload(request):
+            remaining = MAX_WORKBOOK_UPLOAD_BYTES + MAX_WORKBOOK_FORM_OVERHEAD_BYTES
+
+            async def receive():
+                nonlocal remaining
+                message = await request.receive()
+                remaining -= len(message.get("body", b""))
+                if remaining < 0:
+                    # This exception lets the multipart parser close its partial files.
+                    raise MultiPartException("Workbook upload too large")
+                return message
+
+            try:
+                return await handle(Request(request.scope, receive))
+            except StarletteHTTPException:
+                if remaining < 0:
+                    raise _upload_limit_error(request.query_params.get("lang")) from None
+                raise
+
+        return bounded_upload
 
 
 def store(request: Request) -> WorkbookStore:
@@ -40,17 +78,21 @@ def compile_path(request: Request, body: CompileBody):
     return st.compile(path, body.name, original=str(path))
 
 
-@router.post("/upload")
 @api_errors
-async def compile_upload(request: Request, file: UploadFile = File(...), name: Optional[str] = Form(None)):
-    suffix = Path(file.filename or "libro.xlsx").suffix.lower()
+def compile_upload(request: Request, file: UploadFile = File(...), name: Optional[str] = Form(None)):
+    if file.size is not None and file.size > MAX_WORKBOOK_UPLOAD_BYTES:
+        raise _upload_limit_error()
+    suffix = Path(file.filename or "workbook.xlsx").suffix.lower()
     if suffix not in SUFFIXES:
-        raise ValueError("solo se compilan libros .xlsx o .xlsm")
-    data = await file.read()
+        raise ValueError(t("wb.upload_suffix"))
     with tempfile.TemporaryDirectory(prefix="nightingale-upload-") as tmp:
         p = Path(tmp) / ("upload" + suffix)
-        p.write_bytes(data)
+        with p.open("wb") as target:
+            copyfileobj(file.file, target)
         return store(request).compile(p, name or Path(file.filename or "libro").stem, original=file.filename)
+
+
+router.add_api_route("/upload", compile_upload, methods=["POST"], route_class_override=WorkbookUploadRoute)
 
 
 @router.get("/{wid}")

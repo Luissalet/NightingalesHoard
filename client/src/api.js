@@ -94,7 +94,9 @@ export const api = {
   workbookUpload: async (file) => {
     const form = new FormData();
     form.append("file", file);
-    const r = await fetch(new URL(import.meta.env.BASE_URL + "api/sheets/upload", window.location.origin), { method: "POST", body: form });
+    const path = "api/sheets/upload";
+    const url = withLang(new URL(import.meta.env.BASE_URL + path, window.location.origin), path);
+    const r = await fetch(url, { method: "POST", body: form });
     const data = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(data.error || `Error ${r.status}`);
     return data;

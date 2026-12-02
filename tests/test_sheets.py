@@ -448,3 +448,29 @@ def test_epoch_and_literal_overrides_against_independent_engine(tmp_path, mac):
     result = verify(model, path, cases=[{}, {"Sheet!A2": serial, "Sheet!A3": "=9+1"}])
     assert result["status"] == "agree", result
     assert result["compared"] == 10 and result["agree"] == 10
+
+
+def test_workbook_upload_rejects_an_oversized_file(client, tmp_path, monkeypatch):
+    from nightingale.api import sheets
+
+    source = quote_workbook(tmp_path / "quote.xlsx")
+    content = source.read_bytes()
+    monkeypatch.setattr(sheets, "MAX_WORKBOOK_UPLOAD_BYTES", len(content) - 1, raising=False)
+
+    files = {"file": (source.name, content)}
+    for lang, message in (("en", "upload limit"), ("es", "límite de subida")):
+        response = client.post("/api/sheets/upload", params={"lang": lang}, files=files)
+        assert response.status_code == 413
+        assert message in response.json()["error"]
+    assert client.get("/api/sheets").json()["workbooks"] == []
+
+    monkeypatch.setattr(sheets, "MAX_WORKBOOK_UPLOAD_BYTES", len(content))
+    accepted = client.post("/api/sheets/upload", files=files)
+    assert accepted.status_code == 200
+    assert accepted.json()["name"] == source.stem
+
+    monkeypatch.setattr(sheets, "MAX_WORKBOOK_FORM_OVERHEAD_BYTES", 0)
+    response = client.post("/api/sheets/upload", params={"lang": "es"}, files=files)
+    assert response.status_code == 413
+    assert "límite de subida" in response.json()["error"]
+    assert len(client.get("/api/sheets").json()["workbooks"]) == 1
