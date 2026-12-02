@@ -69,10 +69,15 @@ class Module:
                             task.cancel()
                     if pending:
                         await asyncio.gather(*pending, return_exceptions=True)
-                    await self.stack.aclose()
+                    try:
+                        await self.stack.aclose()
+                    finally:
+                        self.app = self.stack = None
+                except Exception as exc:
+                    self.error = f"{type(exc).__name__}: {exc}"
+                    raise
                 finally:
                     self.stopping = False
-                self.app = self.stack = None
             return self.status()
 
     async def request(self, method, path, **kwargs):
@@ -209,7 +214,8 @@ def create_runtime(*, name, product, root, data_dir, specs, factory, port):
             if module.revision == revision:
                 module.desired = False
             persist()
-            raise HTTPException(503, f"No se pudo activar el modulo: {exc}") from exc
+            action = "activar" if body.enabled else "desactivar"
+            raise HTTPException(503, f"No se pudo {action} el módulo: {exc}") from exc
         persist()
         return result
 
@@ -221,9 +227,15 @@ def create_runtime(*, name, product, root, data_dir, specs, factory, port):
             module.desired = False
             requests.append((module, module.revision))
         persist()
+        errors = []
         for module, revision in requests:
-            await module.set_enabled(False, revision)
+            try:
+                await module.set_enabled(False, revision)
+            except Exception as exc:
+                errors.append(f"{module.spec['id']}: {exc}")
         persist()
+        if errors:
+            raise HTTPException(503, "\n".join(errors))
         return await module_list()
 
     controls = [
