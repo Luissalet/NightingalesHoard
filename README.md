@@ -10,7 +10,7 @@ A local data workbench: ingest, clean, check, chart and model datasets with reve
 
 Nightingale's Hoard is the data app of the Hoard family. Load a file, clean it with versioned steps you can undo, check it against rules you define, build charts and dashboards, train a model and ask questions in plain language. The Data module also exposes tools through MCP.
 
-DuckDB stores workbench data and SQLite stores metadata (sources, versions, quality rules, charts, dashboards, models and the analysis log). URL imports, Hoard integrations and shared language model features contact their respective services.
+DuckDB stores workbench data and SQLite stores metadata (sources, versions, quality rules, charts, dashboards, models and the analysis log). Local use requires no app account. URL imports, Hoard integrations and shared language model features contact their respective services.
 
 Each applied transform creates a materialised version. Undo switches to an earlier version. For supported sources, refresh rebuilds the version history from the fresh data and replays the steps up to the selected version. It stops at the first step that no longer applies.
 
@@ -32,7 +32,7 @@ The app bundles two switchable modules, Data and Calculation. Both are off on a 
 - Compare two versions by column profile, or by rows (only A / only B, with repeated rows counted).
 - Column frequencies with exact counts and percentages, paged.
 - Data grid formatted by column type and interface language, with the raw value one hover away.
-- Export a version as CSV, JSON, Parquet or XLSX, or several datasets as sheets of a new XLSX with optional totals. For imported XLSX files, export changed cells into a copy of the original workbook with the same sheet dimensions, including updates across several sheets. File exports made through MCP can be undone with `data_export_undo`.
+- Export a version as CSV, JSON, Parquet or XLSX, or several datasets as sheets of a new XLSX with optional totals. For imported XLSX files, export changed cells into a copy of the original workbook with the same sheet dimensions, including updates across several sheets. If `data_export` returns an undo token, pass it to `data_export_undo` while the exported files still match that revision.
 
 ### Quality rules
 - Nine rule kinds: not null, unique, accepted values, range, regex, row count, freshness, referential integrity and custom SQL.

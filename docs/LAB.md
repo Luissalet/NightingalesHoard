@@ -16,11 +16,12 @@ outputs and optimization/Pareto results go to new datasets, exactly like the ori
 Reached two ways:
 
 - **REST**: `/data/api/lab/*`, documented below.
-- **MCP/agent tools**: new `mode`s on `data_profile` and new `action`s on `data_model` — see
-  `docs/MCP.md`. The tool catalogue stays at 18 tools; nothing new was added.
+- **MCP/agent tools** use modes on `data_profile` and actions on `data_model`. See the
+  [tool reference](MCP.md).
 
-Every call is recorded in the analysis log (`data_log` / `GET /data/api/log`) with an id like
-`N-000123`, same as every other operation in the app.
+Exploratory analysis and model training return an analysis-log id such as `N-000123`. Look up
+entries with `data_log` or `GET /data/api/log`. `GET /data/api/lab/backends` reads the registry
+without creating an analysis-log entry.
 
 ## The model registry vs. the original `data_model`
 

@@ -10,7 +10,7 @@ Banco de trabajo de datos local: ingesta, limpieza, validación, gráficos y mod
 
 Nightingale's Hoard es la aplicación de datos de la familia Hoard. Carga un archivo, límpialo con pasos versionados que puedes deshacer, valídalo con reglas, crea gráficos y paneles, entrena un modelo y haz preguntas en lenguaje natural. El módulo de Datos también ofrece herramientas por MCP.
 
-DuckDB almacena los datos del banco de trabajo y SQLite guarda los metadatos (fuentes, versiones, reglas de calidad, gráficos, paneles, modelos y el registro de análisis). Las importaciones por URL, las integraciones con los Hoards y las funciones de modelo de lenguaje compartido se conectan a sus servicios.
+DuckDB almacena los datos del banco de trabajo y SQLite guarda los metadatos (fuentes, versiones, reglas de calidad, gráficos, paneles, modelos y el registro de análisis). El uso local no requiere una cuenta de la app. Las importaciones por URL, las integraciones con los Hoards y las funciones de modelo de lenguaje compartido se conectan a sus servicios.
 
 Cada transformación aplicada crea una versión materializada. Deshacer vuelve a una versión anterior. Para las fuentes compatibles, actualizar reconstruye el historial a partir de los datos nuevos y reproduce los pasos hasta la versión seleccionada. Se detiene en el primer paso que ya no se puede aplicar.
 
@@ -32,7 +32,7 @@ La app incluye dos módulos activables, Datos y Cálculo. Ambos están desactiva
 - Comparación de dos versiones por perfil de columnas o por filas (solo en A / solo en B, contando filas repetidas).
 - Frecuencias por columna con recuentos y porcentajes exactos, paginadas.
 - Rejilla de datos formateada según el tipo de columna y el idioma de la interfaz, con el valor original a un paso con el ratón.
-- Exportación de una versión a CSV, JSON, Parquet o XLSX, o de varios conjuntos como hojas de un XLSX nuevo con totales opcionales. En un XLSX importado, los cambios de celdas se guardan en una copia del libro original con las mismas dimensiones de hoja, también si se actualizan varias hojas. Las exportaciones a archivo hechas por MCP se pueden deshacer con `data_export_undo`.
+- Exportación de una versión a CSV, JSON, Parquet o XLSX, o de varios conjuntos como hojas de un XLSX nuevo con totales opcionales. En un XLSX importado, los cambios de celdas se guardan en una copia del libro original con las mismas dimensiones de hoja, también si se actualizan varias hojas. Si `data_export` devuelve un token de deshacer, pásalo a `data_export_undo` mientras los archivos exportados sigan coincidiendo con esa revisión.
 
 ### Reglas de calidad
 - Nueve tipos de regla: no nulo, único, valores aceptados, rango, expresión regular, número de filas, frescura, integridad referencial y SQL personalizado.
