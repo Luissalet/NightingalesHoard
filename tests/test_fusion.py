@@ -213,3 +213,28 @@ def test_dock_frames_from_a_known_faustus_origin_only(tmp_path):
         assert client.get("/", headers={**framed, "referer": "http://127.0.0.1:7000/"}).status_code != 403
         assert client.get("/", headers={**framed, "referer": "https://evil.example/"}).status_code == 403
         assert client.get("/", headers={**framed, "sec-fetch-dest": "embed", "referer": "http://127.0.0.1:7000/"}).status_code == 403
+
+
+def test_copilot_info_does_not_discover_destinations(tmp_path, monkeypatch):
+    from nightingale.hoard_link import where
+
+    probes = []
+    calls = mock_copilot_transport(monkeypatch)
+
+    def discover(configured, document=None, *, hub=None):
+        probes.append(True)
+        return ["http://127.0.0.1:9"]
+
+    monkeypatch.setattr(where, "faustus_urls", discover)
+    app = create_app(Config(data_dir=tmp_path))
+    with TestClient(app, base_url="http://127.0.0.1:5189") as client:
+        response = client.get("/api/copilot/info")
+        assert response.status_code == 200
+        assert probes == calls == []
+        assert response.json()["destination"] == "unknown"
+        assert response.json()["settings_url"] is None
+
+        assert client.get("/api/copilot/info?recheck=true").json()["destination"] == "pc"
+        assert len(probes) == len(calls) == 1
+        assert client.get("/api/copilot/info").json()["settings_url"] == "http://127.0.0.1:9/studio/settings"
+        assert len(probes) == len(calls) == 1
