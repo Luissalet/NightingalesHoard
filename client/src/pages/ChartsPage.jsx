@@ -9,7 +9,7 @@ import { useCopilotActive, useCopilotForm, useCopilotRefresh } from "../copilot-
 const CHART_KINDS = ["bar", "grouped_bar", "stacked_bar", "line", "area", "scatter", "histogram", "box", "heatmap", "pie", "donut"];
 const AGGS = ["sum", "avg", "count", "min", "max", "median"];
 
-export default function ChartsPage() {
+export default function ChartsPage({ param }) {
   const { t, lang, datasets, notify } = useApp();
   const [active, setActive] = useState(null);
   const [kind, setKind] = useState("bar");
@@ -20,6 +20,10 @@ export default function ChartsPage() {
   const [title, setTitle] = useState("");
   const [filter, setFilter] = useState("");
   const [charts, setCharts] = useState([]);
+  const [chartsLoaded, setChartsLoaded] = useState(false);
+  // #/charts/<id> (a central-memory link): that chart is marked and brought into view
+  const target = param && /^\d+$/.test(param) ? Number(param) : null;
+  const targetCard = useRef(null);
   const [rendered, setRendered] = useState({});
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -44,6 +48,7 @@ export default function ChartsPage() {
     try {
       const { charts } = await api.chartList();
       setCharts(charts);
+      setChartsLoaded(true);
       // Render every saved chart right away: a hover-to-render pattern never
       // fires on a touch device, which would leave charts permanently blank
       // on mobile.
@@ -52,6 +57,20 @@ export default function ChartsPage() {
       setError(e.message);
     }
   };
+  // the charts above it grow as they render: bring it into view once they all have (or after 4 s), then leave the page alone
+  const allRendered = chartsLoaded && charts.every((c) => rendered[c.id]);
+  const shownFor = useRef(null);
+  useEffect(() => {
+    if (target === null || !chartsLoaded || shownFor.current === target) return undefined;
+    const show = () => {
+      if (!targetCard.current || shownFor.current === target) return;
+      shownFor.current = target;
+      targetCard.current.scrollIntoView({ block: "start" });
+      targetCard.current.focus({ preventScroll: true });
+    };
+    const timer = setTimeout(show, allRendered ? 300 : 4000);
+    return () => clearTimeout(timer);
+  }, [target, chartsLoaded, allRendered]);
   useEffect(() => {
     loadCharts();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -194,12 +213,18 @@ export default function ChartsPage() {
         </form>
       )}
 
+      {target !== null && chartsLoaded && !charts.some((c) => c.id === target) && (
+        <div className="help" role="status" data-testid="chart-open-missing">{t("charts_open_missing").replace("{id}", String(target))}</div>
+      )}
       {charts.length === 0 ? (
         <EmptyState>{t("charts_empty")}</EmptyState>
       ) : (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2" data-testid="chart-list">
           {charts.map((c) => (
-            <div key={c.id} className="panel-white flex flex-col gap-2">
+            <div key={c.id} className="panel-white flex flex-col gap-2" data-chart-id={c.id}
+                 ref={c.id === target ? targetCard : undefined} tabIndex={c.id === target ? -1 : undefined}
+                 aria-current={c.id === target ? "true" : undefined}
+                 style={c.id === target ? { outline: "2px solid var(--accent)", outlineOffset: 2, scrollMarginTop: "8rem" } : undefined}>
               <div className="flex items-center justify-between">
                 <div className="font-medium">{c.name}</div>
                 <button type="button" className="btn-link text-xs" onClick={() => remove(c.id)}>{t("common_delete")}</button>

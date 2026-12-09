@@ -33,7 +33,7 @@ async function request(method, path, { params, body } = {}) {
   } catch {
     data = { error: text };
   }
-  if (!response.ok) throw new Error((data && data.error) || `Error ${response.status}`);
+  if (!response.ok) throw Object.assign(new Error((data && data.error) || `Error ${response.status}`), { status: response.status });
   return data;
 }
 
@@ -184,6 +184,7 @@ export const api = {
 
   chartCreate: (body) => post("/api/charts", body),
   chartList: () => get("/api/charts"),
+  openUri: (uri, locator) => get("/api/open", { uri, locator }),
   chartGet: (id, image, lang) => get(`/api/charts/${id}`, { image, lang }),
   chartDelete: (id) => del(`/api/charts/${id}`),
 

@@ -6,6 +6,7 @@ from .fabquote import router as fabquote_router
 from .knowledge import router as knowledge_router
 from .lab import router as lab_router
 from .migrate import router as migrate_router
+from .open_uri import router as open_uri_router
 from .process import router as process_router
 from .reconcile import router as reconcile_router
 from .scenarios import router as scenarios_router
@@ -14,4 +15,4 @@ from .status import router as status_router
 from .story import router as story_router
 from .ui import router as ui_router
 
-ROUTERS = [family_related_router, status_router, agent_router, ui_router, lab_router, dac_router, sheets_router, reconcile_router, migrate_router, scenarios_router, process_router, experiments_router, fabquote_router, story_router, knowledge_router]
+ROUTERS = [family_related_router, open_uri_router, status_router, agent_router, ui_router, lab_router, dac_router, sheets_router, reconcile_router, migrate_router, scenarios_router, process_router, experiments_router, fabquote_router, story_router, knowledge_router]

@@ -22,6 +22,7 @@ import ExperimentsPage from "./pages/ExperimentsPage.jsx";
 import MigratePage from "./pages/MigratePage.jsx";
 import SettingsPage from "./pages/SettingsPage.jsx";
 import LabPage from "./pages/lab/LabPage.jsx";
+import OpenPage from "./pages/OpenPage.jsx";
 
 const PAGES = [
   { path: "sources", labelKey: "nav_sources", icon: "M3 7l9-4 9 4-9 4-9-4zm0 5l9 4 9-4M3 17l9 4 9-4", component: SourcesPage },
@@ -41,6 +42,8 @@ const PAGES = [
   { path: "models", labelKey: "nav_models", icon: "M12 2v6m0 8v6m10-10h-6M8 12H2m14.95-7.05l-4.24 4.24M9.3 14.7l-4.24 4.24m0-13.9l4.24 4.24m5.4 5.4l4.25 4.25", component: ModelsPage },
   { path: "lab", labelKey: "nav_lab", icon: "M9 3v6.5L4.5 18a1.8 1.8 0 001.6 2.6h11.8a1.8 1.8 0 001.6-2.6L15 9.5V3M9 3h6M8.5 15h7", component: LabPage },
   { path: "log", labelKey: "nav_log", icon: "M8 4h13M8 12h13M8 20h13M3 4h.01M3 12h.01M3 20h.01", component: LogPage },
+  // not in the navigation: #/open?uri=hoard://nightingale/... resolves a central-memory item and goes to it
+  { path: "open", labelKey: "open_title", icon: "", component: OpenPage, hidden: true },
   { path: "settings", labelKey: "nav_settings", icon: "M12 15a3 3 0 100-6 3 3 0 000 6zm7-3a7 7 0 01-.1 1.2l2 1.6-2 3.4-2.4-1a7.4 7.4 0 01-2 1.2l-.4 2.6H9.9l-.4-2.6a7.4 7.4 0 01-2-1.2l-2.4 1-2-3.4 2-1.6A7 7 0 015 12a7 7 0 01.1-1.2l-2-1.6 2-3.4 2.4 1c.6-.5 1.3-.9 2-1.2L9.9 3h4.2l.4 2.6c.7.3 1.4.7 2 1.2l2.4-1 2 3.4-2 1.6c.06.4.1.8.1 1.2z", component: SettingsPage },
 ];
 
@@ -49,8 +52,11 @@ export const useApp = () => useContext(AppContext);
 
 function useHashRoute() {
   const read = () => {
-    const parts = window.location.hash.replace(/^#\/?/, "").split("/");
+    // the query (#/page/param?a=1) is read apart: links built here encode "?" inside a segment
+    const [path, query] = window.location.hash.replace(/^#\/?/, "").split("?");
+    const parts = path.split("/");
     return {
+      query: new URLSearchParams(query || ""),
       page: parts[0] || "datasets",
       param: parts[1] ? decodeURIComponent(parts[1]) : null,
       // Every segment past the page, undecoded-split so a page needing more

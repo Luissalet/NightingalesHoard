@@ -83,6 +83,12 @@
   },
   "notes": "Start explicitly from Hoard Hub. Data and Calculation default OFF. MCP discovery reads the static catalog without starting the server or engines. Full native tools and data remain available after explicit activation.",
   "x-family": {
+    "open": [
+      {"uri": "hoard://nightingale/chart/{id}", "path": "/data/#/charts/{id}"},
+      {"uri": "hoard://nightingale/dashboard/{slug}", "path": "/data/#/dashboards-code/{slug}"},
+      {"uri": "hoard://nightingale/dataset/{id}", "path": "/data/#/open?uri={uri}"},
+      {"uri": "hoard://nightingale/term/{id}", "path": "/data/#/open?uri={uri}"}
+    ],
     "isolated_instance": {
       "data_env": "NIGHTINGALE_DATA_DIR",
       "port_env": "NIGHTINGALE_PORT"

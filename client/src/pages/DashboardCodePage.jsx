@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { termRange } from "../term-locate.js";
 import { api } from "../api.js";
 import { useApp } from "../App.jsx";
 import { EmptyState } from "../components/ui.jsx";
@@ -128,9 +129,16 @@ function FilterControl({ filter, value, onChange }) {
   );
 }
 
-export default function DashboardCodePage() {
+export default function DashboardCodePage({ param, route }) {
   const { t, lang, datasets, notify } = useApp();
   const [view, setView] = useState("dashboards"); // "dashboards" | "semantic"
+  // central-memory links: #/dashboards-code/<slug> opens that dashboard; #/dashboards-code?view=semantic&model=&role=&name=
+  // opens the semantic layer with that term's line selected
+  const query = route?.query;
+  const openTerm = query?.get("view") === "semantic" && query.get("model")
+    ? { model: query.get("model"), role: query.get("role") || "model", name: query.get("name") || query.get("model") } : null;
+  const openTermKey = openTerm ? `${openTerm.model}|${openTerm.role}|${openTerm.name}` : "";
+  const semanticEditor = useRef(null);
 
   // ---- dashboards ----
   const [list, setList] = useState([]);
@@ -162,6 +170,33 @@ export default function DashboardCodePage() {
   textRef.current = text;
   semanticRef.current = semanticText;
   slugRef.current = slug;
+
+  useEffect(() => {
+    if (param) {
+      setView("dashboards");
+      setSlug(param);
+    }
+  }, [param]);
+  useEffect(() => {
+    if (openTerm) setView("semantic");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openTermKey]);
+  // select the opened term's line once the semantic layer is on screen (only once: typing afterwards is left alone)
+  const termShown = useRef("");
+  useEffect(() => {
+    const ta = semanticEditor.current;
+    if (!openTerm || view !== "semantic" || !semanticText || !ta || termShown.current === openTermKey) return;
+    const range = termRange(semanticText, openTerm.model, openTerm.role, openTerm.name);
+    if (!range) return;
+    termShown.current = openTermKey;
+    ta.focus({ preventScroll: true });
+    ta.setSelectionRange(range[0], range[1]);
+    const lineHeight = parseFloat(getComputedStyle(ta).lineHeight) || 16;
+    const line = semanticText.slice(0, range[0]).split("\n").length - 1;
+    ta.scrollTop = Math.max(0, line * lineHeight - ta.clientHeight / 3);
+    ta.scrollIntoView({ block: "nearest" });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openTermKey, view, semanticText]);
 
   const loadList = useCallback(async () => {
     try {
@@ -409,7 +444,12 @@ export default function DashboardCodePage() {
               <button type="button" className="btn btn-sm" onClick={() => validateSemantic()} data-testid="dac-semantic-validate">{t("dac_validate")}</button>
               <button type="button" className="btn btn-primary btn-sm" disabled={busy} onClick={saveSemantic} data-testid="dac-semantic-save">{t("common_save")}</button>
             </div>
-            <textarea className="field font-mono" style={{ minHeight: 420, fontFamily: "monospace", fontSize: 12 }}
+            {openTerm && (
+              <div className="help" role="status" data-testid="dac-open-term">
+                {t("dac_open_term")}: <span className="mono">{openTerm.model} · {openTerm.role} · {openTerm.name}</span>
+              </div>
+            )}
+            <textarea ref={semanticEditor} className="field font-mono" style={{ minHeight: 420, fontFamily: "monospace", fontSize: 12 }}
                       value={semanticText} onChange={(e) => setSemanticText(e.target.value)} spellCheck={false}
                       data-testid="dac-semantic-editor" />
           </div>
