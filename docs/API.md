@@ -8,6 +8,8 @@ Native HTTP routes are mounted under `/data/api/` and `/calculation/api/`. Start
 
 Business terms from the family's central memory (read-only suggestions, see the README): `GET /data/api/datasets/{name}/ontology` (`?version=`), `GET /data/api/knowledge/terms` (`dataset`, `term`, `limit`), and the setting `knowledge.ontology` with `GET` / `PUT /data/api/knowledge/settings` (`{"ontology": "suggest" | "off"}`).
 
+The datasets as a catalog source for the central memory (schema only, see [KNOWLEDGE.md](KNOWLEDGE.md)): `GET /data/api/knowledge/catalog` describes them and the declaration without writing anything; `POST /data/api/knowledge/catalog/export` writes `<data dir>/knowledge/datasets-catalog.sqlite` (one empty table per dataset) and `datasets-catalog.json` (the declaration).
+
 The shared family assistant uses the existing application server:
 
 - `GET /api/copilot/info` returns the origin and stable data-space identity.

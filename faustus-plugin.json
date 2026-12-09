@@ -121,6 +121,58 @@
       ]
     }
   },
+  "x-knowledge": {
+    "writes": [],
+    "catalog": {
+      "engine": "sqlite",
+      "path": "{DATA_DIR}/nightingale-meta.sqlite",
+      "tables": [
+        "sources",
+        "datasets",
+        "versions",
+        "quality_rules",
+        "quality_results",
+        "charts",
+        "dashboards",
+        "models",
+        "stories",
+        "log"
+      ],
+      "hidden_columns": [
+        "sources.name",
+        "sources.path",
+        "sources.options_json",
+        "sources.incremental_key",
+        "datasets.name",
+        "versions.params_json",
+        "versions.sql",
+        "versions.table_name",
+        "versions.columns_json",
+        "quality_rules.name",
+        "quality_rules.params_json",
+        "quality_results.sample_json",
+        "quality_results.message",
+        "charts.name",
+        "charts.spec_json",
+        "dashboards.name",
+        "dashboards.spec_json",
+        "models.name",
+        "models.target",
+        "models.features_json",
+        "models.params_json",
+        "models.metrics_json",
+        "models.artifact_path",
+        "stories.dataset",
+        "stories.title",
+        "stories.spec_json",
+        "log.dataset",
+        "log.input_json",
+        "log.output_summary",
+        "log.error"
+      ]
+    },
+    "events": []
+  },
   "provides": {
     "skills": {"slugs": ["data-cleaning-with-lineage", "measured-improvement", "verification-loop"], "limit": 3}
   },

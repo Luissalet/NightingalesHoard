@@ -12,11 +12,25 @@ export default function SettingsPage() {
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState(null);
+  const [knowledge, setKnowledge] = useState(null);
+  const [knowledgeError, setKnowledgeError] = useState(null);
 
   useEffect(() => {
     api.askAvailable().then(setAvailable).catch(() => {});
     api.status().then(setStatus).catch(() => {});
+    api.knowledgeSettings().then((r) => setKnowledge(r.ontology)).catch((e) => setKnowledgeError(e.message));
   }, []);
+
+  const setOntology = async (mode) => {
+    if (!knowledge || knowledge.value === mode) return;
+    try {
+      const r = await api.setKnowledgeOntology(mode);
+      setKnowledge(r.ontology);
+      setKnowledgeError(null);
+    } catch (e) {
+      setKnowledgeError(e.message);
+    }
+  };
 
   const ask = async (e) => {
     e.preventDefault();
@@ -63,6 +77,23 @@ export default function SettingsPage() {
               : <span>Ready · capabilities used: {available.used_capabilities.join(", ") || "none yet"}</span>}
           </div>
         )}
+      </div>
+
+      <div className="panel flex flex-col gap-3" data-testid="knowledge-settings">
+        <div className="text-[13px] font-semibold" id="knowledge-ontology-label">{t("settings_ontology_title")}</div>
+        <div className="help" id="knowledge-ontology-help">{t("settings_ontology_hint")}</div>
+        {knowledge && (
+          <div className="seg self-start" role="group" aria-labelledby="knowledge-ontology-label" aria-describedby="knowledge-ontology-help">
+            {["suggest", "off"].map((mode) => (
+              <button key={mode} type="button" aria-pressed={knowledge.value === mode} disabled={knowledge.origin === "env"}
+                      onClick={() => setOntology(mode)} data-testid={`knowledge-ontology-${mode}`}>
+                {t(`settings_ontology_${mode}`)}
+              </button>
+            ))}
+          </div>
+        )}
+        {knowledge?.origin === "env" && <div className="help">{t("settings_ontology_env")}</div>}
+        {knowledgeError && <div className="help" style={{ color: "var(--danger-ink)" }}>{knowledgeError}</div>}
       </div>
 
       <div className="panel flex flex-col gap-3">

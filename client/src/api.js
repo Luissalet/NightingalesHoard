@@ -74,6 +74,10 @@ export const api = {
   datasets: () => get("/api/datasets"),
   refresh: (name) => post(`/api/datasets/${encodeURIComponent(name)}/refresh`),
   profile: (name, version) => get(`/api/datasets/${encodeURIComponent(name)}/profile`, { version }),
+  // business terms of the family's central memory (read-only suggestions) and the setting knowledge.ontology
+  datasetOntology: (name, version) => get(`/api/datasets/${encodeURIComponent(name)}/ontology`, { version }),
+  knowledgeSettings: () => get("/api/knowledge/settings"),
+  setKnowledgeOntology: (ontology) => put("/api/knowledge/settings", { ontology }),
   frequencies: (name, column, version, offset = 0, limit = 50) => get(`/api/datasets/${encodeURIComponent(name)}/frequencies`, { column, version, offset, limit }),
   compareVersions: (name, version_a, version_b) => get(`/api/datasets/${encodeURIComponent(name)}/versions/compare`, { version_a, version_b }),
   compareRows: (name, body) => post(`/api/datasets/${encodeURIComponent(name)}/versions/rows`, body),

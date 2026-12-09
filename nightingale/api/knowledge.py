@@ -1,6 +1,7 @@
 """/api/knowledge/* and the ontology block of a dataset: business terms from the family's central memory.
 
-Read-only towards the central memory; the only write here is Nightingale's own setting ``knowledge.ontology``.
+Read-only towards the central memory; the only writes here are Nightingale's own setting ``knowledge.ontology`` and
+the schema-only catalog export of the datasets under ``<data-dir>/knowledge/`` (``POST /knowledge/catalog/export``).
 """
 
 from __future__ import annotations
@@ -38,6 +39,20 @@ def put_settings(request: Request, body: OntologySetting):
 @api_errors
 def dataset_ontology(request: Request, name: str, version: Optional[int] = None):
     return services(request).ontology_for(name, version)
+
+
+@router.get("/knowledge/catalog")
+@api_errors
+def catalog(request: Request):
+    """The datasets as a catalog source for the central memory (schema only); writes nothing."""
+    return services(request).knowledge_catalog(export=False)
+
+
+@router.post("/knowledge/catalog/export")
+@api_errors
+def catalog_export(request: Request):
+    """(Re)write the schema-only SQLite file and its declaration under <data-dir>/knowledge/."""
+    return services(request).knowledge_catalog(export=True)
 
 
 @router.get("/knowledge/terms")

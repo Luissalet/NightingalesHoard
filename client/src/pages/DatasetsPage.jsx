@@ -10,6 +10,7 @@ import VersionComparison from "../components/VersionComparison.jsx";
 import DatasetExport from "../components/DatasetExport.jsx";
 import WorkbookExport from "../components/WorkbookExport.jsx";
 import ColumnFrequencies from "../components/ColumnFrequencies.jsx";
+import { OntologyPanel, TermBadge, termsByColumn, useOntology } from "../components/OntologyHints.jsx";
 import { formatNumber } from "../format.js";
 import { useCopilotActive, useCopilotRefresh } from "../copilot-hooks.js";
 
@@ -122,6 +123,11 @@ export default function DatasetsPage({ param }) {
   };
 
   const columnList = useMemo(() => dataset?.columns || [], [dataset]);
+  const ontology = useOntology(active, dataset?.current_version);
+  const terms = useMemo(() => termsByColumn(ontology), [ontology]);
+  const badges = useMemo(() => Object.fromEntries(Object.entries(terms).map(([column, hint]) => [
+    column, <TermBadge key={column} hint={hint} lang={lang} t={t} />,
+  ])), [terms, lang, t]);
 
   if (datasets.length === 0) {
     return (
@@ -212,6 +218,7 @@ export default function DatasetsPage({ param }) {
           <div className="flex flex-col gap-4">
             <StepToolbar dataset={active} columns={columnList} datasets={datasets} onApplied={onStepApplied} lang={lang} t={t} />
             <ColumnFrequencies key={`frequencies:${active}:${dataset.current_version}`} dataset={active} version={dataset.current_version} columns={columnList} lang={lang} />
+            <OntologyPanel ontology={ontology} lang={lang} t={t} />
 
             <div className="seg max-w-full flex-wrap self-start" role="tablist">
               <button type="button" aria-pressed={tab === "preview"} onClick={() => setTab("preview")}>{t("datasets_preview_tab")}</button>
@@ -227,6 +234,7 @@ export default function DatasetsPage({ param }) {
                   onHeaderClick={(name) => setProfileColumn(name === profileColumn ? null : name)}
                   activeColumn={profileColumn}
                   lang={lang}
+                  badges={badges}
                 />
                 {profileColumn && profile && (
                   <ColumnProfilePopover
@@ -255,7 +263,7 @@ export default function DatasetsPage({ param }) {
                       const entry = profile.profile?.[c.name] || {};
                       return (
                         <tr key={c.name} className="cursor-pointer hover:opacity-80" onClick={() => setProfileColumn(c.name)}>
-                          <td className="border-b p-1.5 font-medium" style={{ borderColor: "var(--line)" }}>{c.name}</td>
+                          <td className="border-b p-1.5 font-medium" style={{ borderColor: "var(--line)" }}>{c.name}{badges[c.name]}</td>
                           <td className="border-b p-1.5" style={{ borderColor: "var(--line)" }}>{c.type}</td>
                           <td className="num border-b p-1.5" style={{ borderColor: "var(--line)" }}>{entry.nulls_pct ?? "—"}</td>
                           <td className="num border-b p-1.5" style={{ borderColor: "var(--line)" }}>{entry.distinct_approx ?? "—"}</td>

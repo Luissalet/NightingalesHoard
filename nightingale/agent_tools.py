@@ -99,6 +99,12 @@ class ProfileArgs(BaseModel):
 
 
 class TermsArgs(BaseModel):
+    action: Literal["terms", "catalog"] = Field("terms", description=(
+        "terms (default): the ratified terms that apply. catalog: the datasets as a catalog source for the central "
+        "memory (one table per dataset, columns and inferred types, never values) with the declaration its catalog "
+        "accepts; nothing is sent to the central memory."))
+    export: bool = Field(False, description="action='catalog' only: (re)write the schema-only SQLite file and the "
+                                            "declaration under <data-dir>/knowledge/ so the catalog can read them.")
     dataset: Optional[str] = Field(None, description="Dataset whose columns are matched against the ratified terms "
                                                        "(with the joins and metrics that apply). Not together with term.")
     term: Optional[str] = Field(None, min_length=1, max_length=200, description=(
@@ -426,6 +432,12 @@ def _run_profile(s: Services, a: ProfileArgs) -> dict:
 
 
 def _run_terms(s: Services, a: TermsArgs) -> dict:
+    if a.action == "catalog":
+        if a.dataset is not None or a.term is not None:
+            raise ValueError("action='catalog' covers every dataset: leave dataset and term out")
+        return s.knowledge_catalog(a.export)
+    if a.export:
+        raise ValueError("export applies to action='catalog' only")
     return s.data_terms(a.dataset, a.term, a.limit)
 
 
@@ -1260,8 +1272,12 @@ TOOLS: list[Tool] = [
          "table has a local counterpart, never run). With term: the matching terms and the local datasets and "
          "columns where each appears; with nothing: every ratified term. status is ok, off (setting "
          "knowledge.ontology) or unavailable with the reason; nothing is ever written to the central memory.\n"
+         "action='catalog' describes the datasets as a source for the central memory's catalog (schema only: "
+         "columns and inferred types, never rows or values) with the declaration to register as source "
+         "nightingale-datasets; export=true (re)writes that schema-only SQLite file in the app's own data folder.\n"
          "Sinónimos: términos de negocio, glosario, ontología, qué significa esta columna, dónde aparece el cliente, "
-         "métricas acordadas, uniones sugeridas, business terms, glossary, ontology.",
+         "métricas acordadas, uniones sugeridas, catálogo de datasets, declarar datasets, business terms, glossary, "
+         "ontology, dataset catalog.",
          TermsArgs, _ann(True), _run_terms),
     Tool("data_versions_compare", "Compare row counts, schema and column profiles of two saved dataset versions.\n"
          "Reports added/removed/type-changed columns, null counts and approximate distinct counts with B minus A deltas. "

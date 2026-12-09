@@ -11,8 +11,9 @@ const OVERSCAN = 6;
  * Column headers are clickable (column profile popovers are wired by the
  * caller through `onHeaderClick`). Cells are formatted by column type and
  * `lang` (dates as dates, numbers with thousands separators); the exact raw
- * value stays a hover away (title tooltip) and a double-click copies it. */
-export default function DataGrid({ columns, rows, onHeaderClick, activeColumn, height = 420, lang = "en" }) {
+ * value stays a hover away (title tooltip) and a double-click copies it.
+ * `badges` (column name -> element) adds a marker after a header's name, such as the business term of the column. */
+export default function DataGrid({ columns, rows, onHeaderClick, activeColumn, height = 420, lang = "en", badges }) {
   const [scrollTop, setScrollTop] = useState(0);
   const [viewportH, setViewportH] = useState(height);
   const wrapRef = useRef(null);
@@ -41,12 +42,20 @@ export default function DataGrid({ columns, rows, onHeaderClick, activeColumn, h
             className="grid-cell"
             style={{ width: COL_WIDTH, background: activeColumn === c.name ? "var(--nav-active)" : undefined }}
             onClick={() => onHeaderClick && onHeaderClick(c.name)}
-            role="button"
-            tabIndex={0}
             title={c.type}
           >
-            {c.name}
-            <span className="help ml-1">{c.type}</span>
+            <span
+              className="grid-head-label"
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => {
+                if ((e.key === "Enter" || e.key === " ") && onHeaderClick) { e.preventDefault(); onHeaderClick(c.name); }
+              }}
+            >
+              {c.name}
+              <span className="help ml-1">{c.type}</span>
+            </span>
+            {badges?.[c.name]}
           </div>
         ))}
       </div>

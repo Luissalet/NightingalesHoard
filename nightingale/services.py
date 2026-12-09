@@ -56,6 +56,7 @@ from . import multisheet_export, workbook_export
 from . import story as story_mod
 from . import applang, story_export
 from . import ontology as ontology_mod
+from . import knowledge_catalog
 
 log = logging.getLogger("nightingale")
 
@@ -708,6 +709,22 @@ class Services:
         if self.ontology.setting()["value"] == "off":
             return {"status": "off", "setting": "off"}
         return self.ontology.terms(self._local_catalog(), dataset=name, term=term, limit=limit)
+
+    def knowledge_catalog(self, export: bool = False) -> dict:
+        """The datasets as a catalog source for the central memory: one table per dataset with its current columns
+        and inferred types, and the declaration its catalog accepts. With ``export`` the schema-only SQLite file
+        (no rows, no values) and the declaration are (re)written under ``<data-dir>/knowledge/``. Never contacts the
+        central memory."""
+        catalog = self._local_catalog()
+        if not export:
+            info = knowledge_catalog.describe(catalog, self.config.data_dir)
+            target = Path(info["path"])
+            return {**info, "exported": False, "status": "ok" if info["catalog"] else "empty",
+                    "export_exists": target.is_file()}
+        try:
+            return knowledge_catalog.export(catalog, self.config.data_dir)
+        except OSError as exc:
+            raise DataError(str(exc)) from exc
 
     def column_frequencies(self, dataset_name: str, column: str, version: Optional[int] = None,
                            offset: int = 0, limit: int = 50) -> dict:
