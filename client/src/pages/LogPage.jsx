@@ -1,11 +1,15 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { api } from "../api.js";
 import { useApp } from "../App.jsx";
 import { EmptyState, Chip } from "../components/ui.jsx";
+import QueryWorkbench from "../components/QueryWorkbench.jsx";
 import { useCopilotActive, useCopilotRefresh } from "../copilot-hooks.js";
 
 export default function LogPage() {
-  const { t } = useApp();
+  const { t, lang, datasets } = useApp();
+  const es = lang === "es";
+  const [sql, setSql] = useState("");
+  const editorRef = useRef(null);
   const [entries, setEntries] = useState([]);
   const [q, setQ] = useState("");
   const [assistantOnly, setAssistantOnly] = useState(false);
@@ -39,6 +43,7 @@ export default function LogPage() {
       return;
     }
     setOpenId(id);
+    setDetail(null);
     try {
       setDetail(await api.logGet(id));
     } catch (e) {
@@ -46,9 +51,15 @@ export default function LogPage() {
     }
   };
 
+  const queryInput = detail?.op === "query" ? JSON.parse(detail.input_json ?? "{}") : {};
+  // Before complete SQL was logged, an entry of exactly 500 characters could be a truncated query.
+  const reuseSql = queryInput.sql && (queryInput.limit !== undefined || queryInput.sql.length < 500)
+    ? queryInput.sql : null;
+
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex min-w-0 flex-col gap-4">
       <h1 className="text-lg font-semibold">{t("log_title")}</h1>
+      <QueryWorkbench datasets={datasets} lang={lang} sql={sql} setSql={setSql} editorRef={editorRef} onRun={load} />
 
       <div className="flex flex-wrap items-center gap-3">
         <input className="field" style={{ width: "auto", minWidth: 220 }} placeholder={t("common_search")} value={q}
@@ -76,10 +87,18 @@ export default function LogPage() {
                 <Chip tone={e.ok ? "ok" : "danger"}>{e.ok ? "ok" : "error"}</Chip>
                 <span className="help ml-auto shrink-0 num">{e.elapsed_ms ? `${Math.round(e.elapsed_ms)} ms` : ""}</span>
               </div>
-              {openId === e.op_id && detail && (
-                <pre className="mono overflow-auto p-3 text-[11px]" style={{ background: "var(--soft)" }}>
-                  {JSON.stringify(detail, null, 2)}
-                </pre>
+              {openId === e.op_id && detail?.op_id === e.op_id && (
+                <div className="min-w-0 p-3" style={{ background: "var(--soft)" }}>
+                  {reuseSql && (
+                    <button type="button" className="btn btn-sm mb-2" onClick={() => {
+                      setSql(reuseSql);
+                      editorRef.current.focus();
+                    }}>
+                      {es ? "Cargar consulta en el editor" : "Load query into editor"}
+                    </button>
+                  )}
+                  <pre className="mono overflow-auto text-[11px]">{JSON.stringify(detail, null, 2)}</pre>
+                </div>
               )}
             </div>
           ))}

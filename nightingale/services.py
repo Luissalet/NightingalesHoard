@@ -837,7 +837,7 @@ class Services:
         return result
 
     def query(self, sql: str, limit: int = 200, source: str = "ui") -> dict:
-        return self._log("query", source, None, {"sql": sql[:500]}, lambda: self._run_query(sql, limit))
+        return self._log("query", source, None, {"sql": sql, "limit": limit}, lambda: self._run_query(sql, limit))
 
     def query_ingested(self, dataset_id: int, name: str, sql: str, limit: int) -> dict:
         from .sqlgate import gate_sql

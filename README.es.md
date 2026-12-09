@@ -83,6 +83,7 @@ La app incluye dos módulos activables, Datos y Cálculo. Ambos están desactiva
 - Aritmética exacta, matemática simbólica, unidades, fechas y estadística, con cuaderno e historial de cálculo. Registra archivos para SQL, crea gráficos de los resultados y guarda o vuelve a ejecutar informes de datos. Véase [docs/FUSION.md](docs/FUSION.md).
 
 ### Registro de análisis
+- Abre el registro de análisis de Datos para escribir y ejecutar SQL de solo lectura sobre las versiones actuales. El editor muestra hasta 200 filas y puede cargar una consulta completa del registro para editarla.
 - Las operaciones registradas reciben un id como `N-000123`, con su entrada, resumen, duración y si se ejecutaron desde la interfaz o a través de un agente. El registro guarda las operaciones por separado de los conjuntos de datos.
 
 ## Cómo ejecutarlo

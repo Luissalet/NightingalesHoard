@@ -83,6 +83,7 @@ The app bundles two switchable modules, Data and Calculation. Both are off on a 
 - Exact arithmetic, symbolic math, units, dates and statistics, with a notebook and computation history. Register files for SQL, chart query results and save or rerun data reports. See [docs/FUSION.md](docs/FUSION.md).
 
 ### Analysis log
+- Open the Data module's analysis log to write and run read-only SQL over the current dataset versions. The editor previews up to 200 rows and can load a complete saved query from the log for editing.
 - Logged analysis operations get an id such as `N-000123` with their input, summary, duration and whether they ran from the UI or through an agent. The log records operations separately from dataset storage.
 
 ## How to run it
