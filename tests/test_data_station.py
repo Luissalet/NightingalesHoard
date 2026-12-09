@@ -6,7 +6,7 @@ import csv
 import io
 import json
 
-from nightingale import handoff, hoard_source
+from nightingale import handoff, hoard_source, open_uri
 from nightingale.agent_tools import call_tool
 
 
@@ -102,6 +102,9 @@ def test_handoff_of_a_table_pins_the_version_and_changes_its_fingerprint_with_th
     assert first["provenance"]["query"] == 'SELECT "station", "returns" FROM "returns" WHERE returns > 1'
     services.transform_apply("returns", "filter", {"expr": "station <> 'hypatia'"}, source="agent")
     second = handoff.build(services, dataset="returns")
+    uri = first["provenance"]["uri"]
+    assert uri == second["provenance"]["uri"]
+    assert open_uri.resolve(services, uri)["path"] == "#/datasets/returns"
     assert first["provenance"]["version"] == 0 and second["provenance"]["version"] == 1
     assert second["provenance"]["fingerprint"] != handoff.build(services, dataset="returns", columns=["station"])["provenance"]["fingerprint"]
 

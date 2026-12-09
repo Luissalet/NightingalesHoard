@@ -73,12 +73,13 @@ def build(services, chart_id: Optional[int] = None, dataset: Optional[str] = Non
     csv.writer(buffer, lineterminator="\n").writerows([names, *rows])
     source = services.meta.get_source(dataset_row["source_id"]) if dataset_row["source_id"] else None
     ref = f"hoard://nightingale/chart/{chart_id}" if chart else f"hoard://nightingale/dataset/{dataset_row['name']}"
+    uri = ref if chart else f"hoard://nightingale/dataset/{dataset_row['id']}"
     return {
         "kind": "data-chart" if chart else "data-table", "title": title, "columns": names, "rows": rows,
         "row_count": len(rows), "truncated": bool(data.get("truncated")) or len(data["rows"]) > limit,
         "csv": buffer.getvalue(), "chart": chart,
         "provenance": {
-            "app": "nightingale", "ref": ref, "dataset": dataset_row["name"], "version": version["version"],
+            "app": "nightingale", "ref": ref, "uri": uri, "dataset": dataset_row["name"], "version": version["version"],
             "version_created_at": version["created_at"], "query": query, "fingerprint": fingerprint(names, rows),
             "source": {"kind": source["kind"], "path": source["path"]} if source else None,
         },

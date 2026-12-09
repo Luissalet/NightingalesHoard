@@ -1,15 +1,29 @@
 import React, { useEffect, useRef, useState } from "react";
 import { api } from "../api.js";
+import { useApp } from "../App.jsx";
 import { formatNumber } from "../format.js";
 
 export default function DatasetExport({ dataset, version, rowCount, lang }) {
   const es = lang === "es";
+  const { datasets } = useApp();
+  const datasetId = datasets.find((item) => item.name === dataset)?.id;
+  const address = datasetId == null ? null : `hoard://nightingale/dataset/${datasetId}`;
+  const [clipboard, setClipboard] = useState(null);
   const [format, setFormat] = useState("csv");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const [done, setDone] = useState(null);
   const request = useRef(0);
   useEffect(() => () => { request.current++; }, []);
+
+  async function copyAddress() {
+    try {
+      await navigator.clipboard.writeText(address);
+      setClipboard("copied");
+    } catch {
+      setClipboard("manual");
+    }
+  }
 
   async function download(event) {
     event.preventDefault();
@@ -47,5 +61,17 @@ export default function DatasetExport({ dataset, version, rowCount, lang }) {
       {error && <p role="alert" style={{ color: "var(--danger-ink)" }}>{error} {es ? "Puedes reintentar con el mismo formato." : "You can retry with the same format."}</p>}
       {done && <p role="status" className="help break-words">{es ? "Archivo generado; descarga solicitada:" : "File generated; download requested:"} {done}</p>}
     </form>
+    {address && (
+      <div className="mt-4 flex flex-wrap items-center gap-2">
+        <button type="button" className="btn btn-sm" onClick={copyAddress}>
+          {es ? "Copiar dirección" : "Copy address"}
+        </button>
+        {clipboard === "copied" && <span className="help" role="status">{es ? "Dirección copiada" : "Address copied"}</span>}
+        {clipboard === "manual" && (
+          <input className="field max-w-sm" aria-label={es ? "Dirección del conjunto" : "Dataset address"}
+            value={address} readOnly onFocus={(event) => event.target.select()} />
+        )}
+      </div>
+    )}
   </details>;
 }
