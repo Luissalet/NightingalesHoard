@@ -2,6 +2,38 @@ const list = document.querySelector('#modules');
 const error = document.querySelector('#error');
 const summary = document.querySelector('#summary');
 const stopAll = document.querySelector('#stop-all');
+// An address of a module that was off (/data/..., kept by the server as ?resume=): shown here and opened as soon as the
+// person turns that module on. Only a path of this server under a module (/<id>/...) is ever followed; the browser
+// kept the address's own fragment (#/datasets/...) across the redirect.
+const resume = (() => {
+  const raw = new URLSearchParams(location.search).get('resume') || '';
+  const match = /^\/([a-z][a-z0-9_-]*)\/(?![\/\\])/.exec(raw);
+  if (!match) return null;
+  const hash = /^#[a-z][a-z0-9_-]*$/.test(location.hash) ? '' : location.hash;
+  return { module: match[1], target: raw + hash };
+})();
+function dropResume() {
+  const box = document.querySelector('#resume');
+  if (box) box.hidden = true;
+  document.querySelector('.module.resume-target')?.classList.remove('resume-target');
+  history.replaceState(null, '', location.pathname);
+}
+document.querySelector('#resume-dismiss')?.addEventListener('click', () => { resumeOff = true; dropResume(); });
+let resumeOff = false;
+let resumeShown = false;
+function showResume(data) {
+  if (!resume || resumeOff) return false;
+  const module = data.modules.find(m => m.id === resume.module);
+  if (!module) { dropResume(); return false; }
+  if (module.enabled) { location.replace(resume.target); return true; }
+  const box = document.querySelector('#resume');
+  document.querySelector('#resume-text').textContent = `La dirección que abriste pertenece a «${module.name}», que está desactivada. Actívala aquí y se abrirá.`;
+  box.hidden = false;
+  const row = document.getElementById(module.id);
+  row?.classList.add('resume-target');
+  if (!resumeShown) { resumeShown = true; row?.scrollIntoView({ block: 'center' }); row?.querySelector('button.switch')?.focus({ preventScroll: true }); }
+  return false;
+}
 const icons = {data:'M3 4h18v16H3zM3 9h18M9 4v16',calculation:'M5 3h14v18H5zM8 6h8M8 11h1M12 11h1M16 11h1M8 15h1M12 15h1M16 15h1',screen:'M3 4h18v13H3zM8 21h8M12 17v4',clipboard:'M9 5H5v16h14V5h-4M9 3h6v4H9z',activity:'M3 12h4l3-8 4 16 3-8h4',audio:'M9 4a3 3 0 0 1 6 0v8a3 3 0 0 1-6 0zM5 11v1a7 7 0 0 0 14 0v-1M12 19v3',services:'M3 3h18v7H3zM3 14h18v7H3zM7 7h1M7 18h1',disk:'M5 3h14l3 14v4H2v-4zM2 17h20M6 20h1M17 20h1',products:'M4 7h16l1 14H3zM8 7V5a4 4 0 0 1 8 0v2',shipments:'M3 6h12v12H3zM15 10h4l3 4v4h-7M5 20h2M17 20h2'};
 
 function element(tag, text, className) {
@@ -56,6 +88,7 @@ function render(data) {
     controls.append(open, toggle); row.append(content, controls); list.append(row);
   }
   list.setAttribute('aria-busy', 'false');
+  showResume(data);
 }
 
 async function refresh() {

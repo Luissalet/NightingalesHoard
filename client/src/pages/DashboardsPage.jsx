@@ -3,6 +3,7 @@ import { api } from "../api.js";
 import { useApp } from "../App.jsx";
 import { EmptyState } from "../components/ui.jsx";
 import VegaChart from "../components/VegaChart.jsx";
+import LinkedText from "../components/LinkedText.jsx";
 import { formatNumber } from "../format.js";
 import { useCopilotActive, useCopilotRefresh } from "../copilot-hooks.js";
 
@@ -216,13 +217,13 @@ export default function DashboardsPage() {
                 );
                 return item.type === "kpi" ? (
                   <div className="stat-tile md:col-span-(--span)" style={{ "--span": span }} key={item.id || i} data-testid="dashboard-kpi">
-                    <div className="help">{item.title || item.label || item.expr}</div>
+                    <LinkedText as="div" className="help" text={item.title || item.label || item.expr} lang={lang} />
                     <div className="stat-number">{item.error ? "—" : formatNumber(item.value, lang)}</div>
                     {controls}
                   </div>
                 ) : (
                   <div className="panel-white md:col-span-(--span)" style={{ "--span": span }} key={item.id || i} data-testid="dashboard-chart">
-                    <div className="mb-2 font-medium">{item.title || item.chart?.name}</div>
+                    <LinkedText as="div" className="mb-2 font-medium" text={item.title || item.chart?.name} lang={lang} />
                     {item.chart ? <VegaChart spec={item.chart.vega_lite} /> : <div className="help">Chart not found.</div>}
                     {controls}
                   </div>

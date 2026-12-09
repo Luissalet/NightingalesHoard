@@ -41,3 +41,7 @@ footer h2 { font-size: 16px; margin: 0 0 10px; font-weight: 600; }
 footer p { font-size: 13px; margin-bottom: 6px; }
 @media (max-width: 650px) { header { padding: 16px 20px; min-height: 76px; gap: 16px; } .wordmark { font-size: 18px; gap: 8px; } header > a:last-child { font-size: 12px; } main { padding: 34px 22px; } h1 { font-size: 30px; } .title-row { align-items: flex-start; flex-direction: column; gap: 18px; } .secondary { font-size: 14px; } .module { gap: 10px; } .module h2 { font-size: 19px; } .origin { display: block; margin: 4px 0 0; } .controls { align-items: flex-end; flex-direction: column-reverse; justify-content: center; gap: 8px; } .switch { gap: 6px; } .module p { font-size: 13px; } footer { margin-top: 32px; } }
 @media (prefers-reduced-motion: reduce) { .switch-thumb { transition: none; } }
+.resume { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 12px; padding: 12px 16px; border: 1px solid var(--hoard-accent-line, var(--hoard-border)); border-left: 3px solid var(--hoard-accent); border-radius: var(--hoard-radius, 8px); background: var(--hoard-accent-soft, transparent); }
+.resume[hidden] { display: none; }
+.resume p { margin: 0; flex: 1 1 18rem; }
+.module.resume-target { outline: 2px solid var(--hoard-accent); outline-offset: 4px; }

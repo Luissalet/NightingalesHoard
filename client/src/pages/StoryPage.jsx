@@ -3,6 +3,7 @@ import { api } from "../api.js";
 import { useApp } from "../App.jsx";
 import { EmptyState } from "../components/ui.jsx";
 import VegaChart from "../components/VegaChart.jsx";
+import LinkedText from "../components/LinkedText.jsx";
 import { useCopilotActive, useCopilotRefresh } from "../copilot-hooks.js";
 
 /** Relato: the findings a dataset supports, in order, each with its chart, the
@@ -202,9 +203,9 @@ export default function StoryPage() {
 
           {(story.headline || story.summary?.length > 0) && (
             <div className="panel-white flex flex-col gap-1 border-l-2 border-[var(--accent)]" data-testid="story-lead">
-              {story.headline && <p className="text-[15px] font-semibold">{story.headline}</p>}
+              {story.headline && <LinkedText as="p" className="text-[15px] font-semibold" text={story.headline} lang={lang} />}
               {(story.summary || []).map((line) => (
-                <p key={line} className="text-[13px]">{line}</p>
+                <LinkedText as="p" key={line} className="text-[13px]" text={line} lang={lang} />
               ))}
             </div>
           )}
@@ -240,7 +241,7 @@ export default function StoryPage() {
                   </div>
                 ) : (
                   <div className="flex flex-col gap-1">
-                    <p className="text-[13px]">{finding.statement}</p>
+                    <LinkedText as="p" className="text-[13px]" text={finding.statement} lang={lang} />
                     <button type="button" className="btn-link self-start text-[12px]"
                       onClick={() => { setEditing(finding.id); setDraft(finding.statement); }}>
                       {t("story_edit")}

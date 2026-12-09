@@ -226,3 +226,7 @@ aside > div:first-child .leading-tight > div:first-child { font-size: 14px; whit
 .grid-head .term-badge { flex: none; max-width: 76px; margin-left: 0; }
 .term-tip { position: fixed; z-index: 60; padding: 8px 10px; background: var(--hoard-elevated); color: var(--hoard-text); border: 1px solid var(--hoard-border-hover); border-radius: var(--hoard-radius); box-shadow: var(--hoard-shadow); font-size: 12px; line-height: 1.45; white-space: normal; pointer-events: none; }
 .grid-head .grid-cell .term-badge { font-weight: 600; }
+
+/* «Related across the family»: the shared element titles its section with --hoard-font-serif (Cinzel here, the brand's
+   display face), while the sections around it on the dataset page use the app's sans. Its own variables take the sans. */
+.family-related hoard-related { --hoard-font-serif: var(--hoard-font-sans); }

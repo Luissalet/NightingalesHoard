@@ -10,7 +10,7 @@ import json
 import secrets
 from contextlib import AsyncExitStack, asynccontextmanager
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlsplit
 
 import httpx
 from fastapi import FastAPI, HTTPException, Request
@@ -289,7 +289,10 @@ def create_runtime(*, name, product, root, data_dir, specs, factory, port):
     async def module_route(key: str, path: str, request: Request):
         module = module_for(key)
         if module.app is None and not path.startswith("api/"):
-            return RedirectResponse("/#" + key, status_code=303)
+            # The module is off: the controls page keeps the address (``resume``) and opens it once the person turns the
+            # module on. No fragment in the redirect, so the browser carries the original one (#/datasets/...) along.
+            target = "/" + key + "/" + path + ("?" + request.url.query if request.url.query else "")
+            return RedirectResponse("/?resume=" + quote(target, safe="/"), status_code=303)
         from .native_response import NativeResponse
         return NativeResponse(module, path, name=name, product=product, on_quit=persist)
 

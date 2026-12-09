@@ -25,7 +25,7 @@ export default function FamilyRelated({ dataset, version, lang, limit = 6 }) {
   useEffect(loadRelatedElement, []);
   if (!dataset) return null;
   return (
-    <div className="min-w-0" data-testid="dataset-related">
+    <div className="family-related min-w-0" data-testid="dataset-related">
       <hoard-related
         key={`${dataset}:${version}`}
         uri={`hoard://nightingale/dataset/${dataset}`}

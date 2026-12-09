@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
+import {fileURLToPath} from 'node:url';
 import vm from 'node:vm';
 import test from 'node:test';
 import {buildSync} from 'esbuild';
 import React from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 
-const compiled=buildSync({entryPoints:[new URL('./src/components/StepToolbar.jsx',import.meta.url).pathname.replace(/^\/([A-Z]:)/,'$1')],bundle:true,write:false,platform:'node',format:'cjs',external:['react'],define:{'import.meta.env.BASE_URL':'"/data/"'}}).outputFiles[0].text;
+const compiled=buildSync({entryPoints:[fileURLToPath(new URL('./src/components/StepToolbar.jsx',import.meta.url))],bundle:true,write:false,platform:'node',format:'cjs',external:['react'],define:{'import.meta.env.BASE_URL':'"/data/"'}}).outputFiles[0].text;
 const module={exports:{}};
 vm.runInNewContext(compiled,{module,exports:module.exports,require:createRequire(import.meta.url)});
 const {STEP_FIELDS,buildParams,paramsToValues,StepFieldsGrid}=module.exports;
