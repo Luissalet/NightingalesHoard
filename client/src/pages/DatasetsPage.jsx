@@ -11,6 +11,7 @@ import DatasetExport from "../components/DatasetExport.jsx";
 import WorkbookExport from "../components/WorkbookExport.jsx";
 import ColumnFrequencies from "../components/ColumnFrequencies.jsx";
 import { OntologyPanel, TermBadge, termsByColumn, useOntology } from "../components/OntologyHints.jsx";
+import FamilyRelated, { showsRelated } from "../components/FamilyRelated.jsx";
 import { formatNumber } from "../format.js";
 import { useCopilotActive, useCopilotRefresh } from "../copilot-hooks.js";
 
@@ -219,6 +220,7 @@ export default function DatasetsPage({ param }) {
             <StepToolbar dataset={active} columns={columnList} datasets={datasets} onApplied={onStepApplied} lang={lang} t={t} />
             <ColumnFrequencies key={`frequencies:${active}:${dataset.current_version}`} dataset={active} version={dataset.current_version} columns={columnList} lang={lang} />
             <OntologyPanel ontology={ontology} lang={lang} t={t} />
+            {showsRelated(ontology) && <FamilyRelated dataset={active} version={dataset.current_version} lang={lang} />}
 
             <div className="seg max-w-full flex-wrap self-start" role="tablist">
               <button type="button" aria-pressed={tab === "preview"} onClick={() => setTab("preview")}>{t("datasets_preview_tab")}</button>
