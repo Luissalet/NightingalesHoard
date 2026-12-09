@@ -240,7 +240,7 @@
   },
   {
     "name": "data_profile",
-    "description": "Column profile, exact paged value frequencies, deep EDA, quality score or drift.\nmode='frequencies' reads column in a saved version without changing data or creating an analysis record. Includes NULL groups, full VARCHAR value text and percentages over all rows; use next_offset for more.\nSinónimos: perfil de datos, describir columnas, estadísticas de columna, análisis exploratorio, eda, puntuación de calidad, calidad de datos, deriva de datos, drift, correlación, valores atípicos, outliers.",
+    "description": "Column profile, exact paged value frequencies, deep EDA, quality score or drift.\nmode='frequencies' reads column in a saved version without changing data or creating an analysis record. Includes NULL groups, full VARCHAR value text and percentages over all rows; use next_offset for more. mode=profile/eda add an `ontology` block: columns matched to ratified business terms of the central memory, suggested joins and applicable metrics (suggestions; see data_terms).\nSinónimos: perfil de datos, describir columnas, estadísticas de columna, análisis exploratorio, eda, puntuación de calidad, calidad de datos, deriva de datos, drift, correlación, valores atípicos, outliers.",
     "annotations": {
       "readOnlyHint": true,
       "destructiveHint": false,
@@ -340,6 +340,59 @@
         "dataset"
       ],
       "title": "ProfileArgs",
+      "type": "object"
+    },
+    "module": "data"
+  },
+  {
+    "name": "data_terms",
+    "description": "Business terms of the family's central memory that apply to a dataset, or where a term appears.\nRead-only. Uses only what a person ratified in the central memory's ontology: columns matched by name, alias or meaning with the term's definition (and unit when stated), joins to other tables with the local datasets that could sit on the other side, and reviewed SQL that applies (adapted to local names when every table has a local counterpart, never run). With term: the matching terms and the local datasets and columns where each appears; with nothing: every ratified term. status is ok, off (setting knowledge.ontology) or unavailable with the reason; nothing is ever written to the central memory.\nSinónimos: términos de negocio, glosario, ontología, qué significa esta columna, dónde aparece el cliente, métricas acordadas, uniones sugeridas, business terms, glossary, ontology.",
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "properties": {
+        "dataset": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Dataset whose columns are matched against the ratified terms (with the joins and metrics that apply). Not together with term.",
+          "title": "Dataset"
+        },
+        "term": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "A business term or word (any language the terms carry): the matching ratified terms and the local datasets and columns where each appears. Looked up by meaning when no name matches.",
+          "title": "Term"
+        },
+        "limit": {
+          "default": 50,
+          "description": "Terms returned, at most.",
+          "maximum": 200,
+          "minimum": 1,
+          "title": "Limit",
+          "type": "integer"
+        }
+      },
+      "title": "TermsArgs",
       "type": "object"
     },
     "module": "data"

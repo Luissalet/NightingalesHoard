@@ -35,6 +35,12 @@ class FakeClock:
         self.value += seconds
 
 
+@pytest.fixture(autouse=True)
+def _no_central_memory(monkeypatch):
+    """Tests never reach the family's central memory; tests/test_ontology_terms.py turns it on with a fake."""
+    monkeypatch.setenv("NIGHTINGALE_KNOWLEDGE_ONTOLOGY", "off")
+
+
 @pytest.fixture
 def clock():
     return FakeClock()

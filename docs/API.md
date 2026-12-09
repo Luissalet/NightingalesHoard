@@ -6,6 +6,8 @@ The shared agent endpoints are `GET /api/agent/tools` and `POST /api/agent/call`
 
 Native HTTP routes are mounted under `/data/api/` and `/calculation/api/`. Start the app and enable the module before calling its API. Disabled modules return HTTP 409 for API requests.
 
+Business terms from the family's central memory (read-only suggestions, see the README): `GET /data/api/datasets/{name}/ontology` (`?version=`), `GET /data/api/knowledge/terms` (`dataset`, `term`, `limit`), and the setting `knowledge.ontology` with `GET` / `PUT /data/api/knowledge/settings` (`{"ontology": "suggest" | "off"}`).
+
 The shared family assistant uses the existing application server:
 
 - `GET /api/copilot/info` returns the origin and stable data-space identity.

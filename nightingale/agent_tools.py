@@ -25,7 +25,10 @@ AGENT_INSTRUCTIONS = (
     "'N-000123'; read-only help lookups do not create log entries. Cite an analysis id when reporting its result. Always preview a transform "
     "(data_transform with preview=true) before applying it when the change is not obviously safe. Never assume a "
     "dataset name: call data_list first if unsure. This app never reads files or the database directly outside "
-    "these tools. Join coverage (data_join_preview) reads current saved versions without changing versions or creating an analysis record."
+    "these tools. Join coverage (data_join_preview) reads current saved versions without changing versions or creating an analysis record. "
+    "data_profile and data_dashboard semantic_suggest carry an `ontology` block: business terms, joins and metrics "
+    "that the family's central memory has ratified, as suggestions only (status ok/off/unavailable); data_terms "
+    "lists them or finds where a term appears locally."
 )
 
 
@@ -93,6 +96,15 @@ class ProfileArgs(BaseModel):
     other_dataset: Optional[str] = Field(None, description="mode='drift' only: the dataset (or slice, as its own "
                                           "dataset) to compare distributions against.")
     columns: Optional[list[str]] = Field(None, description="mode='drift' only: restrict to these shared columns.")
+
+
+class TermsArgs(BaseModel):
+    dataset: Optional[str] = Field(None, description="Dataset whose columns are matched against the ratified terms "
+                                                       "(with the joins and metrics that apply). Not together with term.")
+    term: Optional[str] = Field(None, min_length=1, max_length=200, description=(
+        "A business term or word (any language the terms carry): the matching ratified terms and the local datasets "
+        "and columns where each appears. Looked up by meaning when no name matches."))
+    limit: int = Field(50, ge=1, le=200, description="Terms returned, at most.")
 
 
 class PreviewArgs(BaseModel):
@@ -401,9 +413,9 @@ def _run_profile(s: Services, a: ProfileArgs) -> dict:
             raise ValueError("mode='frequencies' needs column")
         return s.column_frequencies(a.dataset, a.column, a.version, a.offset, a.limit)
     if a.mode == "profile":
-        return s.profile(a.dataset, a.version)
+        return {**s.profile(a.dataset, a.version), "ontology": s.ontology_for(a.dataset, a.version)}
     if a.mode == "eda":
-        return s.lab_eda_profile(a.dataset, source="agent")
+        return {**s.lab_eda_profile(a.dataset, source="agent"), "ontology": s.ontology_for(a.dataset)}
     if a.mode == "quality_score":
         return s.lab_quality_score(a.dataset, source="agent")
     if a.mode == "drift":
@@ -411,6 +423,10 @@ def _run_profile(s: Services, a: ProfileArgs) -> dict:
             raise ValueError("mode='drift' needs other_dataset")
         return s.lab_drift(a.dataset, a.other_dataset, a.columns, source="agent")
     raise ValueError(f"unknown mode: {a.mode}")
+
+
+def _run_terms(s: Services, a: TermsArgs) -> dict:
+    return s.data_terms(a.dataset, a.term, a.limit)
 
 
 def _run_preview(s: Services, a: PreviewArgs) -> dict:
@@ -1231,10 +1247,22 @@ TOOLS: list[Tool] = [
          Empty, _ann(True), _run_list),
     Tool("data_profile", "Column profile, exact paged value frequencies, deep EDA, quality score or drift.\n"
          "mode='frequencies' reads column in a saved version without changing data or creating an analysis record. "
-         "Includes NULL groups, full VARCHAR value text and percentages over all rows; use next_offset for more.\n"
+         "Includes NULL groups, full VARCHAR value text and percentages over all rows; use next_offset for more. "
+         "mode=profile/eda add an `ontology` block: columns matched to ratified business terms of the central "
+         "memory, suggested joins and applicable metrics (suggestions; see data_terms).\n"
          "Sinónimos: perfil de datos, describir columnas, estadísticas de columna, análisis exploratorio, eda, "
          "puntuación de calidad, calidad de datos, deriva de datos, drift, correlación, valores atípicos, outliers.",
          ProfileArgs, _ann(True), _run_profile),
+    Tool("data_terms", "Business terms of the family's central memory that apply to a dataset, or where a term appears.\n"
+         "Read-only. Uses only what a person ratified in the central memory's ontology: columns matched by name, "
+         "alias or meaning with the term's definition (and unit when stated), joins to other tables with the local "
+         "datasets that could sit on the other side, and reviewed SQL that applies (adapted to local names when every "
+         "table has a local counterpart, never run). With term: the matching terms and the local datasets and "
+         "columns where each appears; with nothing: every ratified term. status is ok, off (setting "
+         "knowledge.ontology) or unavailable with the reason; nothing is ever written to the central memory.\n"
+         "Sinónimos: términos de negocio, glosario, ontología, qué significa esta columna, dónde aparece el cliente, "
+         "métricas acordadas, uniones sugeridas, business terms, glossary, ontology.",
+         TermsArgs, _ann(True), _run_terms),
     Tool("data_versions_compare", "Compare row counts, schema and column profiles of two saved dataset versions.\n"
          "Reports added/removed/type-changed columns, null counts and approximate distinct counts with B minus A deltas. "
          "Does not align rows or identify individual changed cells. Reads saved versions without changing the current one.\n"

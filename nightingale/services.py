@@ -55,6 +55,7 @@ from .workbench.steps import StepError, STEP_KINDS, step_parameter_catalog
 from . import multisheet_export, workbook_export
 from . import story as story_mod
 from . import applang, story_export
+from . import ontology as ontology_mod
 
 log = logging.getLogger("nightingale")
 
@@ -131,6 +132,8 @@ class Services:
         self._dash_migrate_all()
         self.engine = Engine(config.duckdb_path)
         self.link = backend.load_link(config.data_dir)
+        # business terms from the family's central memory, read-only suggestions (knowledge.ontology)
+        self.ontology = ontology_mod.OntologyHints(config.data_dir)
         self.web_fetcher = None  # a hoard_link.web.fetch.Fetcher for the local fallback of URL downloads (tests inject one)
         self.executor = concurrent.futures.ThreadPoolExecutor(max_workers=3, thread_name_prefix="nightingale-work")
         self._dataset_locks: dict[int, threading.Lock] = {}
@@ -672,6 +675,39 @@ class Services:
         prof = self.engine.profile_table(v["table_name"], columns, v["row_count"])
         return {"dataset": dataset_row["name"], "version": v["version"], "row_count": v["row_count"],
                 "columns": columns, "profile": prof}
+
+    # ---- business terms from the central memory (read-only suggestions) ------
+    def _local_catalog(self) -> dict[str, list[dict]]:
+        """Every dataset's current columns (name, type), for matching terms and finding join partners."""
+        import json as _json
+
+        out: dict[str, list[dict]] = {}
+        for row in self.meta.list_datasets():
+            version = self.meta.get_version(row["id"], row["current_version"])
+            if version is not None:
+                out[row["name"]] = _json.loads(version["columns_json"])
+        return out
+
+    def ontology_for(self, dataset_name: str, version: Optional[int] = None) -> dict:
+        """The ``ontology`` block of a dataset: matched columns, the tables it looks like, joins and metrics from
+        the central memory's ratified ontology. Never raises for the memory: ``status`` says ok/off/unavailable."""
+        import json as _json
+
+        dataset_row = self._dataset_row(dataset_name)
+        if self.ontology.setting()["value"] == "off":
+            return {"status": "off", "setting": "off"}
+        v = self._version_row(dataset_row, version)
+        return self.ontology.annotate(dataset_row["name"], _json.loads(v["columns_json"]), self._local_catalog())
+
+    def data_terms(self, dataset: Optional[str] = None, term: Optional[str] = None, limit: int = 50) -> dict:
+        """Terms of the central memory's ontology that apply to a dataset, the local datasets where a term
+        appears, or every ratified term with where it appears. Read-only, no analysis record."""
+        if dataset is not None and term is not None:
+            raise DataError("give dataset or term, not both")
+        name = self._dataset_row(dataset)["name"] if dataset is not None else None
+        if self.ontology.setting()["value"] == "off":
+            return {"status": "off", "setting": "off"}
+        return self.ontology.terms(self._local_catalog(), dataset=name, term=term, limit=limit)
 
     def column_frequencies(self, dataset_name: str, column: str, version: Optional[int] = None,
                            offset: int = 0, limit: int = 50) -> dict:
@@ -1267,8 +1303,10 @@ class Services:
         dataset_row = self._dataset_row(dataset_name)
         prof = self.profile(dataset_row["name"])
         doc = dac_semantic.suggest(dataset_row["name"], prof["columns"], prof["profile"], prof["row_count"])
+        hints = self.ontology_for(dataset_row["name"])
         return self._log("dac_semantic_suggest", source, dataset_row["name"], {},
-                          lambda: {"doc": doc, "_log_summary": f"suggested a semantic model for {dataset_row['name']!r}"})
+                          lambda: {"doc": doc, "ontology": hints,
+                                   "_log_summary": f"suggested a semantic model for {dataset_row['name']!r}"})
 
     def dac_list(self) -> dict:
         return {"dashboards": dac_store.list_dashboards(self.config)}
