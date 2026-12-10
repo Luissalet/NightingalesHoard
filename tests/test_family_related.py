@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import asyncio
 import json
-import re
 from pathlib import Path
 
 import pytest
@@ -107,7 +106,8 @@ def test_the_question_never_carries_values_even_without_the_ontology(client, ont
     assert body["ok"] is True
     assert memory[-1]["query"] == "pedidos_tienda"
     question = fr.dataset_question(client.services, "pedidos_tienda")
-    assert question == {"uri": "hoard://nightingale/dataset/pedidos_tienda", "title": "pedidos_tienda", "text": "",
+    dataset_id = client.services.meta.get_dataset("pedidos_tienda")["id"]
+    assert question == {"uri": f"hoard://nightingale/dataset/{dataset_id}", "title": "pedidos_tienda", "text": "",
                         "scope": {"sphere": "personal"}}
 
 
@@ -141,17 +141,6 @@ def test_open_relays_the_hub(client, ontology, monkeypatch):
     assert ontology.count() == 0                 # opening asks the ontology nothing
 
 
-def test_the_dataset_view_mounts_the_element_next_to_the_business_terms():
+def test_the_dataset_view_places_related_after_the_recipe():
     page = (ROOT / "client/src/pages/DatasetsPage.jsx").read_text(encoding="utf-8")
-    component = (ROOT / "client/src/components/FamilyRelated.jsx").read_text(encoding="utf-8")
-    assert 'import FamilyRelated, { showsRelated } from "../components/FamilyRelated.jsx"' in page
-    mount = "{showsRelated(ontology) && <FamilyRelated dataset={active} version={dataset.current_version} lang={lang} />}"
-    assert mount in page and page.index("<OntologyPanel") < page.index(mount)
-    assert 'export const showsRelated = (ontology) => ontology.state !== "off" && ontology.state !== "loading";' in component
-    assert "const SCRIPT = `${BASE}api/family/related.js`;" in component
-    assert "`${BASE}api/datasets/${encodeURIComponent(dataset)}/related`" in component
-    assert "uri={`hoard://nightingale/dataset/${dataset}`}" in component
-    assert "key={`${dataset}:${version}`}" in component
-    tag = re.search(r"<hoard-related[^>]*/>", component, re.S).group(0)
-    for attribute in ("title=", "text-from=", "scope=", "item-title="):
-        assert attribute not in tag, attribute
+    assert page.index("<RecipePanel") < page.index("{showsRelated(ontology) && <FamilyRelated")

@@ -8,6 +8,7 @@ from __future__ import annotations
 import asyncio
 import json
 import time
+import threading
 
 import pytest
 
@@ -168,11 +169,21 @@ def test_memory_down_answers_as_before_and_backs_off(services, memory):
 
 def test_slow_memory_is_cut_at_the_deadline(services, memory):
     ingest(services, "pedidos", ORDERS)
-    memory.slow = 3.0
-    started = time.monotonic()
-    block = services.ontology_for("pedidos")
-    assert time.monotonic() - started < onto.TIMEOUT_S + 0.6
-    assert block["status"] == "unavailable" and "did not answer" in block["reason"]
+    started = threading.Event()
+    release = threading.Event()
+
+    def waiting(*args):
+        started.set()
+        release.wait(10)
+        return memory(*args)
+
+    services.ontology.caller = waiting
+    try:
+        block = services.ontology_for("pedidos")
+        assert started.is_set()
+        assert block["status"] == "unavailable" and "did not answer" in block["reason"]
+    finally:
+        release.set()
 
 
 def test_term_lists_are_cached_for_five_minutes(services, memory):
