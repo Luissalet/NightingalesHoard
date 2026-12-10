@@ -194,6 +194,7 @@ export const api = {
   figures: () => get("/api/figures"),
   figureProjects: () => get("/api/family/figure-projects"),
   sendFigure: (body) => post("/api/figures/send", body),
+  publishFigureToMemory: (id) => post(`/api/figures/${encodeURIComponent(id)}/memory`),
   figureDeliveries: (id) => get(`/api/figures/${encodeURIComponent(id)}/deliveries`),
   figure: (id) => get(`/api/figures/${encodeURIComponent(id)}`),
   figureRows: (id, offset) => get(`/api/figures/${encodeURIComponent(id)}/rows`, { offset }),

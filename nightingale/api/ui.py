@@ -389,6 +389,14 @@ def figure_send(request: Request, body: figure_delivery.FigureDeliveryRequest):
     return figure_delivery.send(services(request), body)
 
 
+@router.post("/figures/{figure_id}/memory")
+@api_errors
+def figure_memory(request: Request, figure_id: str):
+    from ..figures import publish_memory
+
+    return publish_memory(services(request), figure_id)
+
+
 @router.get("/figures/{figure_id}/deliveries")
 @api_errors
 def figure_deliveries(request: Request, figure_id: str):

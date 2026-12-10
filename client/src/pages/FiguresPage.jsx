@@ -43,6 +43,38 @@ function Selection({ id, lang }) {
   );
 }
 
+function FigureMemory({ id, lang }) {
+  const es = lang === "es";
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState(null);
+
+  async function publish() {
+    setBusy(true);
+    setResult(null);
+    try {
+      setResult(await api.publishFigureToMemory(id));
+    } catch (error) {
+      setResult({ error: error.message });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return <div className="flex flex-wrap items-center gap-2">
+    <button type="button" className="btn btn-sm" disabled={busy} onClick={publish}>
+      {busy ? (es ? "Publicando…" : "Publishing…")
+        : (es ? "Publicar en la memoria central" : "Publish to central memory")}
+    </button>
+    {result?.ok && <span className="help" role="status">{result.linked
+      ? (es ? "Figura publicada con su revisión de origen." : "Figure published with its source revision.")
+      : (es ? "Ficha publicada. Puedes reintentar el enlace a la revisión de origen." : "Card published. You can retry linking its source revision.")}</span>}
+    {result?.queued && <span className="help" role="status">{es ? "Publicación en cola." : "Publication queued."}</span>}
+    {result && !result.ok && !result.queued && <span className="help break-words" role="alert">
+      {es ? "No se ha podido publicar la figura." : "The figure could not be published."} {result.error}
+    </span>}
+  </div>;
+}
+
 export default function FiguresPage({ param, route }) {
   const { lang } = useApp();
   const es = lang === "es";
@@ -108,6 +140,7 @@ export default function FiguresPage({ param, route }) {
                 readOnly onFocus={(event) => event.target.select()} />)}
           {view === "figure" && <>
             <VegaChart spec={figure.vega_lite} />
+            <FigureMemory key={figure.id} id={figure.id} lang={lang} />
             <FigureSend key={figure.id} figure={figure} lang={lang} />
           </>}
           {view === "query" && (

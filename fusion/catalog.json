@@ -745,7 +745,7 @@
   },
   {
     "name": "data_figure",
-    "description": "Publish a reproducible chart or open its saved query and input selection.\nSinónimos: publicar figura, ver consulta, filas de una figura.",
+    "description": "Publish a reproducible chart or open its saved query and input selection.\npublish_memory publishes the figure card and links it to the exact source revision.\nSinónimos: publicar figura, ver consulta, filas de una figura.",
     "annotations": {
       "readOnlyHint": false,
       "destructiveHint": false,
@@ -760,7 +760,8 @@
             "publish",
             "list",
             "get",
-            "rows"
+            "rows",
+            "publish_memory"
           ],
           "title": "Action",
           "type": "string"

@@ -448,7 +448,7 @@ class DeliveryReceiptArgs(BaseModel):
 
 
 class FigureArgs(BaseModel):
-    action: Literal["publish", "list", "get", "rows"] = "list"
+    action: Literal["publish", "list", "get", "rows", "publish_memory"] = "list"
     chart_id: Optional[int] = None
     figure_id: Optional[str] = None
     offset: int = 0
@@ -459,6 +459,8 @@ def _run_figure(s: Services, a: FigureArgs) -> dict:
 
     if a.action == "publish":
         return figures.publish(s, a.chart_id)
+    if a.action == "publish_memory":
+        return figures.publish_memory(s, a.figure_id)
     if a.action == "list":
         return figures.list_figures(s)
     if a.action == "rows":
@@ -1334,6 +1336,7 @@ TOOLS: list[Tool] = [
          "Sinónimos: enviar figura, adjuntar hallazgo, share a figure.",
          figure_delivery.FigureDeliveryRequest, _ann(False, False, True), figure_delivery.send),
     Tool("data_figure", "Publish a reproducible chart or open its saved query and input selection.\n"
+         "publish_memory publishes the figure card and links it to the exact source revision.\n"
          "Sinónimos: publicar figura, ver consulta, filas de una figura.",
          FigureArgs, _ann(False, False, False), _run_figure, capped=False),
     Tool("data_publish", "Publish a saved dataset card to the central memory. Publicar la ficha del conjunto.\n"

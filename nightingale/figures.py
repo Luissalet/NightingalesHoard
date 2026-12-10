@@ -73,3 +73,34 @@ def rows(services, figure_id, offset=0):
     offset = max(0, offset)
     page = services.engine.query(f"SELECT * FROM {q('figure_' + figure['id'])} ORDER BY ALL OFFSET {offset}", limit=50)
     return {**page, "offset": offset, "total": figure["selection_count"], "ref": {**figure["ref"], "locator": "rows"}}
+
+
+def publish_memory(services, figure_id):
+    from . import family_delivery
+    from .hoard_link import fam_know
+
+    figure = stored(services, figure_id)
+    origin = figure["source"]
+    source_ref = {"uri": origin["uri"], "revision": origin["revision"],
+                  "locator": "revision:" + origin["revision"]}
+    ref = figure["ref"]
+    scope = {"sphere": "personal"}
+    item = {
+        "uri": ref["uri"], "kind": "figure", "title": figure["title"], "by_app": "nightingale",
+        "scope": scope, "valid_from": figure["created_at"],
+        "source": {"uri": ref["uri"], "record_type": "published_figures"},
+        "meta": {"revision": ref["revision"], "dataset": source_ref, "selection_count": figure["selection_count"],
+                 "query": {**ref, "locator": "query"}, "rows": {**ref, "locator": "rows"}},
+    }
+    key = "nightingale:figure:" + figure_id
+    publication = fam_know.remember(item, idempotency_key=key, timeout_s=8)
+    if not publication.get("ok"):
+        return {**publication, "uri": ref["uri"], "linked": False}
+    try:
+        relation = family_delivery.reply("mopple", "mopple_link_revision", {
+            "request_id": key + ":source", "scope": scope, "source": source_ref, "result": ref, "relation": "derived_from",
+        })
+    except family_delivery.DeliveryProblem as error:
+        return {"ok": True, "uri": ref["uri"], "linked": False, "link_error": error.code}
+    return {"ok": True, "uri": ref["uri"], "linked": bool(relation.get("ok") and relation.get("edge_id")),
+            "edge_id": relation.get("edge_id")}

@@ -144,7 +144,7 @@
     }
   },
   "x-knowledge": {
-    "writes": ["dataset"],
+    "writes": ["dataset", "figure"],
     "catalog": {
       "engine": "sqlite",
       "path": "{DATA_DIR}/nightingale-meta.sqlite",
