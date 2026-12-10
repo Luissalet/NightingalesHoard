@@ -16,7 +16,44 @@ import FamilyRelated, { showsRelated } from "../components/FamilyRelated.jsx";
 import { formatNumber } from "../format.js";
 import { useCopilotActive, useCopilotRefresh } from "../copilot-hooks.js";
 
-export default function DatasetsPage({ param }) {
+export default function DatasetsPage({ param, route }) {
+  const revision = route?.query.get("revision");
+  if (revision) return <DatasetRevision key={param + ":" + revision} name={param} revision={revision} />;
+  return <LiveDatasetPage param={param} />;
+}
+
+function DatasetRevision({ name, revision }) {
+  const { lang } = useApp();
+  const es = lang === "es";
+  const [result, setResult] = useState(null);
+
+  useEffect(() => {
+    let current = true;
+    api.datasetRevision(name, revision).then(
+      (value) => { if (current) setResult({ value }); },
+      (error) => { if (current) setResult({ error: error.message }); },
+    );
+    return () => { current = false; };
+  }, [name, revision]);
+
+  const preview = result?.value;
+  return (
+    <section className="panel flex min-w-0 flex-col gap-3" {...(preview ? familyTarget(name, name) : {})}>
+      <div className="flex flex-wrap gap-2">
+        <h1 className="font-semibold break-words">{name}</h1>
+        <a className="btn btn-sm" href={`#/datasets/${encodeURIComponent(name)}`}>{es ? "Abrir versión actual" : "Open current version"}</a>
+      </div>
+      {!result && <p role="status">{es ? "Cargando revisión…" : "Loading revision…"}</p>}
+      {result?.error && <p role="alert">{result.error}</p>}
+      {preview && <>
+        <p className="help">v{preview.version} · {preview.row_count_total} {es ? "filas" : "rows"}</p>
+        <DataGrid rows={preview.rows} columns={preview.columns} lang={lang} />
+      </>}
+    </section>
+  );
+}
+
+function LiveDatasetPage({ param }) {
   const { t, lang, datasets, refreshDatasets, notify } = useApp();
   const relatedJump = useRef(null);
   const [active, setActive] = useState(param || null);

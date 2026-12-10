@@ -83,6 +83,15 @@ CREATE TABLE IF NOT EXISTS charts (
     created_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS family_deliveries (
+    operation TEXT NOT NULL,
+    origin TEXT NOT NULL,
+    request_id TEXT NOT NULL,
+    signature TEXT NOT NULL,
+    receipt_json TEXT NOT NULL,
+    PRIMARY KEY (operation, origin, request_id)
+);
+
 CREATE TABLE IF NOT EXISTS published_figures (
     id TEXT PRIMARY KEY,
     chart_id INTEGER NOT NULL,

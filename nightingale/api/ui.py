@@ -11,7 +11,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
-from .. import applang
+from .. import applang, family_delivery
 from .deps import api_errors, services
 
 router = APIRouter(prefix="/api")
@@ -74,6 +74,24 @@ def ingest(request: Request, body: IngestBody):
     if not (body.text and body.name):
         raise ValueError("text and name are required")
     return svc.ingest_text(body.text, body.name, body.fmt, body.options)
+
+
+@router.post("/family/dataset-from-revision")
+@api_errors
+def dataset_from_revision(request: Request, body: family_delivery.RevisionRequest):
+    return family_delivery.receive_revision(services(request), body)
+
+
+@router.get("/family/revisions")
+@api_errors
+def received_revisions(request: Request):
+    return {"receipts": family_delivery.related_receipts(services(request), "dataset_from_revision")}
+
+
+@router.get("/family/deliveries/{request_id}")
+@api_errors
+def family_delivery_get(request: Request, request_id: str):
+    return family_delivery.get_receipt(services(request), request_id)
 
 
 @router.get("/sources/hoard-presets")
@@ -161,6 +179,18 @@ class CompareRowsBody(BaseModel):
 @api_errors
 def compare_rows(request: Request, name: str, body: CompareRowsBody):
     return services(request).compare_rows(name, **body.model_dump())
+
+
+@router.get("/datasets/{name}/revision/{revision_id}")
+@api_errors
+def dataset_revision(request: Request, name: str, revision_id: int):
+    svc = services(request)
+    dataset = svc._dataset_row(name)
+    with svc._dataset_lock(dataset["id"]):
+        row = svc.meta.db.one("SELECT version FROM versions WHERE dataset_id=? AND id=?", (dataset["id"], revision_id))
+        if row is None:
+            raise LookupError("This dataset revision is no longer available")
+        return svc.preview(name, row["version"], 200)
 
 
 @router.get("/datasets/{name}/preview")

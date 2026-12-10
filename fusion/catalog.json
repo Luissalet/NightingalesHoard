@@ -386,6 +386,205 @@
     "module": "data"
   },
   {
+    "name": "dataset_from_revision",
+    "description": "Import a registered table revision as a dataset.\nSinónimos: recibir revisión, importar tabla con clave, dataset from revision.",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "$defs": {
+        "Asset": {
+          "properties": {
+            "file": {
+              "$ref": "#/$defs/Ref"
+            },
+            "mime": {
+              "title": "Mime",
+              "type": "string"
+            },
+            "sha256": {
+              "title": "Sha256",
+              "type": "string"
+            },
+            "size_bytes": {
+              "title": "Size Bytes",
+              "type": "integer"
+            }
+          },
+          "required": [
+            "file",
+            "mime",
+            "sha256",
+            "size_bytes"
+          ],
+          "title": "Asset",
+          "type": "object"
+        },
+        "Column": {
+          "properties": {
+            "name": {
+              "title": "Name",
+              "type": "string"
+            },
+            "type": {
+              "enum": [
+                "text",
+                "integer",
+                "number",
+                "boolean",
+                "date",
+                "timestamp"
+              ],
+              "title": "Type",
+              "type": "string"
+            },
+            "unit": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Unit"
+            }
+          },
+          "required": [
+            "name",
+            "type"
+          ],
+          "title": "Column",
+          "type": "object"
+        },
+        "Ref": {
+          "properties": {
+            "uri": {
+              "title": "Uri",
+              "type": "string"
+            },
+            "revision": {
+              "title": "Revision",
+              "type": "string"
+            },
+            "locator": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Locator"
+            }
+          },
+          "required": [
+            "uri",
+            "revision"
+          ],
+          "title": "Ref",
+          "type": "object"
+        },
+        "RevisionPayload": {
+          "properties": {
+            "table": {
+              "$ref": "#/$defs/Asset"
+            },
+            "columns": {
+              "items": {
+                "$ref": "#/$defs/Column"
+              },
+              "title": "Columns",
+              "type": "array"
+            },
+            "row_key": {
+              "title": "Row Key",
+              "type": "string"
+            }
+          },
+          "required": [
+            "table",
+            "columns",
+            "row_key"
+          ],
+          "title": "RevisionPayload",
+          "type": "object"
+        }
+      },
+      "properties": {
+        "v": {
+          "const": 1,
+          "default": 1,
+          "title": "V",
+          "type": "integer"
+        },
+        "request_id": {
+          "title": "Request Id",
+          "type": "string"
+        },
+        "flow_id": {
+          "title": "Flow Id",
+          "type": "string"
+        },
+        "origin": {
+          "$ref": "#/$defs/Ref"
+        },
+        "scope": {
+          "additionalProperties": true,
+          "title": "Scope",
+          "type": "object"
+        },
+        "project": {
+          "$ref": "#/$defs/Ref"
+        },
+        "payload": {
+          "$ref": "#/$defs/RevisionPayload"
+        }
+      },
+      "required": [
+        "request_id",
+        "flow_id",
+        "origin",
+        "scope",
+        "project",
+        "payload"
+      ],
+      "title": "RevisionRequest",
+      "type": "object"
+    },
+    "module": "data"
+  },
+  {
+    "name": "family_delivery_get",
+    "description": "Read the confirmed result of a family delivery request.\nSinónimos: consultar recibo, referencia recibida, delivery receipt.",
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "properties": {
+        "request_id": {
+          "title": "Request Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "request_id"
+      ],
+      "title": "DeliveryReceiptArgs",
+      "type": "object"
+    },
+    "module": "data"
+  },
+  {
     "name": "data_figure",
     "description": "Publish a reproducible chart or open its saved query and input selection.\nSinónimos: publicar figura, ver consulta, filas de una figura.",
     "annotations": {

@@ -13,7 +13,7 @@ from pydantic import BaseModel, Field
 
 from .hoard_link import agentkit
 from .hoard_link.agentkit import Empty, Tool, ann as _ann, cap_result
-from . import handoff, open_uri
+from . import family_delivery, handoff, open_uri
 from .services import Services
 from .texts import use_lang
 
@@ -429,6 +429,10 @@ def _run_profile(s: Services, a: ProfileArgs) -> dict:
             raise ValueError("mode='drift' needs other_dataset")
         return s.lab_drift(a.dataset, a.other_dataset, a.columns, source="agent")
     raise ValueError(f"unknown mode: {a.mode}")
+
+
+class DeliveryReceiptArgs(BaseModel):
+    request_id: str
 
 
 class FigureArgs(BaseModel):
@@ -1305,6 +1309,12 @@ TOOLS: list[Tool] = [
     Tool("data_open", "Resolve a saved item's family address, returning its title and exact path. "
          "Read only; does not open a window.\nSinónimos: resolver dirección, enlace a un elemento, dirección de familia.",
          OpenArgs, _ann(True), _run_open),
+    Tool("dataset_from_revision", "Import a registered table revision as a dataset.\n"
+         "Sinónimos: recibir revisión, importar tabla con clave, dataset from revision.",
+         family_delivery.RevisionRequest, _ann(False, False, True), family_delivery.receive_revision),
+    Tool("family_delivery_get", "Read the confirmed result of a family delivery request.\n"
+         "Sinónimos: consultar recibo, referencia recibida, delivery receipt.",
+         DeliveryReceiptArgs, _ann(True), lambda s, a: family_delivery.get_receipt(s, a.request_id)),
     Tool("data_figure", "Publish a reproducible chart or open its saved query and input selection.\n"
          "Sinónimos: publicar figura, ver consulta, filas de una figura.",
          FigureArgs, _ann(False, False, False), _run_figure, capped=False),

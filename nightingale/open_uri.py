@@ -110,7 +110,14 @@ def resolve(services: Any, uri: Any, locator: Any = None) -> dict[str, Any]:
         row = row or meta.get_dataset(ident)                      # a name, from a writer that named it that way
         if row is None:
             raise OpenError(404, "not_found", "no dataset with this id (deleted or never ingested here)")
-        return {**out, "id": row["id"], "title": row["name"], "path": f"#/datasets/{_enc(row['name'])}"}
+        path = f"#/datasets/{_enc(row['name'])}"
+        if loc.startswith("revision:"):
+            version_id = loc.removeprefix("revision:")
+            version = meta.db.one("SELECT id FROM versions WHERE dataset_id=? AND id=?", (row["id"], version_id))
+            if version is None:
+                raise OpenError(404, "not_found", "this dataset revision is no longer available")
+            path += f"?revision={version['id']}"
+        return {**out, "id": row["id"], "title": row["name"], "path": path}
     if kind in _RECORDS:
         getter, page, title_key = _RECORDS[kind]
         row = getattr(meta, getter)(int(ident)) if ident.isascii() and ident.isdecimal() and len(ident) < 19 else None

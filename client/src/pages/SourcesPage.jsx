@@ -12,6 +12,7 @@ const KINDS = ["file", "folder", "url", "paste", "hoard"];
 export default function SourcesPage() {
   const { t, act, lang } = useApp();
   const [sources, setSources] = useState([]);
+  const [received, setReceived] = useState([]);
   const [kind, setKind] = useState("file");
   const [path, setPath] = useState("");
   const [name, setName] = useState("");
@@ -30,8 +31,12 @@ export default function SourcesPage() {
   const [imported, setImported] = useState(null);
 
   const load = async () => {
-    const { sources } = await api.sources();
+    const [{ sources }, revisions] = await Promise.all([
+      api.sources(),
+      api.receivedRevisions().catch(() => null),
+    ]);
     setSources(sources);
+    if (revisions) setReceived(revisions.receipts);
   };
   useEffect(() => {
     load();
@@ -216,6 +221,19 @@ export default function SourcesPage() {
           </button>
         </div>
       </form>
+
+      {received.length > 0 && (
+        <section className="panel flex min-w-0 flex-col gap-2">
+          <h2 className="font-semibold">{lang === "es" ? "Revisiones recibidas" : "Received revisions"}</h2>
+          {received.map(({ request_id, details, result }) => (
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 break-words" key={request_id}>
+              <a className="btn-link" href={`#/open?${new URLSearchParams({ uri: result.uri, locator: result.locator || "" })}`}>{details.dataset}</a>
+              <span className="help">v{details.version} · {details.row_count} {lang === "es" ? "filas" : "rows"}</span>
+              <LinkedText lang={lang} text={details.source.uri} />
+            </div>
+          ))}
+        </section>
+      )}
 
       {imported?.name && (
         <div className="panel flex flex-wrap items-center gap-2" role="status">

@@ -68,6 +68,7 @@ export const api = {
   setLanguage: (language) => put("/api/language", { language }),
 
   sources: () => get("/api/sources"),
+  receivedRevisions: () => get("/api/family/revisions"),
   ingest: (body) => post("/api/sources/ingest", body),
   hoardPresets: (lang) => get("/api/sources/hoard-presets", { lang }),
 
@@ -84,6 +85,7 @@ export const api = {
   compareVersions: (name, version_a, version_b) => get(`/api/datasets/${encodeURIComponent(name)}/versions/compare`, { version_a, version_b }),
   compareRows: (name, body) => post(`/api/datasets/${encodeURIComponent(name)}/versions/rows`, body),
   correlation: (name) => get(`/api/datasets/${encodeURIComponent(name)}/correlation`),
+  datasetRevision: (name, revision) => get(`/api/datasets/${encodeURIComponent(name)}/revision/${encodeURIComponent(revision)}`),
   preview: (name, version, limit) => get(`/api/datasets/${encodeURIComponent(name)}/preview`, { version, limit }),
   lineage: (name) => get(`/api/datasets/${encodeURIComponent(name)}/lineage`),
   recipe: (name, action) => get(`/api/datasets/${encodeURIComponent(name)}/recipe`, { action }),
