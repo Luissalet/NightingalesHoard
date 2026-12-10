@@ -42,6 +42,7 @@ The app bundles two switchable modules, Data and Calculation. Both are off on a 
 
 ### Charts and dashboards
 - Publish a figure from a saved chart to keep its calculation and selected input rows with a stable family address. From the figure, send it to a presentation, draft, case or publication and open the confirmed destination. Compatible charts remain editable in presentations. A family link can open the query or selected rows directly. Publish the figure card and its exact source revision link to central memory from the figure page.
+- `data_figure action=publish as_saved=true` publishes an older chart with the dataset version that was current when the chart was saved. When a figure's stored rows are missing, they are rebuilt from its exact source revision. Links in Markdown blocks only accept `http(s)`, the app's own paths and `#`, and refuse quotes, angle brackets and backticks.
 - 11 chart kinds, aggregated in SQL, shown interactively (Vega-Lite) and as PNG, with an optional row filter and "use as a starting point" to copy a saved chart.
 - Dashboards combine saved charts with SQL-expression KPI tiles. Every edit is a typed, reversible action with undo/redo and a change history.
 - Dashboards as code: a YAML file over a semantic layer of named metrics and dimensions, with filters, tabs, loops, conditions and derived metrics; validated with hints, versioned, diffable and importable/exportable.

@@ -42,6 +42,7 @@ La app incluye dos módulos activables, Datos y Cálculo. Ambos están desactiva
 
 ### Gráficos y paneles
 - Publica una figura desde un gráfico guardado para conservar su cálculo y las filas seleccionadas con una dirección de familia estable. Desde su ficha se puede enviar a una presentación, un borrador, un expediente o una publicación y abrir el destino confirmado. En las presentaciones, los gráficos compatibles se pueden editar. Se puede compartir un enlace directo al cálculo o a las filas seleccionadas y publicar en la memoria central la ficha enlazada a su revisión de origen.
+- `data_figure action=publish as_saved=true` publica un gráfico antiguo con la versión del conjunto vigente cuando se guardó. Si faltan las filas guardadas de una figura, se reconstruyen desde su revisión de origen exacta. Los enlaces de los bloques Markdown solo admiten `http(s)`, rutas propias y `#`, y rechazan comillas, `<>` y acento grave.
 - 11 tipos de gráfico agregados en SQL, interactivos (Vega-Lite) y en PNG, con filtro de filas opcional y «usar como punto de partida» para copiar un gráfico guardado.
 - Los paneles combinan gráficos guardados con indicadores definidos por expresiones SQL. Cada cambio es una acción tipada y reversible, con deshacer/rehacer e historial.
 - Paneles como código: un archivo YAML sobre una capa semántica de métricas y dimensiones con nombre, con filtros, pestañas, bucles, condiciones y métricas derivadas; validado con pistas, versionado, comparable e importable/exportable.
