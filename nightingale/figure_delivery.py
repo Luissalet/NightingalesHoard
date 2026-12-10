@@ -119,6 +119,18 @@ def send(services, request):
         return result
 
 
+def projects():
+    try:
+        answer = delivery.reply("atlas", "atlas_projects", {"state": "active"})
+    except delivery.DeliveryProblem:
+        return {"status": "unavailable", "projects": []}
+    return {"status": "ready", "projects": [
+        {"ref": {"uri": f"hoard://atlas/project/{row['id']}", "revision": str(row["created"])},
+         "name": row["name"], "scope": {"sphere": row["sphere"], "project": row["id"]}}
+        for row in answer.get("projects", []) if row.get("created") is not None
+    ]}
+
+
 def history(services, figure_id):
     figure = figures.stored(services, figure_id)
     return {"receipts": delivery.related_receipts(services, "figure_send", figure["ref"]["uri"])}

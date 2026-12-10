@@ -29,6 +29,9 @@ export default function FigureSend({ figure, lang }) {
   const es = lang === "es";
   const [destination, setDestination] = useState("cicero");
   const [receipts, setReceipts] = useState([]);
+  const [projects, setProjects] = useState(null);
+  const [selected, setSelected] = useState("");
+  const project = projects?.projects.find((item) => item.ref.uri === selected);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const hasPeriod = destination === "coase" || destination === "mercator";
@@ -42,11 +45,22 @@ export default function FigureSend({ figure, lang }) {
     return () => { current = false; };
   }, [figure.id]);
 
+  async function loadProjects(event) {
+    if (!event.currentTarget.open || projects?.status === "ready" || projects?.status === "loading") return;
+    setProjects({ status: "loading", projects: [] });
+    try {
+      setProjects(await api.figureProjects());
+    } catch {
+      setProjects({ status: "unavailable", projects: [] });
+    }
+  }
+
   async function send(event) {
     event.preventDefault();
     const fields = new FormData(event.currentTarget);
     const ref = (name) => ({ uri: fields.get(name).trim(), revision: fields.get(name + "Revision").trim() });
-    const body = { figure_id: figure.id, destination, project: ref("project"), lang };
+    const body = { figure_id: figure.id, destination, project: project?.ref || ref("project"), lang };
+    if (project) body.scope = project.scope;
     if (destination !== "cicero") body.target = ref("target");
     if (hasPeriod) body.period = { from: new Date(fields.get("from")).toISOString(), until: new Date(fields.get("until")).toISOString() };
     setBusy(true);
@@ -63,7 +77,7 @@ export default function FigureSend({ figure, lang }) {
 
   return (
     <div className="flex min-w-0 flex-col gap-3">
-      <details>
+      <details onToggle={loadProjects}>
         <summary className="cursor-pointer font-semibold">{es ? "Enviar figura" : "Send figure"}</summary>
         <form className="mt-3 flex max-w-xl flex-col gap-3" onSubmit={send}>
           <label className="flex flex-col gap-1">
@@ -72,7 +86,17 @@ export default function FigureSend({ figure, lang }) {
               {Object.entries(DESTINATIONS).map(([id, names]) => <option key={id} value={id}>{names[es ? 0 : 1]}</option>)}
             </select>
           </label>
-          <ReferenceFields title={es ? "Proyecto en Atlas" : "Atlas project"} name="project" es={es} />
+          {projects?.status === "loading" && <span className="help" role="status">{es ? "Cargando proyectos…" : "Loading projects…"}</span>}
+          {!!projects?.projects.length && (
+            <label className="flex flex-col gap-1">
+              <span>{es ? "Proyecto en Atlas" : "Atlas project"}</span>
+              <select className="field" value={selected} onChange={(event) => setSelected(event.target.value)}>
+                <option value="">{es ? "Introducir dirección" : "Enter an address"}</option>
+                {projects.projects.map((item) => <option key={item.ref.uri} value={item.ref.uri}>{item.name}</option>)}
+              </select>
+            </label>
+          )}
+          {!project && <ReferenceFields title={es ? "Proyecto en Atlas" : "Atlas project"} name="project" es={es} />}
           {destination !== "cicero" && <ReferenceFields key={destination} title={DESTINATIONS[destination][es ? 0 : 1]} name="target" es={es} />}
           {hasPeriod && (
             <div className="grid gap-2 sm:grid-cols-2">

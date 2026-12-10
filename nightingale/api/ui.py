@@ -369,6 +369,12 @@ def figure_get(request: Request, figure_id: str):
     return present(stored(services(request), figure_id))
 
 
+@router.get("/family/figure-projects")
+@api_errors
+def figure_projects():
+    return figure_delivery.projects()
+
+
 @router.post("/figures/send")
 @api_errors
 def figure_send(request: Request, body: figure_delivery.FigureDeliveryRequest):

@@ -190,6 +190,7 @@ export const api = {
   chartList: () => get("/api/charts"),
   chartPublish: (id) => post(`/api/charts/${id}/publish`),
   figures: () => get("/api/figures"),
+  figureProjects: () => get("/api/family/figure-projects"),
   sendFigure: (body) => post("/api/figures/send", body),
   figureDeliveries: (id) => get(`/api/figures/${encodeURIComponent(id)}/deliveries`),
   figure: (id) => get(`/api/figures/${encodeURIComponent(id)}`),
