@@ -54,7 +54,8 @@ def _schema(tmp_path):
 
 def test_manifest_declares_the_own_tables_with_private_columns_hidden(tmp_path):
     block = MANIFEST["x-knowledge"]
-    assert set(block) == {"writes", "catalog", "events"} and block["writes"] == [] and block["events"] == []
+    assert set(block) == {"writes", "catalog", "events"}
+    assert block["writes"] == ["dataset"] and block["events"] == []
     catalog = block["catalog"]
     assert catalog["engine"] == "sqlite" and catalog["path"] == "{DATA_DIR}/nightingale-meta.sqlite"
     schema = _schema(tmp_path)
