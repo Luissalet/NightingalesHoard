@@ -451,7 +451,7 @@ export default function DashboardCodePage({ param, route }) {
                       value={semanticText} onChange={(e) => setSemanticText(e.target.value)} spellCheck={false}
                       data-testid="dac-semantic-editor"
                       {...(openTerm && semanticText && termRange(semanticText, openTerm.model, openTerm.role, openTerm.name)
-                        ? familyTarget(openTerm.name, openTerm.model === openTerm.name ? openTerm.name : openTerm.model + " ? " + openTerm.name) : {})} />
+                        ? familyTarget(openTerm.name, openTerm.model === openTerm.name ? openTerm.name : openTerm.model + " · " + openTerm.name) : {})} />
           </div>
           <div className="panel flex flex-col gap-2">
             <div className="text-[13px] font-semibold">{t("dac_issues")}</div>

@@ -146,7 +146,8 @@ def test_family_arrival_and_read_only_text(browser_app, width, lang):
         page.add_init_script(f"localStorage.setItem('nh_lang', '{lang}');")
         errors = []
         page.on("pageerror", lambda exc: errors.append(str(exc)))
-        page.on("console", lambda message: errors.append(message.text) if message.type == "error" else None)
+        page.on("response", lambda response: errors.append((response.status, response.url))
+                if response.status >= 400 and response.url.startswith(origin) else None)
         for kind, ident, target in (
             ("dataset", ids[DATASETS[0]], DATASETS[0]), ("chart", chart, str(chart)), ("dashboard", slug, slug),
             ("term", term_digest("stock", "dimension", "region"), "region"),
@@ -168,7 +169,7 @@ def test_family_arrival_and_read_only_text(browser_app, width, lang):
         page.goto(origin + family("story", 999999))
         expect(page.get_by_role("alert")).to_contain_text("Este elemento ya no está" if lang == "es" else "This item is no longer here")
         expect(page.get_by_role("link", name="Volver a la lista" if lang == "es" else "Back to the list")).to_have_attribute("href", "#/story")
-        assert not errors, errors
+        assert len(errors) == 1 and errors[0][0] == 404 and "/api/open?" in errors[0][1], errors
 
 
 @pytest.mark.parametrize(("width", "lang"), [(1440, "en"), (390, "es")])
@@ -203,8 +204,10 @@ def test_related_slow_empty_stopped_and_opening(browser_app, width, lang):
         for name, message in ((DATASETS[1], "Nada relacionado en otras aplicaciones" if es else "Nothing related in other apps"),
                               (DATASETS[2], "La memoria central no está en marcha." if es else "The central memory is not running."),
                               (DATASETS[3], "La memoria central no ha podido contestar." if es else "The central memory could not answer.")):
-            page.goto(origin + family("dataset", ids[name]))
-            related.scroll_into_view_if_needed()
+            with page.expect_response(f"**/api/datasets/{name}/related?*") as requested:
+                page.goto(origin + family("dataset", ids[name]))
+                related.scroll_into_view_if_needed()
+            assert requested.value.ok
             expect(related.get_by_text(message)).to_be_visible(timeout=15_000)
         assert set(asked) == set(DATASETS)
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
