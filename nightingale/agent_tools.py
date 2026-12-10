@@ -452,13 +452,14 @@ class FigureArgs(BaseModel):
     chart_id: Optional[int] = None
     figure_id: Optional[str] = None
     offset: int = 0
+    as_saved: bool = Field(False, description="publish: use the rows the dataset had when the chart was saved, for older charts")
 
 
 def _run_figure(s: Services, a: FigureArgs) -> dict:
     from . import figures
 
     if a.action == "publish":
-        return figures.publish(s, a.chart_id)
+        return figures.publish(s, a.chart_id, a.as_saved)
     if a.action == "publish_memory":
         return figures.publish_memory(s, a.figure_id)
     if a.action == "list":

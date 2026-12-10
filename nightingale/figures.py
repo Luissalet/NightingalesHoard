@@ -12,7 +12,14 @@ from .workbench.charts import ChartSpec, build_chart_query, run_chart, to_vega_l
 from .workbench.engine import q
 
 
-def publish(services, chart_id):
+def _saved_version(services, dataset, chart):
+    """The dataset version that was current when an older chart was saved: the last one created up to that moment."""
+    created = chart["created_at"] or ""
+    earlier = [row for row in services.meta.list_versions(dataset["id"]) if (row["created_at"] or "") <= created]
+    return earlier[-1] if earlier else services._version_row(dataset)
+
+
+def publish(services, chart_id, as_saved=False):
     chart = services.meta.get_chart(chart_id)
     if chart is None:
         raise NotFoundError(f"unknown chart: {chart_id}")
@@ -25,7 +32,7 @@ def publish(services, chart_id):
         dataset = services.meta.get_dataset_by_id(dataset_id)
         if dataset is None:
             raise NotFoundError(f"unknown dataset: {dataset_id}")
-        version = services._version_row(dataset)
+        version = _saved_version(services, dataset, chart) if as_saved else services._version_row(dataset)
         count, _ = services.engine.materialize(table, f"SELECT * FROM {q(version['table_name'])}{where}")
     try:
         frozen_spec = replace(spec, filter=None)
@@ -68,8 +75,25 @@ def present(figure):
     return {**figure, "vega_lite": to_vega_lite(ChartSpec.from_dict(figure["spec"]), figure["data"])}
 
 
+def _restore_selection(services, figure):
+    """Rebuild a figure's frozen rows from the exact source version it was published from, if they went missing."""
+    table = "figure_" + figure["id"]
+    try:
+        services.engine.query(f"SELECT 1 FROM {q(table)}", limit=1)
+        return
+    except Exception:
+        pass
+    version = services.meta.db.one("SELECT * FROM versions WHERE id=?", (int(figure["source"]["revision"]),))
+    if version is None:
+        raise NotFoundError("the source revision of this figure no longer exists")
+    spec = ChartSpec.from_dict(figure["spec"])
+    where = f" WHERE {spec.filter}" if spec.filter else ""
+    services.engine.materialize(table, f"SELECT * FROM {q(version['table_name'])}{where}")
+
+
 def rows(services, figure_id, offset=0):
     figure = stored(services, figure_id)
+    _restore_selection(services, figure)
     offset = max(0, offset)
     page = services.engine.query(f"SELECT * FROM {q('figure_' + figure['id'])} ORDER BY ALL OFFSET {offset}", limit=50)
     return {**page, "offset": offset, "total": figure["selection_count"], "ref": {**figure["ref"], "locator": "rows"}}

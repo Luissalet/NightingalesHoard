@@ -9,7 +9,7 @@ export function widgetMarkdown(text) {
     const [, label, href, bold, italic] = match;
     if (label !== undefined) {
       // Only a web address, a same-site absolute path, or a fragment is a Markdown link.
-      const allowed = /^(?:https?:\/\/[^/]|\/(?![\\/])|#)/i.test(href) && !/[\u0000-\u0020\\]/.test(href);
+      const allowed = /^(?:https?:\/\/[^/]|\/(?![\\/])|#)/i.test(href) && !/[\u0000-\u0020\\"'<>`]/.test(href);
       if (/^hoard:\/\/[a-z0-9_-]+\/[a-z0-9-]+\/[^\s]+$/i.test(href)) tokens.push({ type: "text", text: href });
       else tokens.push(allowed ? { type: "link", text: label, href } : { type: "text", text: label });
     } else {

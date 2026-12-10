@@ -794,6 +794,12 @@
           "default": 0,
           "title": "Offset",
           "type": "integer"
+        },
+        "as_saved": {
+          "default": false,
+          "description": "publish: use the rows the dataset had when the chart was saved, for older charts",
+          "title": "As Saved",
+          "type": "boolean"
         }
       },
       "title": "FigureArgs",
