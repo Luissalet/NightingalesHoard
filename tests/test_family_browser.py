@@ -84,6 +84,7 @@ def browser_app(tmp_path, monkeypatch, browser_static):
 
     opened, asked = [], []
     def recall(query, *, timeout_s, **kwargs):
+        query = query.split()[0]
         asked.append(query)
         if query == "sample_empty":
             return {"ok": True, "result": {"hits": []}}

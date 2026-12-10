@@ -281,7 +281,6 @@ export default function DatasetsPage({ param }) {
                 </table>
               </div>
             )}
-            {showsRelated(ontology) && <FamilyRelated key={active + ":" + dataset.current_version} dataset={active} id={dataset.id} lang={lang} jumpTarget={relatedJump} />}
           </div>
 
           <RecipePanel
@@ -297,6 +296,7 @@ export default function DatasetsPage({ param }) {
             t={t}
             lang={lang}
           />
+          {showsRelated(ontology) && <FamilyRelated key={active + ":" + dataset.current_version} dataset={active} id={dataset.id} lang={lang} jumpTarget={relatedJump} />}
         </div>
       )}
     </div>

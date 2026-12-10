@@ -179,7 +179,7 @@ export default function DashboardsPage({ param }) {
         detail && (
           <div className="flex flex-col gap-4">
             <div className="flex flex-wrap items-center gap-2" data-testid="dashboard-toolbar"
-                 {...familyTarget(detail.id, detail.name)}>
+                 {...familyTarget(detail.dashboard_id, detail.name)}>
               <div className="text-[15px] font-semibold">{detail.name}</div>
               <button type="button" className="btn btn-sm" onClick={renameDashboard} data-testid="dashboard-rename">{t("dash_rename")}</button>
               <select className="field" style={{ width: "auto" }} value={columns} data-testid="dashboard-columns"
