@@ -526,6 +526,8 @@ class Services:
             used = {**spec, "list_path": fetched["list_path"] or spec["list_path"]}
             extra = {"from": f"hoard://{spec['app']}/{spec['tool']}", "list_path": fetched["list_path"], "pages": fetched["pages"],
                      "truncated": fetched["truncated"], "unverified": bool(base) and not base.get("verified", True)}
+            if "provenance" in fetched:
+                used["provenance"] = extra["provenance"] = fetched["provenance"]
             existing = self.meta.get_dataset(dataset_name)
             existing_source = self.meta.get_source(existing["source_id"]) if existing and existing["source_id"] else None
             if existing is not None and existing_source is not None and existing_source["kind"] == "hoard":

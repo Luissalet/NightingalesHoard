@@ -129,12 +129,26 @@ def _as_json(value: Any) -> Any:
     return value
 
 
+def _table_records(parent: Any, rows: Any) -> list[dict] | None:
+    if not isinstance(parent, dict) or not isinstance(rows, list) or not rows:
+        return None
+    columns = parent.get("columns")
+    if not isinstance(columns, list) or not columns or not all(isinstance(name, str) for name in columns):
+        return None
+    if len(set(columns)) != len(columns) or not all(isinstance(row, list) and len(row) == len(columns) for row in rows):
+        return None
+    return [dict(zip(columns, row, strict=True)) for row in rows]
+
+
 def _candidates(value: Any, prefix: str = "", depth: int = 0) -> list[tuple[str, list]]:
     found: list[tuple[str, list]] = []
     if isinstance(value, dict) and depth <= 3:
         for key, child in value.items():
             path = f"{prefix}.{key}" if prefix else str(key)
-            if isinstance(child, list) and child and all(isinstance(x, dict) for x in child):
+            table = _table_records(value, child) if key == "rows" else None
+            if table is not None:
+                found.append((path, table))
+            elif isinstance(child, list) and child and all(isinstance(x, dict) for x in child):
                 found.append((path, child))
             elif isinstance(child, dict):
                 found += _candidates(child, path, depth + 1)
@@ -166,7 +180,14 @@ def extract_records(result: Any, list_path: Optional[str] = None) -> tuple[list[
     """The records of a tool answer and the path they were found at ('' for the answer itself)."""
     data = _as_json(result)
     if list_path:
-        return _as_records(_dig(data, list_path), list_path), list_path
+        records = _dig(data, list_path)
+        parent_path, _, key = list_path.rpartition(".")
+        if key == "rows":
+            parent = _dig(data, parent_path) if parent_path else data
+            table = _table_records(parent, records)
+            if table is not None:
+                return table, list_path
+        return _as_records(records, list_path), list_path
     if isinstance(data, list):
         if not data:
             raise DataError("the tool answered with an empty list: there are no records to ingest yet")
@@ -268,9 +289,14 @@ def fetch(spec: dict[str, Any], *, timeout: float = 90.0, call: Optional[Callabl
     app, tool, args = spec["app"], spec["tool"], dict(spec.get("args") or {})
     pag, cap = spec.get("paginate"), spec.get("max_rows", MAX_ROWS_DEFAULT)
     if not pag:
-        records, path = extract_records(_answer(app, tool, args, timeout, call), spec.get("list_path"))
-        truncated = len(records) > cap
-        return {"rows": shape_rows(records[:cap], spec), "list_path": path, "pages": 1, "truncated": truncated}
+        data = _as_json(_answer(app, tool, args, timeout, call))
+        records, path = extract_records(data, spec.get("list_path"))
+        truncated = len(records) > cap or (isinstance(data, dict) and data.get("truncated") is True)
+        result = {"rows": shape_rows(records[:cap], spec), "list_path": path, "pages": 1, "truncated": truncated}
+        provenance = data.get("provenance") if isinstance(data, dict) else None
+        if isinstance(provenance, dict) and isinstance(provenance.get("uri"), str):
+            result["provenance"] = {key: provenance[key] for key in ("uri", "version", "fingerprint") if key in provenance}
+        return result
     size, limit_cap = pag["size"], min(pag["max_rows"], cap)
     records: list[dict] = []
     path, pages, truncated = "", 0, False

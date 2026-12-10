@@ -21,6 +21,7 @@ The app bundles two switchable modules, Data and Calculation. Both are off on a 
 ### Ingest
 - CSV/TSV (including semicolon-delimited and comma-decimal Spanish formats, a leading BOM, and mixed LF, CRLF or CR endings), Excel, Parquet, JSON/NDJSON, SQLite, a folder glob (files of one format are stacked by column name), a URL or pasted text.
 - Records returned by tools in another Hoard or in Hoard Hub, flattened to one row per record, with presets such as ledger transactions.
+- Family sources accept lists of records and tabular handoffs with column names and ordered cells.
 - Refresh re-ingests supported file, URL and Hoard sources, replays the recipe and runs the saved quality rules. Re-import workbooks, SQLite tables and folder globs manually.
 - Deleting a dataset removes its versions, rules, charts and models. The app lists chart, dashboard and model dependencies before confirmation. Dashboards are retained, but items that used the deleted data can stop working.
 

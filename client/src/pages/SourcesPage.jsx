@@ -3,6 +3,7 @@ import { familyTarget } from "../components/FamilyArrival.jsx";
 import { api } from "../api.js";
 import { useApp } from "../App.jsx";
 import { EmptyState } from "../components/ui.jsx";
+import LinkedText from "../components/LinkedText.jsx";
 import { displaySource } from "../format.js";
 import { useCopilotRefresh } from "../copilot-hooks.js";
 
@@ -26,6 +27,7 @@ export default function SourcesPage() {
   const [hoardTool, setHoardTool] = useState("");
   const [hoardArgs, setHoardArgs] = useState("");
   const [listPath, setListPath] = useState("");
+  const [imported, setImported] = useState(null);
 
   const load = async () => {
     const { sources } = await api.sources();
@@ -78,8 +80,10 @@ export default function SourcesPage() {
       body.fmt = fmt;
     }
     setBusy(true);
+    setImported(null);
     try {
-      await act(() => api.ingest(body), "Ingested");
+      const result = await act(() => api.ingest(body), lang === "es" ? "Datos importados" : "Data imported");
+      setImported(result);
       setPath("");
       setName("");
       setUrl("");
@@ -188,6 +192,9 @@ export default function SourcesPage() {
                   <label className="label" htmlFor="src-hoard-list">{t("sources_hoard_list_path")}</label>
                   <input id="src-hoard-list" className="field" value={listPath} onChange={(e) => setListPath(e.target.value)}
                          placeholder="items" />
+                  <p className="help mt-1">{lang === "es"
+                    ? "Déjalo en blanco para detectar la tabla y los nombres de sus columnas."
+                    : "Leave blank to detect the table and its column names."}</p>
                 </div>
               </div>
             )}
@@ -209,6 +216,16 @@ export default function SourcesPage() {
           </button>
         </div>
       </form>
+
+      {imported?.name && (
+        <div className="panel flex flex-wrap items-center gap-2" role="status">
+          <a className="btn btn-sm" href={`#/datasets/${encodeURIComponent(imported.name)}`}>
+            {lang === "es" ? "Abrir conjunto de datos" : "Open dataset"}
+          </a>
+          {imported.provenance?.uri && <LinkedText text={imported.provenance.uri} lang={lang} />}
+          {imported.truncated && <span className="help">{lang === "es" ? "Se ha importado una parte de la tabla." : "Part of the table was imported."}</span>}
+        </div>
+      )}
 
       <div>
         <h2 className="mb-2 text-[13px] font-semibold uppercase tracking-wide" style={{ color: "var(--supporting-ink)" }}>

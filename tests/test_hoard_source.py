@@ -54,6 +54,21 @@ def test_extract_records_shapes():
     assert hoard_source.extract_records({"content": [{"type": "text", "text": text}]})[0] == rows
 
 
+def test_imports_positional_family_table_without_copying_files(client, hub):
+    provenance = {"uri": "hoard://sample/dataset/a", "version": 2, "fingerprint": "example"}
+    response = {"columns": ["region", "stock"], "rows": [["north", 7], ["south", None]],
+                "truncated": True, "provenance": {**provenance, "query": "SELECT * FROM sample"}}
+    hub({("sample", "handoff"): ok(response)})
+    result = client.post("/api/sources/ingest", json={
+        "kind": "hoard", "app": "sample", "tool": "handoff", "name": "sample_inventory",
+    })
+    assert result.status_code == 200 and result.json()["truncated"]
+    assert result.json()["provenance"] == provenance
+    preview = client.get("/api/datasets/sample_inventory/preview").json()
+    assert preview["rows"] == [{"region": "north", "stock": 7}, {"region": "south", "stock": None}]
+    assert hoard_source.extract_records({"data": response}, "data.rows")[0] == preview["rows"]
+
+
 def test_extract_records_object_of_objects_gives_one_row_per_key():
     stats = {"by_carrier": {"ups": {"n": 3, "avg": 2.5}, "dhl": {"n": 1, "avg": 4.0}}, "totals": {"n": 4}}
     rows, path = hoard_source.extract_records(stats, "by_carrier")
