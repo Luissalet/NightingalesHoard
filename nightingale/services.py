@@ -527,16 +527,17 @@ class Services:
             extra = {"from": f"hoard://{spec['app']}/{spec['tool']}", "list_path": fetched["list_path"], "pages": fetched["pages"],
                      "truncated": fetched["truncated"], "unverified": bool(base) and not base.get("verified", True)}
             if "provenance" in fetched:
-                used["provenance"] = extra["provenance"] = fetched["provenance"]
+                extra["provenance"] = fetched["provenance"]
+            version_options = {**used, **({"provenance": extra["provenance"]} if "provenance" in extra else {})}
             existing = self.meta.get_dataset(dataset_name)
             existing_source = self.meta.get_source(existing["source_id"]) if existing and existing["source_id"] else None
             if existing is not None and existing_source is not None and existing_source["kind"] == "hoard":
                 old = _json_loads(existing_source["options_json"])
                 if (old.get("app"), old.get("tool")) == (spec["app"], spec["tool"]):
-                    return self._add_ingest_version(existing, result, used, extra)
+                    return self._add_ingest_version(existing, result, version_options, extra)
             source_id = self.meta.add_source(dataset_name, "hoard", f"hoard://{spec['app']}/{spec['tool']}", used)
             return self._finish_ingest(dataset_name, source_id, result.select_sql, result.row_count, result.columns,
-                                        "ingest", used, extra, probe_table=result.table_name)
+                                        "ingest", version_options, extra, probe_table=result.table_name)
 
         return self._log("ingest", source, dataset_name, {"hoard": {k: spec[k] for k in ("app", "tool", "args", "list_path")}},
                           lambda: self.run_heavy(do, timeout=MAX_INGEST_TIMEOUT_S))
@@ -599,6 +600,9 @@ class Services:
                                                                             options.get("list_path"), options))
                     if not fetched["rows"]:
                         raise DataError("the source app returned no records")
+                    options.pop("provenance", None)
+                    if "provenance" in fetched:
+                        options["provenance"] = fetched["provenance"]
                     tmp_path = self.engine.cache_dir / f"__refresh_{secrets.token_hex(6)}.ndjson"
                     tmp_path.write_text("\n".join(_json.dumps(r, ensure_ascii=False, default=str) for r in fetched["rows"]), encoding="utf-8")
                     try:

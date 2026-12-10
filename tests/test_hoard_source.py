@@ -68,6 +68,12 @@ def test_imports_positional_family_table_without_copying_files(client, hub):
     assert preview["rows"] == [{"region": "north", "stock": 7}, {"region": "south", "stock": None}]
     assert hoard_source.extract_records({"data": response}, "data.rows")[0] == preview["rows"]
 
+    response["provenance"]["version"] = 3
+    assert client.post("/api/datasets/sample_inventory/refresh").status_code == 200
+    dataset = client.services.meta.get_dataset("sample_inventory")
+    current = client.services.meta.get_version(dataset["id"], 0)
+    assert json.loads(current["params_json"])["provenance"]["version"] == 3
+
 
 def test_extract_records_object_of_objects_gives_one_row_per_key():
     stats = {"by_carrier": {"ups": {"n": 3, "avg": 2.5}, "dhl": {"n": 1, "avg": 4.0}}, "totals": {"n": 4}}
