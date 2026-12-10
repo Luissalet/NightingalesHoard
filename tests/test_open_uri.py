@@ -122,7 +122,8 @@ def test_agent_can_resolve_the_same_address_without_opening_a_window(seeded):
 
 def test_every_supported_type_is_declared_and_uses_the_arrival_route():
     assert {row["uri"].split("/")[3] for row in manifest_open()} == set(KINDS)
-    assert all(row["path"] == "/data/#/open?uri={uri}" for row in manifest_open())
+    for row in manifest_open():
+        assert row["path"] == "/data/#/open?uri={uri}" + ("&locator={locator}" if "locator" in row else "")
 
 
 def manifest_open():
@@ -143,11 +144,19 @@ def test_the_manifest_is_valid_and_resolves_under_the_hubs_own_rules():
     python = HUB / (".venv/Scripts/python.exe" if os.name == "nt" else ".venv/bin/python")
     if not (HUB / "hoard_link/hub/open_uri.py").is_file() or not python.is_file():
         pytest.skip("the Hub's repository is not next to this one")
-    cases = [row["uri"].replace("{id}", "12").replace("{slug}", quote("año 2026", safe="")) for row in manifest_open()]
+    cases = []
+    for row in manifest_open():
+        uri = row["uri"].replace("{id}", "12").replace("{slug}", quote("año 2026", safe=""))
+        locator = row.get("locator", "").replace("{revision}", "42")
+        cases.append(uri + ("#" + locator if locator else ""))
     out = subprocess.run([str(python), "-I", "-c", HUB_CHECK, str(HUB)], input=json.dumps([{"open": manifest_open()}, cases]),
                          capture_output=True, text=True, encoding="utf-8", timeout=60, check=True)
     result = json.loads(out.stdout)
-    assert result["check"]["errors"] == [] and len(result["check"]["patterns"]) == len(KINDS)
-    for uri, resolved in zip(cases, result["resolved"], strict=True):
-        assert resolved["exact"] is True
-        assert resolved["url"].endswith("/data/#/open?uri=" + quote(uri, safe=""))
+    assert result["check"]["errors"] == [] and len(result["check"]["patterns"]) == len(manifest_open())
+    for address, resolved in zip(cases, result["resolved"], strict=True):
+        uri, _, locator = address.partition("#")
+        assert resolved["exact"] is True and resolved["locator_used"] == bool(locator)
+        suffix = "/data/#/open?uri=" + quote(uri, safe="")
+        if locator:
+            suffix += "&locator=" + quote(locator, safe="")
+        assert resolved["url"].endswith(suffix)

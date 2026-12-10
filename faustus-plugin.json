@@ -87,9 +87,12 @@
       {"v": 1, "tool": "dataset_from_revision", "accepts": ["file", "dataset"], "result_kind": "dataset"}
     ],
     "open": [
+      {"uri": "hoard://nightingale/figure/{id}", "locator": "query", "path": "/data/#/open?uri={uri}&locator={locator}"},
+      {"uri": "hoard://nightingale/figure/{id}", "locator": "rows", "path": "/data/#/open?uri={uri}&locator={locator}"},
       {"uri": "hoard://nightingale/figure/{id}", "path": "/data/#/open?uri={uri}"},
       {"uri": "hoard://nightingale/chart/{id}", "path": "/data/#/open?uri={uri}"},
       {"uri": "hoard://nightingale/dashboard/{slug}", "path": "/data/#/open?uri={uri}"},
+      {"uri": "hoard://nightingale/dataset/{id}", "locator": "revision:{revision}", "path": "/data/#/open?uri={uri}&locator={locator}"},
       {"uri": "hoard://nightingale/dataset/{id}", "path": "/data/#/open?uri={uri}"},
       {"uri": "hoard://nightingale/term/{id}", "path": "/data/#/open?uri={uri}"},
       {"uri": "hoard://nightingale/source/{id}", "path": "/data/#/open?uri={uri}"},
