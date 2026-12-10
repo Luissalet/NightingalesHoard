@@ -9,12 +9,27 @@ export default function DatasetExport({ dataset, version, rowCount, lang }) {
   const datasetId = datasets.find((item) => item.name === dataset)?.id;
   const address = datasetId == null ? null : `hoard://nightingale/dataset/${datasetId}`;
   const [clipboard, setClipboard] = useState(null);
+  const [publishing, setPublishing] = useState(false);
+  const [publication, setPublication] = useState(null);
   const [format, setFormat] = useState("csv");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const [done, setDone] = useState(null);
   const request = useRef(0);
   useEffect(() => () => { request.current++; }, []);
+
+  async function publish() {
+    setPublishing(true);
+    setPublication(null);
+    try {
+      const result = await api.publishDataset(dataset, version);
+      setPublication(result);
+    } catch (error) {
+      setPublication({ error: error.message });
+    } finally {
+      setPublishing(false);
+    }
+  }
 
   async function copyAddress() {
     try {
@@ -66,12 +81,23 @@ export default function DatasetExport({ dataset, version, rowCount, lang }) {
         <button type="button" className="btn btn-sm" onClick={copyAddress}>
           {es ? "Copiar dirección" : "Copy address"}
         </button>
+        <button type="button" className="btn btn-sm" onClick={publish} disabled={publishing}>
+          {publishing ? (es ? "Publicando…" : "Publishing…") :
+            (es ? "Publicar ficha en la memoria central" : "Publish card to central memory")}
+        </button>
         {clipboard === "copied" && <span className="help" role="status">{es ? "Dirección copiada" : "Address copied"}</span>}
         {clipboard === "manual" && (
           <input className="field max-w-sm" aria-label={es ? "Dirección del conjunto" : "Dataset address"}
             value={address} readOnly onFocus={(event) => event.target.select()} />
         )}
       </div>
+    )}
+    {publication?.ok && <p className="help mt-2" role="status">{es ? "Ficha publicada en la memoria central." : "Card published to central memory."}</p>}
+    {publication?.queued && <p className="help mt-2" role="status">{es ? "Ficha en cola. Puedes volver a pulsar Publicar para reintentar." : "Card queued. Press Publish again to retry."}</p>}
+    {publication && !publication.ok && !publication.queued && (
+      <p className="mt-2 break-words" role="alert" style={{ color: "var(--danger-ink)" }}>
+        {es ? "No se ha podido publicar la ficha." : "The card could not be published."} {publication.error}
+      </p>
     )}
   </details>;
 }

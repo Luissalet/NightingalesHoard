@@ -1,7 +1,6 @@
-"""/api/knowledge/* and the ontology block of a dataset: business terms from the family's central memory.
+"""/api/knowledge/* and dataset integration with the family's central memory.
 
-Read-only towards the central memory; the only writes here are Nightingale's own setting ``knowledge.ontology`` and
-the schema-only catalog export of the datasets under ``<data-dir>/knowledge/`` (``POST /knowledge/catalog/export``).
+Read business terms, export the local schema catalog, or explicitly publish a dataset card.
 """
 
 from __future__ import annotations
@@ -39,6 +38,12 @@ def put_settings(request: Request, body: OntologySetting):
 @api_errors
 def dataset_ontology(request: Request, name: str, version: Optional[int] = None):
     return services(request).ontology_for(name, version)
+
+
+@router.post("/datasets/{name}/memory")
+@api_errors
+def dataset_memory(request: Request, name: str, version: Optional[int] = None):
+    return services(request).publish_dataset(name, version)
 
 
 @router.get("/knowledge/catalog")

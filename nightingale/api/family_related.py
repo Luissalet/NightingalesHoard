@@ -17,6 +17,7 @@ from fastapi.responses import JSONResponse, Response
 
 from ..hoard_link import fam_related
 from ..hoard_link.related_element import RELATED_JS
+from ..open_uri import dataset_uri
 from .deps import services
 
 router = APIRouter()
@@ -28,10 +29,6 @@ APP = "nightingale"
 MAX_COLUMNS = 24
 RELATED_TIMEOUT_S = 3.5
 NO_STORE = {"Cache-Control": "no-store"}
-
-
-def dataset_uri(dataset_id: int) -> str:
-    return f"hoard://nightingale/dataset/{dataset_id}"
 
 
 def _off(svc) -> bool:

@@ -77,6 +77,10 @@ def _enc(value: Any) -> str:
     return quote(str(value), safe="")
 
 
+def dataset_uri(dataset_id: int) -> str:
+    return f"hoard://{APP}/dataset/{dataset_id}"
+
+
 def encode_address(uri: str, locator: str | None = None) -> str:
     return urlencode({"uri": uri, "locator": locator} if locator else {"uri": uri})
 

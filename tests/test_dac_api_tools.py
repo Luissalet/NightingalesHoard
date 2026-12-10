@@ -48,8 +48,8 @@ tabs:
 def test_tool_catalogue_is_unique_and_within_budget():
     names = [tool.name for tool in TOOLS]
     assert len(names) == len(set(names))
-    # The family address resolver adds one tool to the existing Data budget.
-    assert len(names) <= 39
+    # Family addresses and the explicit memory publisher each add a tool.
+    assert len(names) <= 40
 
 
 def test_api_semantic_and_dashboard_round_trip(client, ds):

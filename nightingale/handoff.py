@@ -14,6 +14,7 @@ import io
 import json
 from typing import Any, Optional
 
+from .open_uri import dataset_uri
 from .services import NotFoundError
 from .sqlgate import gate_sql
 from .workbench.charts import ChartSpec, build_chart_query, run_chart
@@ -73,7 +74,7 @@ def build(services, chart_id: Optional[int] = None, dataset: Optional[str] = Non
     csv.writer(buffer, lineterminator="\n").writerows([names, *rows])
     source = services.meta.get_source(dataset_row["source_id"]) if dataset_row["source_id"] else None
     ref = f"hoard://nightingale/chart/{chart_id}" if chart else f"hoard://nightingale/dataset/{dataset_row['name']}"
-    uri = ref if chart else f"hoard://nightingale/dataset/{dataset_row['id']}"
+    uri = ref if chart else dataset_uri(dataset_row['id'])
     return {
         "kind": "data-chart" if chart else "data-table", "title": title, "columns": names, "rows": rows,
         "row_count": len(rows), "truncated": bool(data.get("truncated")) or len(data["rows"]) > limit,

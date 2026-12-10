@@ -11,6 +11,7 @@ thread pool so it never blocks the event loop; each call has a timeout.
 from __future__ import annotations
 
 import concurrent.futures
+import hashlib
 import logging
 import json
 import os
@@ -709,6 +710,24 @@ class Services:
         if self.ontology.setting()["value"] == "off":
             return {"status": "off", "setting": "off"}
         return self.ontology.terms(self._local_catalog(), dataset=name, term=term, limit=limit)
+
+    def publish_dataset(self, dataset_name: str, version: Optional[int] = None) -> dict:
+        from .open_uri import dataset_uri
+        from .hoard_link import fam_know
+
+        dataset = self._dataset_row(dataset_name)
+        snapshot = self._version_row(dataset, version)
+        columns = [{"name": column["name"], "type": column["type"]} for column in json.loads(snapshot["columns_json"])]
+        uri = dataset_uri(dataset["id"])
+        item = {
+            "uri": uri, "kind": "dataset", "title": dataset["name"], "by_app": "nightingale",
+            "scope": {"sphere": "personal"},
+            "source": {"uri": uri, "record_type": "datasets"},
+            "valid_from": snapshot["created_at"],
+            "meta": {"dataset_version": snapshot["version"], "columns": columns, "row_count": snapshot["row_count"]},
+        }
+        digest = hashlib.sha256(json.dumps(item, sort_keys=True).encode()).hexdigest()
+        return {**fam_know.remember(item, idempotency_key=f"nightingale:dataset:{digest}", timeout_s=8), "uri": uri}
 
     def knowledge_catalog(self, export: bool = False) -> dict:
         """The datasets as a catalog source for the central memory: one table per dataset with its current columns

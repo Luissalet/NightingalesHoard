@@ -386,6 +386,43 @@
     "module": "data"
   },
   {
+    "name": "data_publish",
+    "description": "Publish a saved dataset card to the central memory. Publicar la ficha del conjunto.\nSends the stable address, name, version and schema. Returns whether the write succeeded or was queued.",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "properties": {
+        "dataset": {
+          "title": "Dataset",
+          "type": "string"
+        },
+        "version": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Saved dataset version. Defaults to the current version.",
+          "title": "Version"
+        }
+      },
+      "required": [
+        "dataset"
+      ],
+      "title": "PublishDatasetArgs",
+      "type": "object"
+    },
+    "module": "data"
+  },
+  {
     "name": "data_terms",
     "description": "Business terms of the family's central memory that apply to a dataset, or where a term appears.\nRead-only. Uses only what a person ratified in the central memory's ontology: columns matched by name, alias or meaning with the term's definition (and unit when stated), joins to other tables with the local datasets that could sit on the other side, and reviewed SQL that applies (adapted to local names when every table has a local counterpart, never run). With term: the matching terms and the local datasets and columns where each appears; with nothing: every ratified term. status is ok, off (setting knowledge.ontology) or unavailable with the reason; nothing is ever written to the central memory.\naction='catalog' describes the datasets as a source for the central memory's catalog (schema only: columns and inferred types, never rows or values) with the declaration to register as source nightingale-datasets; export=true (re)writes that schema-only SQLite file in the app's own data folder.\nSinónimos: términos de negocio, glosario, ontología, qué significa esta columna, dónde aparece el cliente, métricas acordadas, uniones sugeridas, catálogo de datasets, declarar datasets, business terms, glossary, ontology, dataset catalog.",
     "annotations": {

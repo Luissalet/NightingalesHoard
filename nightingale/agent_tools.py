@@ -431,6 +431,11 @@ def _run_profile(s: Services, a: ProfileArgs) -> dict:
     raise ValueError(f"unknown mode: {a.mode}")
 
 
+class PublishDatasetArgs(BaseModel):
+    dataset: str
+    version: Optional[int] = Field(None, description="Saved dataset version. Defaults to the current version.")
+
+
 class OpenArgs(BaseModel):
     uri: str = Field(..., min_length=1, max_length=2048, description="A hoard://nightingale/ family address.")
     locator: Optional[str] = Field(None, max_length=512, description="Optional item locator.")
@@ -1281,6 +1286,9 @@ TOOLS: list[Tool] = [
     Tool("data_open", "Resolve a saved item's family address, returning its title and exact path. "
          "Read only; does not open a window.\nSinónimos: resolver dirección, enlace a un elemento, dirección de familia.",
          OpenArgs, _ann(True), _run_open),
+    Tool("data_publish", "Publish a saved dataset card to the central memory. Publicar la ficha del conjunto.\n"
+         "Sends the stable address, name, version and schema. Returns whether the write succeeded or was queued.",
+         PublishDatasetArgs, _ann(False, False, True), lambda s, a: s.publish_dataset(a.dataset, a.version)),
     Tool("data_terms", "Business terms of the family's central memory that apply to a dataset, or where a term appears.\n"
          "Read-only. Uses only what a person ratified in the central memory's ontology: columns matched by name, "
          "alias or meaning with the term's definition (and unit when stated), joins to other tables with the local "
