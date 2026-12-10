@@ -29,6 +29,21 @@ export default function ChartsPage({ param, route }) {
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
   const [baseChart, setBaseChart] = useState(null);
+  const [publishing, setPublishing] = useState(null);
+  const es = lang === "es";
+
+  async function publish(id) {
+    setPublishing(id);
+    setError(null);
+    try {
+      const figure = await api.chartPublish(id);
+      window.location.hash = `#/figures/${figure.id}`;
+    } catch (error) {
+      setError(error.message);
+    } finally {
+      setPublishing(null);
+    }
+  }
   const form = useRef(null);
   const titleInput = useRef(null);
 
@@ -120,7 +135,10 @@ export default function ChartsPage({ param, route }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="text-lg font-semibold">{t("charts_title")}</h1>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="text-lg font-semibold">{t("charts_title")}</h1>
+        <a className="btn btn-sm" href="#/figures">{es ? "Figuras publicadas" : "Published figures"}</a>
+      </div>
       <p className="help max-w-3xl">{t("charts_png_help")}</p>
 
       {error && <div className="help" style={{ color: "var(--danger-ink)" }}>{error}</div>}
@@ -220,6 +238,10 @@ export default function ChartsPage({ param, route }) {
               {rendered[c.id] ? <VegaChart spec={rendered[c.id].vega_lite} /> : <div className="help">{t("common_loading")}</div>}
               <button type="button" className="btn btn-sm self-start" disabled={!rendered[c.id]?.spec}
                 aria-label={`${t("charts_use_base")} · ${c.name} · ID ${c.id}`} onClick={() => useAsBase(c)}>{t("charts_use_base")}</button>
+              <button type="button" className="btn btn-sm self-start" disabled={publishing !== null || !rendered[c.id]}
+                onClick={() => publish(c.id)}>
+                {publishing === c.id ? (es ? "Publicando…" : "Publishing…") : (es ? "Publicar figura" : "Publish figure")}
+              </button>
               <ChartDownload key={`${c.id}:${lang}`} chart={c} dataset={rendered[c.id]?.spec?.dataset} lang={lang} t={t} />
             </div>
           ))}

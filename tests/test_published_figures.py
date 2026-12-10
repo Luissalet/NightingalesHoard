@@ -1,0 +1,19 @@
+from nightingale import figures
+
+
+def test_published_figure_survives_replacing_two_rows(client, tmp_path):
+    svc = client.services
+    path = tmp_path / "synthetic.csv"
+    path.write_text("region,amount\nnorth,5\nnorth,7\nsouth,80\n", encoding="utf-8")
+    svc.ingest_file(str(path), "example")
+    chart_id = svc.chart_create("example", "bar", x="region", y="amount", filter="region = 'north'")["chart_id"]
+    first = client.post(f"/api/charts/{chart_id}/publish").json()
+    path.write_text("region,amount\nnorth,10\nnorth,30\nsouth,80\n", encoding="utf-8")
+    svc.refresh("example")
+    next_figure = figures.publish(svc, chart_id)
+    assert first["data"]["rows"] == [{"x": "north", "y": 12}]
+    assert next_figure["data"]["rows"] == [{"x": "north", "y": 40}]
+    assert first["source"]["revision"] != next_figure["source"]["revision"]
+    assert client.get(f"/api/figures/{first['id']}/rows").json()["rows"] == [
+        {"region": "north", "amount": 5}, {"region": "north", "amount": 7}]
+    assert client.get("/api/open", params={"uri": first["ref"]["uri"]}).json()["path"] == f"#/figures/{first['id']}"

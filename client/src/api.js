@@ -186,6 +186,10 @@ export const api = {
 
   chartCreate: (body) => post("/api/charts", body),
   chartList: () => get("/api/charts"),
+  chartPublish: (id) => post(`/api/charts/${id}/publish`),
+  figures: () => get("/api/figures"),
+  figure: (id) => get(`/api/figures/${encodeURIComponent(id)}`),
+  figureRows: (id, offset) => get(`/api/figures/${encodeURIComponent(id)}/rows`, { offset }),
   openUri: (uri, locator) => get("/api/open", { uri, locator }),
   chartGet: (id, image, lang) => get(`/api/charts/${id}`, { image, lang }),
   chartDelete: (id) => del(`/api/charts/${id}`),

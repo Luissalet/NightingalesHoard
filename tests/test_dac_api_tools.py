@@ -49,7 +49,7 @@ def test_tool_catalogue_is_unique_and_within_budget():
     names = [tool.name for tool in TOOLS]
     assert len(names) == len(set(names))
     # Family addresses and the explicit memory publisher each add a tool.
-    assert len(names) <= 40
+    assert len(names) <= 41
 
 
 def test_api_semantic_and_dashboard_round_trip(client, ds):

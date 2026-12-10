@@ -431,6 +431,25 @@ def _run_profile(s: Services, a: ProfileArgs) -> dict:
     raise ValueError(f"unknown mode: {a.mode}")
 
 
+class FigureArgs(BaseModel):
+    action: Literal["publish", "list", "get", "rows"] = "list"
+    chart_id: Optional[int] = None
+    figure_id: Optional[str] = None
+    offset: int = 0
+
+
+def _run_figure(s: Services, a: FigureArgs) -> dict:
+    from . import figures
+
+    if a.action == "publish":
+        return figures.publish(s, a.chart_id)
+    if a.action == "list":
+        return figures.list_figures(s)
+    if a.action == "rows":
+        return figures.rows(s, a.figure_id, a.offset)
+    return figures.present(figures.stored(s, a.figure_id))
+
+
 class PublishDatasetArgs(BaseModel):
     dataset: str
     version: Optional[int] = Field(None, description="Saved dataset version. Defaults to the current version.")
@@ -1286,6 +1305,9 @@ TOOLS: list[Tool] = [
     Tool("data_open", "Resolve a saved item's family address, returning its title and exact path. "
          "Read only; does not open a window.\nSinónimos: resolver dirección, enlace a un elemento, dirección de familia.",
          OpenArgs, _ann(True), _run_open),
+    Tool("data_figure", "Publish a reproducible chart or open its saved query and input selection.\n"
+         "Sinónimos: publicar figura, ver consulta, filas de una figura.",
+         FigureArgs, _ann(False, False, False), _run_figure, capped=False),
     Tool("data_publish", "Publish a saved dataset card to the central memory. Publicar la ficha del conjunto.\n"
          "Sends the stable address, name, version and schema. Returns whether the write succeeded or was queued.\n"
          "Sinónimos: publicar conjunto, compartir esquema, publish dataset card.",

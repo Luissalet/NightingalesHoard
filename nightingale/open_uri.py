@@ -34,7 +34,7 @@ _NAMED = {
     "migration": ("migrate", "get_spec", "migrate"),
     "twin": ("twin", "get_twin", "experiments"),
 }
-KINDS = ("dataset", "dashboard", "term", "workbook", *_RECORDS, *_NAMED)
+KINDS = ("dataset", "dashboard", "term", "workbook", "figure", *_RECORDS, *_NAMED)
 _URI = re.compile(r"^hoard://([a-z0-9][a-z0-9_-]{0,63})/([a-z][a-z0-9-]{0,40})/([^/#\s]+)(?:#(.*))?$")
 _DIGEST = re.compile(r"^[0-9a-f]{64}$")
 
@@ -100,6 +100,11 @@ def resolve(services: Any, uri: Any, locator: Any = None) -> dict[str, Any]:
     loc = locator.strip() if isinstance(locator, str) and locator.strip() else unquote(m.group(4) or "")
     out: dict[str, Any] = {"ok": True, "uri": text, "app": APP, "kind": kind, "locator": loc[:512]}
     meta = services.meta
+    if kind == "figure":
+        row = meta.db.one("SELECT payload_json FROM published_figures WHERE id=?", (ident,))
+        if row is None:
+            raise OpenError(404, "not_found", "no published figure with this id")
+        return {**out, "id": ident, "title": json.loads(row["payload_json"])["title"], "path": f"#/figures/{_enc(ident)}"}
     if kind == "dataset":
         row = meta.get_dataset_by_id(int(ident)) if ident.isascii() and ident.isdecimal() and len(ident) < 19 else None
         row = row or meta.get_dataset(ident)                      # a name, from a writer that named it that way

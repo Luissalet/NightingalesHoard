@@ -386,6 +386,63 @@
     "module": "data"
   },
   {
+    "name": "data_figure",
+    "description": "Publish a reproducible chart or open its saved query and input selection.\nSinónimos: publicar figura, ver consulta, filas de una figura.",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "properties": {
+        "action": {
+          "default": "list",
+          "enum": [
+            "publish",
+            "list",
+            "get",
+            "rows"
+          ],
+          "title": "Action",
+          "type": "string"
+        },
+        "chart_id": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Chart Id"
+        },
+        "figure_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Figure Id"
+        },
+        "offset": {
+          "default": 0,
+          "title": "Offset",
+          "type": "integer"
+        }
+      },
+      "title": "FigureArgs",
+      "type": "object"
+    },
+    "module": "data"
+  },
+  {
     "name": "data_publish",
     "description": "Publish a saved dataset card to the central memory. Publicar la ficha del conjunto.\nSends the stable address, name, version and schema. Returns whether the write succeeded or was queued.\nSinónimos: publicar conjunto, compartir esquema, publish dataset card.",
     "annotations": {

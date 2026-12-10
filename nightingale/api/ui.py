@@ -315,6 +315,38 @@ def chart_get(request: Request, chart_id: int, image: bool = False, lang: str = 
     return services(request).chart_get(chart_id, image, lang=lang)
 
 
+@router.post("/charts/{chart_id}/publish")
+@api_errors
+def chart_publish(request: Request, chart_id: int):
+    from ..figures import publish
+
+    return publish(services(request), chart_id)
+
+
+@router.get("/figures")
+@api_errors
+def figure_list(request: Request):
+    from ..figures import list_figures
+
+    return list_figures(services(request))
+
+
+@router.get("/figures/{figure_id}")
+@api_errors
+def figure_get(request: Request, figure_id: str):
+    from ..figures import present, stored
+
+    return present(stored(services(request), figure_id))
+
+
+@router.get("/figures/{figure_id}/rows")
+@api_errors
+def figure_rows(request: Request, figure_id: str, offset: int = 0):
+    from ..figures import rows
+
+    return rows(services(request), figure_id, offset)
+
+
 @router.delete("/charts/{chart_id}")
 @api_errors
 def chart_delete(request: Request, chart_id: int):

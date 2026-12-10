@@ -83,6 +83,12 @@ CREATE TABLE IF NOT EXISTS charts (
     created_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS published_figures (
+    id TEXT PRIMARY KEY,
+    chart_id INTEGER NOT NULL,
+    payload_json TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS dashboards (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     name TEXT NOT NULL,

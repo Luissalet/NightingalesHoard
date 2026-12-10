@@ -3,7 +3,7 @@ import { api } from "../api.js";
 import { familyPath } from "../familyArrival.js";
 
 const LISTS = {
-  dataset: "datasets", chart: "charts", dashboard: "dashboards-code", term: "dashboards-code",
+  dataset: "datasets", chart: "charts", figure: "figures", dashboard: "dashboards-code", term: "dashboards-code",
   source: "sources", story: "story", "saved-dashboard": "dashboards", model: "models", workbook: "workbooks",
   scenario: "scenarios", quote: "fabquote", migration: "migrate", twin: "experiments",
 };
