@@ -431,6 +431,18 @@ def _run_profile(s: Services, a: ProfileArgs) -> dict:
     raise ValueError(f"unknown mode: {a.mode}")
 
 
+class RevisionChangesArgs(BaseModel):
+    dataset: str
+    revision_id: int
+    offset: int = 0
+
+
+def _run_revision_changes(s: Services, a: RevisionChangesArgs) -> dict:
+    from .revision_changes import changes
+
+    return changes(s, a.dataset, a.revision_id, a.offset)
+
+
 class DeliveryReceiptArgs(BaseModel):
     request_id: str
 
@@ -1309,6 +1321,9 @@ TOOLS: list[Tool] = [
     Tool("data_open", "Resolve a saved item's family address, returning its title and exact path. "
          "Read only; does not open a window.\nSinónimos: resolver dirección, enlace a un elemento, dirección de familia.",
          OpenArgs, _ann(True), _run_open),
+    Tool("dataset_revision_changes", "Compare a received table with its preceding revision by row key.\n"
+         "Sinónimos: cambios por clave, diferencias de revisión, rows added or changed.",
+         RevisionChangesArgs, _ann(True), _run_revision_changes, capped=False),
     Tool("dataset_from_revision", "Import a registered table revision as a dataset.\n"
          "Sinónimos: recibir revisión, importar tabla con clave, dataset from revision.",
          family_delivery.RevisionRequest, _ann(False, False, True), family_delivery.receive_revision),

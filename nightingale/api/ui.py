@@ -181,6 +181,14 @@ def compare_rows(request: Request, name: str, body: CompareRowsBody):
     return services(request).compare_rows(name, **body.model_dump())
 
 
+@router.get("/datasets/{name}/revision/{revision_id}/changes")
+@api_errors
+def dataset_revision_changes(request: Request, name: str, revision_id: int, offset: int = 0):
+    from ..revision_changes import changes
+
+    return changes(services(request), name, revision_id, offset)
+
+
 @router.get("/datasets/{name}/revision/{revision_id}")
 @api_errors
 def dataset_revision(request: Request, name: str, revision_id: int):

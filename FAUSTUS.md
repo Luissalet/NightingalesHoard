@@ -18,7 +18,7 @@ El Registro de Datos ofrece un editor SQL con vista previa y recuperación de co
 
 `data_ingest` con `kind=hoard` acepta tablas de otras aplicaciones con `columns` y `rows`.
 
-`dataset_from_revision` recibe un archivo tabular de Atlas. Cada recibo conserva la clave, las unidades y una referencia que abre la versión exacta. `family_delivery_get` recupera el recibo por su identificador de petición.
+`dataset_from_revision` recibe un archivo tabular de Atlas. Cada recibo conserva la clave, las unidades y una referencia que abre la versión exacta. `family_delivery_get` recupera el recibo por su identificador de petición. `dataset_revision_changes` compara con la revisión recibida anterior por la clave declarada y devuelve recuentos y cambios por página.
 
 `data_figure_send` envía una figura publicada con referencias recuperables y guarda el resultado confirmado de su destino.
 

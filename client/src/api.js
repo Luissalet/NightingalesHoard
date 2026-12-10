@@ -85,6 +85,8 @@ export const api = {
   compareVersions: (name, version_a, version_b) => get(`/api/datasets/${encodeURIComponent(name)}/versions/compare`, { version_a, version_b }),
   compareRows: (name, body) => post(`/api/datasets/${encodeURIComponent(name)}/versions/rows`, body),
   correlation: (name) => get(`/api/datasets/${encodeURIComponent(name)}/correlation`),
+  datasetRevisionChanges: (name, revision, offset) =>
+    get(`/api/datasets/${encodeURIComponent(name)}/revision/${encodeURIComponent(revision)}/changes`, { offset }),
   datasetRevision: (name, revision) => get(`/api/datasets/${encodeURIComponent(name)}/revision/${encodeURIComponent(revision)}`),
   preview: (name, version, limit) => get(`/api/datasets/${encodeURIComponent(name)}/preview`, { version, limit }),
   lineage: (name) => get(`/api/datasets/${encodeURIComponent(name)}/lineage`),

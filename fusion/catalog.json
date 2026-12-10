@@ -386,6 +386,40 @@
     "module": "data"
   },
   {
+    "name": "dataset_revision_changes",
+    "description": "Compare a received table with its preceding revision by row key.\nSinónimos: cambios por clave, diferencias de revisión, rows added or changed.",
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "properties": {
+        "dataset": {
+          "title": "Dataset",
+          "type": "string"
+        },
+        "revision_id": {
+          "title": "Revision Id",
+          "type": "integer"
+        },
+        "offset": {
+          "default": 0,
+          "title": "Offset",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "dataset",
+        "revision_id"
+      ],
+      "title": "RevisionChangesArgs",
+      "type": "object"
+    },
+    "module": "data"
+  },
+  {
     "name": "dataset_from_revision",
     "description": "Import a registered table revision as a dataset.\nSinónimos: recibir revisión, importar tabla con clave, dataset from revision.",
     "annotations": {
