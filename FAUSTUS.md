@@ -20,6 +20,8 @@ El Registro de Datos ofrece un editor SQL con vista previa y recuperación de co
 
 `dataset_from_revision` recibe un archivo tabular de Atlas. Cada recibo conserva la clave, las unidades y una referencia que abre la versión exacta. `family_delivery_get` recupera el recibo por su identificador de petición.
 
+`data_figure_send` envía una figura publicada con referencias recuperables y guarda el resultado confirmado de su destino.
+
 `data_figure` publica un gráfico, recupera su figura y consulta las filas conservadas. La figura sigue disponible tras refrescar la tabla.
 
 

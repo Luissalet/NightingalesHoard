@@ -13,7 +13,7 @@ from pydantic import BaseModel, Field
 
 from .hoard_link import agentkit
 from .hoard_link.agentkit import Empty, Tool, ann as _ann, cap_result
-from . import family_delivery, handoff, open_uri
+from . import family_delivery, figure_delivery, handoff, open_uri
 from .services import Services
 from .texts import use_lang
 
@@ -1315,6 +1315,9 @@ TOOLS: list[Tool] = [
     Tool("family_delivery_get", "Read the confirmed result of a family delivery request.\n"
          "Sinónimos: consultar recibo, referencia recibida, delivery receipt.",
          DeliveryReceiptArgs, _ann(True), lambda s, a: family_delivery.get_receipt(s, a.request_id)),
+    Tool("data_figure_send", "Send a published figure and its references to another app in the family.\n"
+         "Sinónimos: enviar figura, adjuntar hallazgo, share a figure.",
+         figure_delivery.FigureDeliveryRequest, _ann(False, False, True), figure_delivery.send),
     Tool("data_figure", "Publish a reproducible chart or open its saved query and input selection.\n"
          "Sinónimos: publicar figura, ver consulta, filas de una figura.",
          FigureArgs, _ann(False, False, False), _run_figure, capped=False),

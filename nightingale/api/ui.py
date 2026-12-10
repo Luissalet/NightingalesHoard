@@ -11,7 +11,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
-from .. import applang, family_delivery
+from .. import applang, family_delivery, figure_delivery
 from .deps import api_errors, services
 
 router = APIRouter(prefix="/api")
@@ -367,6 +367,18 @@ def figure_get(request: Request, figure_id: str):
     from ..figures import present, stored
 
     return present(stored(services(request), figure_id))
+
+
+@router.post("/figures/send")
+@api_errors
+def figure_send(request: Request, body: figure_delivery.FigureDeliveryRequest):
+    return figure_delivery.send(services(request), body)
+
+
+@router.get("/figures/{figure_id}/deliveries")
+@api_errors
+def figure_deliveries(request: Request, figure_id: str):
+    return figure_delivery.history(services(request), figure_id)
 
 
 @router.get("/figures/{figure_id}/rows")

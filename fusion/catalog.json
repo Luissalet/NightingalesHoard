@@ -585,6 +585,131 @@
     "module": "data"
   },
   {
+    "name": "data_figure_send",
+    "description": "Send a published figure and its references to another app in the family.\nSinónimos: enviar figura, adjuntar hallazgo, share a figure.",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "$defs": {
+        "Period": {
+          "properties": {
+            "from": {
+              "title": "From",
+              "type": "string"
+            },
+            "until": {
+              "title": "Until",
+              "type": "string"
+            }
+          },
+          "required": [
+            "from",
+            "until"
+          ],
+          "title": "Period",
+          "type": "object"
+        },
+        "Ref": {
+          "properties": {
+            "uri": {
+              "title": "Uri",
+              "type": "string"
+            },
+            "revision": {
+              "title": "Revision",
+              "type": "string"
+            },
+            "locator": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Locator"
+            }
+          },
+          "required": [
+            "uri",
+            "revision"
+          ],
+          "title": "Ref",
+          "type": "object"
+        }
+      },
+      "properties": {
+        "figure_id": {
+          "title": "Figure Id",
+          "type": "string"
+        },
+        "destination": {
+          "enum": [
+            "writer",
+            "cicero",
+            "coase",
+            "mercator"
+          ],
+          "title": "Destination",
+          "type": "string"
+        },
+        "project": {
+          "$ref": "#/$defs/Ref"
+        },
+        "target": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Ref"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "period": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Period"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "scope": {
+          "additionalProperties": true,
+          "title": "Scope",
+          "type": "object"
+        },
+        "lang": {
+          "default": "en",
+          "enum": [
+            "es",
+            "en"
+          ],
+          "title": "Lang",
+          "type": "string"
+        }
+      },
+      "required": [
+        "figure_id",
+        "destination",
+        "project"
+      ],
+      "title": "FigureDeliveryRequest",
+      "type": "object"
+    },
+    "module": "data"
+  },
+  {
     "name": "data_figure",
     "description": "Publish a reproducible chart or open its saved query and input selection.\nSinónimos: publicar figura, ver consulta, filas de una figura.",
     "annotations": {

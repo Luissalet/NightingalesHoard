@@ -3,6 +3,7 @@ import { api } from "../api.js";
 import { useApp } from "../App.jsx";
 import { familyTarget } from "../components/FamilyArrival.jsx";
 import VegaChart from "../components/VegaChart.jsx";
+import FigureSend from "../components/FigureSend.jsx";
 
 export default function FiguresPage({ param }) {
   const { lang } = useApp();
@@ -50,6 +51,7 @@ export default function FiguresPage({ param }) {
             <span>{es ? "Dirección de familia" : "Family address"}</span>
             <input className="field max-w-xl" value={figure.ref.uri} readOnly onFocus={(event) => event.target.select()} />
           </label>
+          <FigureSend key={figure.id} figure={figure} lang={lang} />
         </section>
       )}
     </div>
