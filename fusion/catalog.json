@@ -387,7 +387,7 @@
   },
   {
     "name": "data_publish",
-    "description": "Publish a saved dataset card to the central memory. Publicar la ficha del conjunto.\nSends the stable address, name, version and schema. Returns whether the write succeeded or was queued.",
+    "description": "Publish a saved dataset card to the central memory. Publicar la ficha del conjunto.\nSends the stable address, name, version and schema. Returns whether the write succeeded or was queued.\nSinónimos: publicar conjunto, compartir esquema, publish dataset card.",
     "annotations": {
       "readOnlyHint": false,
       "destructiveHint": false,

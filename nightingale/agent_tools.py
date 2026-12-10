@@ -1287,7 +1287,8 @@ TOOLS: list[Tool] = [
          "Read only; does not open a window.\nSinónimos: resolver dirección, enlace a un elemento, dirección de familia.",
          OpenArgs, _ann(True), _run_open),
     Tool("data_publish", "Publish a saved dataset card to the central memory. Publicar la ficha del conjunto.\n"
-         "Sends the stable address, name, version and schema. Returns whether the write succeeded or was queued.",
+         "Sends the stable address, name, version and schema. Returns whether the write succeeded or was queued.\n"
+         "Sinónimos: publicar conjunto, compartir esquema, publish dataset card.",
          PublishDatasetArgs, _ann(False, False, True), lambda s, a: s.publish_dataset(a.dataset, a.version)),
     Tool("data_terms", "Business terms of the family's central memory that apply to a dataset, or where a term appears.\n"
          "Read-only. Uses only what a person ratified in the central memory's ontology: columns matched by name, "

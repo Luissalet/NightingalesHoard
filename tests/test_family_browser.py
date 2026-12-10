@@ -13,6 +13,7 @@ from urllib.parse import quote
 import pytest
 import uvicorn
 from fastapi import FastAPI
+from fastapi.responses import Response
 
 from conftest import ROOT, make_config
 from nightingale import main, ontology
@@ -114,6 +115,11 @@ def browser_app(tmp_path, monkeypatch, browser_static):
     fam_related.forget()
     data_app = main.create_app(cfg, svc)
     outer = FastAPI(lifespan=lambda _: data_app.router.lifespan_context(data_app))
+
+    @outer.get("/api/copilot/launcher.js")
+    def shell_launcher():
+        return Response(media_type="application/javascript")
+
     outer.mount("/data", data_app)
     server = uvicorn.Server(uvicorn.Config(outer, log_level="warning", ws="none"))
     thread = threading.Thread(target=server.run, kwargs={"sockets": [sock]}, daemon=True)
