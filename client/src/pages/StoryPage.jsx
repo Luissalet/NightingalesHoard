@@ -208,6 +208,8 @@ export default function StoryPage({ param }) {
                 <a className="btn-link" href={api.storyDownloadUrl(exported.path)} download={exported.filename}>
                   {t("story_download")} · {exported.filename}
                 </a>
+              ) : exported.ok && exported.uri ? (
+                <LinkedText as="div" text={exported.uri} lang={lang} data-testid="story-presentation-address" />
               ) : (
                 <span className="help">{exported.detail}</span>
               )}

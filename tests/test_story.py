@@ -254,6 +254,7 @@ def test_export_presentation_uses_cicero_tools(client, ds, monkeypatch):
                          params={"format": "presentation"}).json()
     assert result["ok"] is True
     assert result["deck_id"] == "deck-1"
+    assert result["uri"] == "hoard://cicero/deck/deck-1"
     assert [tool for _, tool, _ in calls] == ["cicero_status", "deck_create", "slides_add"]
     slides = calls[-1][2]["slides"]
     assert len(slides) == len(built["findings"])  # one finding per slide

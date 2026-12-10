@@ -16,6 +16,7 @@ import html
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Optional
+from urllib.parse import quote
 
 from . import story as story_mod
 from .hoard_link import family
@@ -230,4 +231,5 @@ def build_presentation(story: dict, lang: str = "en", title: str = "") -> dict:
                 "detail": t("story.cicero_failed", lang,
                             detail=str(added.get("error") or added.get("detail") or added.get("status")))}
     return {"ok": True, "deck_id": deck_id, "slides": len(slides),
+            "uri": f"hoard://{CICERO_APP}/deck/{quote(str(deck_id), safe='')}",
             "detail": t("story.cicero_deck", lang, deck_id=deck_id)}

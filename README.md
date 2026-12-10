@@ -56,7 +56,7 @@ The app bundles two switchable modules, Data and Calculation. Both are off on a 
 ### Story from the data
 - Turns a dataset into an ordered list of findings (trend, group gap, outliers, concentration, change between periods), each with its chart, a sentence stating the exact figure and the query behind it. Findings that do not pass their statistical threshold are left out.
 - Findings can be reordered, dropped and edited; a language model may reword a sentence only if no new number appears.
-- Export as one standalone HTML file or build a presentation through the Hub when Cicero's Hoard is available.
+- Export as one standalone HTML file or build and open a presentation through the Hub when Cicero's Hoard is available.
 
 ### Ask your data
 - A shared language model writes a SQL query from a plain-language question. Nightingale runs the query read-only and shows it with the result. If no backend is configured, the app reports that.

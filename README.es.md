@@ -56,7 +56,7 @@ La app incluye dos módulos activables, Datos y Cálculo. Ambos están desactiva
 ### Relato con los datos
 - Convierte un conjunto de datos en una lista ordenada de hallazgos (tendencia, diferencia entre grupos, atípicos, concentración, cambio entre periodos), cada uno con su gráfico, una frase con la cifra exacta y la consulta que lo produce. Los hallazgos que no superan su umbral estadístico se descartan.
 - Los hallazgos se pueden reordenar, quitar y editar; un modelo de lenguaje solo puede reformular una frase si no aparece ningún número nuevo.
-- Se exporta como un único HTML autónomo o se crea una presentación a través del Hub cuando Cicero's Hoard está disponible.
+- Se exporta como un único HTML autónomo o se crea y abre una presentación a través del Hub cuando Cicero's Hoard está disponible.
 
 ### Pregunta a tus datos
 - Un modelo de lenguaje compartido escribe una consulta SQL a partir de una pregunta en lenguaje natural. Nightingale ejecuta la consulta en modo de solo lectura y la muestra con el resultado. Si falta un servicio de modelo configurado, la app lo indica.
