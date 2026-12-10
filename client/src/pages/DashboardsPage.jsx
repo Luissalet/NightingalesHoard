@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { familyTarget } from "../components/FamilyArrival.jsx";
 import { api } from "../api.js";
 import { useApp } from "../App.jsx";
 import { EmptyState } from "../components/ui.jsx";
@@ -7,10 +8,10 @@ import LinkedText from "../components/LinkedText.jsx";
 import { formatNumber } from "../format.js";
 import { useCopilotActive, useCopilotRefresh } from "../copilot-hooks.js";
 
-export default function DashboardsPage() {
+export default function DashboardsPage({ param }) {
   const { t, lang, datasets, notify } = useApp();
   const [dashboards, setDashboards] = useState([]);
-  const [active, setActive] = useState(null);
+  const [active, setActive] = useState(param ? Number(param) : null);
   const [detail, setDetail] = useState(null);
   const [name, setName] = useState("");
   const [charts, setCharts] = useState([]);
@@ -20,6 +21,10 @@ export default function DashboardsPage() {
   const [kpiLabel, setKpiLabel] = useState("");
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (param) setActive(Number(param));
+  }, [param]);
 
   const loadList = async () => {
     try {
@@ -44,17 +49,22 @@ export default function DashboardsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const loadDetail = async () => {
+  const loadDetail = async (isCurrent = () => true) => {
     if (!active) return setDetail(null);
     try {
-      setDetail(await api.dashboardGet(active));
-      setError(null);
+      const next = await api.dashboardGet(active);
+      if (isCurrent()) {
+        setDetail(next);
+        setError(null);
+      }
     } catch (e) {
       setError(e.message);
     }
   };
   useEffect(() => {
-    loadDetail();
+    let current = true;
+    loadDetail(() => current);
+    return () => { current = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active]);
 
@@ -168,7 +178,8 @@ export default function DashboardsPage() {
       ) : (
         detail && (
           <div className="flex flex-col gap-4">
-            <div className="flex flex-wrap items-center gap-2" data-testid="dashboard-toolbar">
+            <div className="flex flex-wrap items-center gap-2" data-testid="dashboard-toolbar"
+                 {...familyTarget(detail.id, detail.name)}>
               <div className="text-[15px] font-semibold">{detail.name}</div>
               <button type="button" className="btn btn-sm" onClick={renameDashboard} data-testid="dashboard-rename">{t("dash_rename")}</button>
               <select className="field" style={{ width: "auto" }} value={columns} data-testid="dashboard-columns"

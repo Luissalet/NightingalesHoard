@@ -83,6 +83,7 @@ def test_the_question_is_the_name_and_the_recognised_columns_in_the_imposed_scop
     body = answer.json()
     assert body["ok"] is True
     asked = memory[-1]
+    assert asked["timeout_s"] == fr.RELATED_TIMEOUT_S
     assert asked["scope"] == {"sphere": "personal"}
     query = asked["query"].lower()
     assert query.startswith("pedidos_tienda")

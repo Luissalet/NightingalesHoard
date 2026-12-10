@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { familyTarget } from "../components/FamilyArrival.jsx";
 import { api } from "../api.js";
 import { useApp } from "../App.jsx";
 import { Chip } from "../components/ui.jsx";
@@ -56,14 +57,14 @@ function useRunner() {
 }
 
 /* ------------------------------------------------------------------ twin */
-function TwinTab() {
+function TwinTab({ param }) {
   const { t, lang, datasets, act } = useApp();
   const names = useMemo(() => datasets.map((d) => d.name), [datasets]);
   const [f, setF] = useState({ dataset: "", time: "", outputs: "", inputs: "", model: "arx", valPct: 25, maxLag: "", name: "" });
   const cols = useColumns(f.dataset);
   const [report, setReport] = useState(null);
   const [saved, setSaved] = useState([]);
-  const [twinName, setTwinName] = useState("");
+  const [twinName, setTwinName] = useState(param || "");
   const [twin, setTwin] = useState(null);
   const [profile, setProfile] = useState({});
   const [steps, setSteps] = useState(50);
@@ -87,6 +88,10 @@ function TwinTab() {
     try { const r = await api.twinGet(name); setTwin(r.twin); setProfile({}); } catch (e) { setError(e.message); }
   };
   useEffect(() => { if (twinName && !twin) loadTwin(twinName); }, [twinName]);
+  useEffect(() => {
+    if (param && param !== twinName) loadTwin(param);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [param]);
   const profileOf = (inp) => profile[inp] || { mode: "hold", a: "", b: "", at: 5, list: "" };
   const setProf = (inp, patch) => setProfile((p) => ({ ...p, [inp]: { ...profileOf(inp), ...patch } }));
   const buildProfile = () => {
@@ -184,7 +189,7 @@ function TwinTab() {
         </div>
       )}
 
-      <div className="panel flex flex-col gap-3" data-testid="ex-twin-sim">
+      <div className="panel flex flex-col gap-3" data-testid="ex-twin-sim" {...(twin ? familyTarget(twinName, twinName) : {})}>
         <h2 className="font-semibold">{t("ex_whatif")}</h2>
         <div className="flex flex-wrap items-end gap-3">
           <Field label={t("ex_twin")} id="ex-tw-pick"><select id="ex-tw-pick" className="field" value={twinName} onChange={(e) => loadTwin(e.target.value)}><option value="">—</option>{saved.map((s) => <option key={s.name}>{s.name}</option>)}</select></Field>
@@ -534,7 +539,7 @@ function EffectTab() {
 /* ------------------------------------------------------------------ page */
 const TABS = [["twin", "ex_tab_twin", TwinTab], ["design", "ex_tab_design", DesignTab], ["effect", "ex_tab_effect", EffectTab]];
 
-export default function ExperimentsPage() {
+export default function ExperimentsPage({ param }) {
   const { t } = useApp();
   const [tab, setTab] = useState("twin");
   const Current = TABS.find((x) => x[0] === tab)[2];
@@ -547,7 +552,7 @@ export default function ExperimentsPage() {
       <nav className="seg self-start flex-wrap" role="tablist" aria-label={t("ex_title")} data-testid="ex-tabs">
         {TABS.map(([id, key]) => <button key={id} type="button" aria-pressed={tab === id} onClick={() => setTab(id)} data-testid={`ex-tab-${id}`}>{t(key)}</button>)}
       </nav>
-      <Current />
+      <Current param={param} />
     </div>
   );
 }

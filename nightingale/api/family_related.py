@@ -26,11 +26,12 @@ SCOPE = {"sphere": "personal"}
 APP = "nightingale"
 #: at most this many recognised column names make up the text the question is built from
 MAX_COLUMNS = 24
+RELATED_TIMEOUT_S = 3.5
 NO_STORE = {"Cache-Control": "no-store"}
 
 
-def dataset_uri(name: str) -> str:
-    return f"hoard://nightingale/dataset/{name}"
+def dataset_uri(dataset_id: int) -> str:
+    return f"hoard://nightingale/dataset/{dataset_id}"
 
 
 def _off(svc) -> bool:
@@ -48,7 +49,7 @@ def dataset_question(svc, name: str) -> dict:
             column = hint.get("column") if isinstance(hint, dict) else None
             if isinstance(column, str) and column not in columns:
                 columns.append(column)
-    return {"uri": dataset_uri(row["name"]), "title": row["name"], "text": " ".join(columns[:MAX_COLUMNS]),
+    return {"uri": dataset_uri(row["id"]), "title": row["name"], "text": " ".join(columns[:MAX_COLUMNS]),
             "scope": dict(SCOPE)}
 
 
@@ -73,7 +74,7 @@ async def related(request: Request, name: str, limit: int = fam_related.DEFAULT_
                             headers=NO_STORE)
     body = await asyncio.to_thread(fam_related.related, uri=question["uri"], title=question["title"],
                                    text=question["text"] or None, scope=question["scope"], exclude_app=APP,
-                                   limit=limit)
+                                   limit=limit, timeout_s=RELATED_TIMEOUT_S)
     return JSONResponse(body, headers=NO_STORE)
 
 

@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { familyTarget } from "../components/FamilyArrival.jsx";
 import { api } from "../api.js";
 import { useApp } from "../App.jsx";
 import { EmptyState, Chip } from "../components/ui.jsx";
@@ -70,13 +71,21 @@ export default function WorkbooksPage({ param }) {
   useCopilotActive("workbook", selected);
 
   useEffect(() => {
+    if (param) setSelected(param);
+  }, [param]);
+
+  useEffect(() => {
+    let current = true;
+    setMeta(null);
     setResult(null); setCheck(null); setVerify(null); setTrace(null);
-    if (!selected) { setMeta(null); return; }
+    if (!selected) return;
     api.workbook(selected).then((m) => {
+      if (!current) return;
       setMeta(m);
       setValues(Object.fromEntries(m.summary.parameters.map((p) => [p.cell, p.value])));
-      api.workbookEvaluate(selected, {}).then(setResult).catch(() => {});
-    }).catch(() => setSelected(null));
+      api.workbookEvaluate(selected, {}).then((result) => { if (current) setResult(result); }).catch(() => {});
+    }).catch(() => { if (current) setSelected(null); });
+    return () => { current = false; };
   }, [selected]);
 
   const params = meta?.summary.parameters || [];
@@ -142,7 +151,7 @@ export default function WorkbooksPage({ param }) {
 
       {meta && (
         <div className="grid gap-6 min-[960px]:grid-cols-[minmax(280px,1fr)_minmax(320px,2fr)]">
-          <div className="panel flex flex-col gap-3" data-testid="wb-params">
+          <div className="panel flex flex-col gap-3" data-testid="wb-params" {...familyTarget(meta.id, meta.name)}>
             <h2 className="font-semibold">{t("wb_parameters_title")}</h2>
             {params.length === 0 && <p className="help">{t("wb_no_params")}</p>}
             {params.map((p) => (

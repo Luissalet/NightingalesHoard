@@ -444,3 +444,13 @@ def test_the_interface_language_is_kept_and_used_as_the_default(client, ds):
     spanish = client.post("/api/story/build", params={"lang": "es"}, json={"dataset": ds}).json()
     assert " the " not in spanish["findings"][0]["statement"]
     client.put("/api/language", json={"language": "es"})
+
+
+def test_family_citations_do_not_count_as_numeric_claims():
+    from nightingale.story import verify_statement
+
+    figures = [{"value": 12, "decimals": 0}]
+    link = "hoard://nightingale/chart/678#page:3"
+    assert verify_statement(f"The total is 12. See {link}.", figures)["ok"]
+    assert not verify_statement(f"The total is 42. See {link}.", figures)["ok"]
+    assert not verify_statement(f"See {link}.", figures)["ok"]

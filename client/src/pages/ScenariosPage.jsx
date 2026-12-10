@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { familyTarget } from "../components/FamilyArrival.jsx";
 import { api } from "../api.js";
 import { useApp } from "../App.jsx";
 import { Chip } from "../components/ui.jsx";
@@ -20,7 +21,7 @@ function Ci({ m, lang }) {
   );
 }
 
-export default function ScenariosPage() {
+export default function ScenariosPage({ param }) {
   const { t, lang, datasets, act } = useApp();
   const names = useMemo(() => datasets.map((d) => d.name), [datasets]);
   const [model, setModel] = useState(null);
@@ -43,7 +44,17 @@ export default function ScenariosPage() {
 
   const refreshSaved = () => api.scenarioModels().then((r) => setSaved(r.models)).catch(() => {});
   const setM = (m) => { setModel(m); setText(JSON.stringify(m, null, 2)); setJsonError(""); };
-  useEffect(() => { api.scenarioTemplate().then((r) => setM(r.model)); refreshSaved(); }, []);
+  useEffect(() => { refreshSaved(); }, []);
+  useEffect(() => {
+    let current = true;
+    const pending = param ? api.scenarioGet(param) : api.scenarioTemplate();
+    pending.then((r) => {
+      if (!current) return;
+      setM(r.model);
+      if (param) setModelName(param);
+    }).catch((e) => { if (current) setError(e.message); });
+    return () => { current = false; };
+  }, [param]);
   useEffect(() => { if (!cal.dataset && names[0]) setCal((c) => ({ ...c, dataset: names[0] })); }, [names]);
 
   const guard = (key, fn) => async () => {
@@ -112,8 +123,8 @@ export default function ScenariosPage() {
       </div>
       {error && <div className="panel font-semibold" role="alert" data-testid="sc-error">{error}</div>}
 
-      <div className="grid gap-6" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(340px, 1fr))" }}>
-        <div className="panel flex flex-col gap-3" data-testid="sc-model">
+      <div className="grid gap-6" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 340px), 1fr))" }}>
+        <div className="panel flex flex-col gap-3" data-testid="sc-model" {...(model && modelName ? familyTarget(modelName, modelName) : {})}>
           <h2 className="font-semibold">{t("sc_model")}</h2>
           <div className="flex flex-wrap items-end gap-2">
             <div><label className="label" htmlFor="sc-saved">{t("sc_saved_models")}</label>

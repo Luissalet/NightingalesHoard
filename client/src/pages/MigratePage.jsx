@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { familyTarget } from "../components/FamilyArrival.jsx";
 import { api } from "../api.js";
 import { useApp } from "../App.jsx";
 import { Chip } from "../components/ui.jsx";
@@ -14,10 +15,11 @@ function save(blob, name) {
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 
-export default function MigratePage() {
-  const { t, datasets, act } = useApp();
+export default function MigratePage({ param }) {
+  const { t, datasets, act, notify } = useApp();
   const names = useMemo(() => datasets.map((d) => d.name), [datasets]);
   const [spec, setSpec] = useState(EMPTY);
+  const [opened, setOpened] = useState(null);
   const [tab, setTab] = useState("grid");
   const [jsonText, setJsonText] = useState("");
   const [jsonErr, setJsonErr] = useState("");
@@ -31,6 +33,18 @@ export default function MigratePage() {
 
   const refresh = async () => { try { setSpecs((await api.migrateSpecs()).specs); } catch { /* listing is optional */ } };
   useEffect(() => { refresh(); }, []);
+  useEffect(() => {
+    if (!param) return;
+    let current = true;
+    api.migrateSpec(param).then(({ spec }) => {
+      if (!current) return;
+      typing.current = false;
+      setSpec(spec);
+      setOpened(param);
+      setResult(null);
+    }).catch((e) => { if (current) notify(e.message); });
+    return () => { current = false; };
+  }, [param, notify]);
   useEffect(() => { if (!sugDs && names[0]) setSugDs(names[0]); }, [names]);
   useEffect(() => { if (!typing.current) { setJsonText(JSON.stringify(spec, null, 2)); setJsonErr(""); } }, [spec]);
   useEffect(() => { typing.current = false; setJsonText(JSON.stringify(spec, null, 2)); setJsonErr(""); }, [tab]);
@@ -91,7 +105,7 @@ export default function MigratePage() {
         {sugNote && <p className="help w-full" data-testid="mg-suggest-note">{t("mg_suggest_note")}</p>}
       </div>
 
-      <div className="panel flex flex-col gap-3" data-testid="mg-editor">
+      <div className="panel flex flex-col gap-3" data-testid="mg-editor" {...(opened === param && opened ? familyTarget(opened, spec.name || opened) : {})}>
         <div className="flex gap-2">
           <button className={"btn btn-sm " + (tab === "grid" ? "btn-primary" : "")} onClick={() => setTab("grid")}>{t("mg_grid")}</button>
           <button className={"btn btn-sm " + (tab === "json" ? "btn-primary" : "")} onClick={() => setTab("json")}>{t("mg_json")}</button>

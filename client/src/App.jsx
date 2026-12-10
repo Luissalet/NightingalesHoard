@@ -23,6 +23,11 @@ import MigratePage from "./pages/MigratePage.jsx";
 import SettingsPage from "./pages/SettingsPage.jsx";
 import LabPage from "./pages/lab/LabPage.jsx";
 import OpenPage from "./pages/OpenPage.jsx";
+import FamilyArrival from "./components/FamilyArrival.jsx";
+
+function decodeSegment(segment) {
+  try { return decodeURIComponent(segment || ""); } catch { return segment; }
+}
 
 const PAGES = [
   { path: "sources", labelKey: "nav_sources", icon: "M3 7l9-4 9 4-9 4-9-4zm0 5l9 4 9-4M3 17l9 4 9-4", component: SourcesPage },
@@ -58,11 +63,11 @@ function useHashRoute() {
     return {
       query: new URLSearchParams(query || ""),
       page: parts[0] || "datasets",
-      param: parts[1] ? decodeURIComponent(parts[1]) : null,
+      param: parts[1] ? decodeSegment(parts[1]) : null,
       // Every segment past the page, undecoded-split so a page needing more
       // than one (Lab: tab + dataset) can read its own route without every
       // other page's `param` contract changing.
-      rest: parts.slice(1).map((p) => (p ? decodeURIComponent(p) : "")),
+      rest: parts.slice(1).map(decodeSegment),
     };
   };
   const [route, setRoute] = useState(read);
@@ -86,6 +91,7 @@ export default function App() {
   const [toast, setToast] = useState(null);
 
   const t = useMemo(() => makeT(lang), [lang]);
+  useEffect(() => { document.documentElement.lang = lang; }, [lang]);
   const setLang = useCallback((l) => {
     setApiLang(l);
     setLangState(l);
@@ -141,7 +147,7 @@ export default function App() {
               <div className="text-[15px] font-semibold">Nightingale's Hoard</div>
             </div>
           </div>
-          <nav aria-label="Sections" className="flex gap-1 overflow-x-auto px-3 pb-2 md:flex-col md:px-3">
+          <nav aria-label={t("nav_sections")} className="flex gap-1 overflow-x-auto px-3 pb-2 md:flex-col md:px-3">
             {PAGES.filter((p) => !p.hidden).map((p) => (
               <a key={p.path} href={`#/${p.path}`} className="nav-link shrink-0" aria-current={p.path === page.path ? "page" : undefined}>
                 <Icon d={p.icon} />
@@ -161,6 +167,7 @@ export default function App() {
         <main className="min-w-0 px-4 py-4 md:px-8 md:py-7">
           <ErrorBanner message={error ? `Could not reach Nightingale's Hoard: ${error}` : null} onRetry={refreshDatasets} />
           <Component param={route.param} route={route} />
+          <FamilyArrival route={route} t={t} />
         </main>
       </div>
       <Toast message={toast} onClose={() => setToast(null)} />

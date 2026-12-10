@@ -1,4 +1,5 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { familyTarget } from "../components/FamilyArrival.jsx";
 import { api } from "../api.js";
 import { useApp } from "../App.jsx";
 import { EmptyState, Modal } from "../components/ui.jsx";
@@ -17,6 +18,7 @@ import { useCopilotActive, useCopilotRefresh } from "../copilot-hooks.js";
 
 export default function DatasetsPage({ param }) {
   const { t, lang, datasets, refreshDatasets, notify } = useApp();
+  const relatedJump = useRef(null);
   const [active, setActive] = useState(param || null);
   const [tab, setTab] = useState("preview");
   const [preview, setPreview] = useState(null);
@@ -141,9 +143,9 @@ export default function DatasetsPage({ param }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex min-w-0 flex-wrap items-center gap-3" {...(dataset ? familyTarget(dataset.name, dataset.name) : {})}>
         <h1 className="text-lg font-semibold">{t("datasets_title")}</h1>
-        <select className="field" style={{ width: "auto" }} value={active || ""} onChange={(e) => setActive(e.target.value)} data-testid="dataset-select">
+        <select className="field max-w-full" style={{ width: "auto" }} value={active || ""} onChange={(e) => setActive(e.target.value)} data-testid="dataset-select">
           {datasets.map((d) => (
             <option key={d.name} value={d.name}>{d.name}</option>
           ))}
@@ -155,6 +157,7 @@ export default function DatasetsPage({ param }) {
             <span className="num">{dataset.columns?.length}</span> {t("common_columns")}
           </span>
         )}
+        <div ref={relatedJump} />
         {active && (
           <a className="btn btn-sm ml-auto" href={`#/lab/explore/${encodeURIComponent(active)}`} data-testid="dataset-open-in-lab">
             {t("lab_open_in_lab")}
@@ -216,11 +219,10 @@ export default function DatasetsPage({ param }) {
 
       {dataset && (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
-          <div className="flex flex-col gap-4">
+          <div className="flex min-w-0 flex-col gap-4">
             <StepToolbar dataset={active} columns={columnList} datasets={datasets} onApplied={onStepApplied} lang={lang} t={t} />
             <ColumnFrequencies key={`frequencies:${active}:${dataset.current_version}`} dataset={active} version={dataset.current_version} columns={columnList} lang={lang} />
             <OntologyPanel ontology={ontology} lang={lang} t={t} />
-            {showsRelated(ontology) && <FamilyRelated dataset={active} version={dataset.current_version} lang={lang} />}
 
             <div className="seg max-w-full flex-wrap self-start" role="tablist">
               <button type="button" aria-pressed={tab === "preview"} onClick={() => setTab("preview")}>{t("datasets_preview_tab")}</button>
@@ -279,6 +281,7 @@ export default function DatasetsPage({ param }) {
                 </table>
               </div>
             )}
+            {showsRelated(ontology) && <FamilyRelated key={active + ":" + dataset.current_version} dataset={active} id={dataset.id} lang={lang} jumpTarget={relatedJump} />}
           </div>
 
           <RecipePanel

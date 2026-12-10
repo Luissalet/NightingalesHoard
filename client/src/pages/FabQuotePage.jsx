@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { familyTarget } from "../components/FamilyArrival.jsx";
 import { api } from "../api.js";
 import { useApp } from "../App.jsx";
 import { Chip } from "../components/ui.jsx";
@@ -15,7 +16,7 @@ function save(blob, name) {
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 
-export default function FabQuotePage() {
+export default function FabQuotePage({ param }) {
   const { t, lang, act } = useApp();
   const fmt = (v, d = 3) => (typeof v === "number" ? formatNumber(v, lang, { maximumFractionDigits: d }) : "—");
   const [saved, setSaved] = useState([]);
@@ -46,6 +47,10 @@ export default function FabQuotePage() {
     setName(n); setQuote(q); setEdits({}); setDiff(null); setCmp(null); setSens(null);
     setActs(await api.fabquoteActuals(n).catch(() => null));
   };
+  useEffect(() => {
+    if (param) guard("open", () => load(param))();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [param]);
   const reload = async () => { await load(name); await refreshSaved(); };
 
   const doCreate = guard("create", async () => {
@@ -121,7 +126,7 @@ export default function FabQuotePage() {
       {!quote && <p className="help">{t("fqp_none")}</p>}
       {quote && res && (
         <>
-          <div className="panel flex flex-wrap items-center gap-4" data-testid="fq-summary">
+          <div className="panel flex flex-wrap items-center gap-4" data-testid="fq-summary" {...familyTarget(name, name)}>
             <div><div className="help">{t("fqp_total")}</div>
               <div className="num text-2xl font-semibold" data-testid="fq-total">{fmt(res.total.value, 2)} {res.currency}</div></div>
             {res.total.partial && <Chip tone="danger">{t("fqp_partial")}</Chip>}

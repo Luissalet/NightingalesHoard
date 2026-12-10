@@ -11,6 +11,7 @@
     "start": "python -m nightingale",
     "open": "python scripts/launch.py",
     "test": "python -m pytest -q",
+    "test:client": "node --test client/*.test.mjs",
     "mcp": "python mcp_server.py"
   },
   "dependencies": {

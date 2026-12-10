@@ -19,9 +19,9 @@ export function loadFamilyLinks() {
 
 /** Link the hoard:// addresses under `element` (and whatever is added to it later). */
 export function enhanceFamilyLinks(element, lang) {
-  if (!element) return;
-  loadFamilyLinks().then((links) => {
+  if (!element) return Promise.resolve(null);
+  return loadFamilyLinks().then((links) => {
     if (!links || !element.isConnected) return;
-    try { links.enhance(element, { endpoint: LINKS_ENDPOINT, lang: lang === "en" ? "en" : "es" }); } catch { /* text stays */ }
+    return links.enhance(element, { endpoint: LINKS_ENDPOINT, lang: lang === "en" ? "en" : "es" });
   });
 }

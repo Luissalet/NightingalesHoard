@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { familyTarget } from "../components/FamilyArrival.jsx";
 import { api } from "../api.js";
 import { useApp } from "../App.jsx";
 import { EmptyState } from "../components/ui.jsx";
@@ -34,7 +35,7 @@ function ColumnPicker({ label, columns, value, onChange, multi }) {
   );
 }
 
-export default function ModelsPage() {
+export default function ModelsPage({ param }) {
   const { t, datasets, notify } = useApp();
   const [tab, setTab] = useState("supervised");
   const [active, setActive] = useState(null);
@@ -66,7 +67,7 @@ export default function ModelsPage() {
 
   const loadModels = async () => {
     try {
-      const r = await api.models(active || undefined);
+      const r = await api.models(param ? undefined : active || undefined);
       setModels(r.models);
     } catch {
       /* non-fatal */
@@ -75,7 +76,7 @@ export default function ModelsPage() {
   useEffect(() => {
     loadModels();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [active]);
+  }, [active, param]);
 
   const dataset = datasets.find((d) => d.name === active);
   const columnNames = (dataset?.columns || []).map((c) => c.name);
@@ -231,7 +232,7 @@ export default function ModelsPage() {
       {models.length > 0 && (
         <div className="panel-white divide-y" style={{ borderColor: "var(--line)" }} data-testid="model-list">
           {models.map((m) => (
-            <div className="row" key={m.id}>
+            <div className="row min-w-0 flex-wrap" key={m.id} {...familyTarget(m.id, m.name)}>
               <span className="chip">{m.kind}</span>
               <span className="font-medium">{m.name}</span>
               <span className="help ml-auto shrink-0">{Object.entries(m.metrics || {}).slice(0, 2).map(([k2, v2]) => `${k2}: ${typeof v2 === "number" ? v2 : ""}`).join(" · ")}</span>

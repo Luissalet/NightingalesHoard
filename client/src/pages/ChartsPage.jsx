@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { familyTarget } from "../components/FamilyArrival.jsx";
 import { api } from "../api.js";
 import { useApp } from "../App.jsx";
 import { EmptyState } from "../components/ui.jsx";
@@ -9,7 +10,7 @@ import { useCopilotActive, useCopilotForm, useCopilotRefresh } from "../copilot-
 const CHART_KINDS = ["bar", "grouped_bar", "stacked_bar", "line", "area", "scatter", "histogram", "box", "heatmap", "pie", "donut"];
 const AGGS = ["sum", "avg", "count", "min", "max", "median"];
 
-export default function ChartsPage({ param }) {
+export default function ChartsPage({ param, route }) {
   const { t, lang, datasets, notify } = useApp();
   const [active, setActive] = useState(null);
   const [kind, setKind] = useState("bar");
@@ -23,7 +24,7 @@ export default function ChartsPage({ param }) {
   const [chartsLoaded, setChartsLoaded] = useState(false);
   // #/charts/<id> (a central-memory link): that chart is marked and brought into view
   const target = param && /^\d+$/.test(param) ? Number(param) : null;
-  const targetCard = useRef(null);
+  const fromFamily = route?.query.get("from") === "family";
   const [rendered, setRendered] = useState({});
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -52,29 +53,15 @@ export default function ChartsPage({ param }) {
       // Render every saved chart right away: a hover-to-render pattern never
       // fires on a touch device, which would leave charts permanently blank
       // on mobile.
-      charts.forEach((c) => view(c.id));
+      charts.filter((c) => !fromFamily || c.id === target).forEach((c) => view(c.id));
     } catch (e) {
       setError(e.message);
     }
   };
-  // the charts above it grow as they render: bring it into view once they all have (or after 4 s), then leave the page alone
-  const allRendered = chartsLoaded && charts.every((c) => rendered[c.id]);
-  const shownFor = useRef(null);
-  useEffect(() => {
-    if (target === null || !chartsLoaded || shownFor.current === target) return undefined;
-    const show = () => {
-      if (!targetCard.current || shownFor.current === target) return;
-      shownFor.current = target;
-      targetCard.current.scrollIntoView({ block: "start" });
-      targetCard.current.focus({ preventScroll: true });
-    };
-    const timer = setTimeout(show, allRendered ? 300 : 4000);
-    return () => clearTimeout(timer);
-  }, [target, chartsLoaded, allRendered]);
   useEffect(() => {
     loadCharts();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [fromFamily, target]);
 
   const dataset = datasets.find((d) => d.name === active);
   const columnNames = (dataset?.columns || []).map((c) => c.name);
@@ -138,7 +125,9 @@ export default function ChartsPage({ param }) {
 
       {error && <div className="help" style={{ color: "var(--danger-ink)" }}>{error}</div>}
 
-      {datasets.length === 0 ? (
+      {fromFamily && !baseChart ? (
+        <a className="btn btn-sm self-start" href="#/charts">{t("open_to_list")}</a>
+      ) : datasets.length === 0 ? (
         <EmptyState>{t("datasets_empty")}</EmptyState>
       ) : (
         <form ref={form} onSubmit={create} className="panel flex flex-col gap-3" data-testid="chart-form">
@@ -220,11 +209,9 @@ export default function ChartsPage({ param }) {
         <EmptyState>{t("charts_empty")}</EmptyState>
       ) : (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2" data-testid="chart-list">
-          {charts.map((c) => (
+          {(fromFamily ? charts.filter((c) => c.id === target) : charts).map((c) => (
             <div key={c.id} className="panel-white flex flex-col gap-2" data-chart-id={c.id}
-                 ref={c.id === target ? targetCard : undefined} tabIndex={c.id === target ? -1 : undefined}
-                 aria-current={c.id === target ? "true" : undefined}
-                 style={c.id === target ? { outline: "2px solid var(--accent)", outlineOffset: 2, scrollMarginTop: "8rem" } : undefined}>
+                 {...familyTarget(c.id, c.name)}>
               <div className="flex items-center justify-between">
                 <div className="font-medium">{c.name}</div>
                 <button type="button" className="btn-link text-xs" onClick={() => remove(c.id)}>{t("common_delete")}</button>

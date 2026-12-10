@@ -13,7 +13,7 @@ from pydantic import BaseModel, Field
 
 from .hoard_link import agentkit
 from .hoard_link.agentkit import Empty, Tool, ann as _ann, cap_result
-from . import handoff
+from . import handoff, open_uri
 from .services import Services
 from .texts import use_lang
 
@@ -429,6 +429,19 @@ def _run_profile(s: Services, a: ProfileArgs) -> dict:
             raise ValueError("mode='drift' needs other_dataset")
         return s.lab_drift(a.dataset, a.other_dataset, a.columns, source="agent")
     raise ValueError(f"unknown mode: {a.mode}")
+
+
+class OpenArgs(BaseModel):
+    uri: str = Field(..., min_length=1, max_length=2048, description="A hoard://nightingale/ family address.")
+    locator: Optional[str] = Field(None, max_length=512, description="Optional item locator.")
+
+
+def _run_open(s: Services, a: OpenArgs) -> dict:
+    try:
+        resolved = open_uri.resolve(s, a.uri, a.locator)
+    except open_uri.OpenError as error:
+        return error.to_dict()
+    return {**resolved, "address": "/data/#/open?" + open_uri.encode_address(a.uri, a.locator)}
 
 
 def _run_terms(s: Services, a: TermsArgs) -> dict:
@@ -1265,6 +1278,9 @@ TOOLS: list[Tool] = [
          "Sinónimos: perfil de datos, describir columnas, estadísticas de columna, análisis exploratorio, eda, "
          "puntuación de calidad, calidad de datos, deriva de datos, drift, correlación, valores atípicos, outliers.",
          ProfileArgs, _ann(True), _run_profile),
+    Tool("data_open", "Resolve a saved item's family address, returning its title and exact path. "
+         "Read only; does not open a window.\nSinónimos: resolver dirección, enlace a un elemento, dirección de familia.",
+         OpenArgs, _ann(True), _run_open),
     Tool("data_terms", "Business terms of the family's central memory that apply to a dataset, or where a term appears.\n"
          "Read-only. Uses only what a person ratified in the central memory's ontology: columns matched by name, "
          "alias or meaning with the term's definition (and unit when stated), joins to other tables with the local "

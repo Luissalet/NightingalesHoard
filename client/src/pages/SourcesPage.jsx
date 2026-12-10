@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { familyTarget } from "../components/FamilyArrival.jsx";
 import { api } from "../api.js";
 import { useApp } from "../App.jsx";
 import { EmptyState } from "../components/ui.jsx";
@@ -218,9 +219,9 @@ export default function SourcesPage() {
         ) : (
           <div className="panel-white divide-y" style={{ borderColor: "var(--line)" }}>
             {sources.map((s) => (
-              <div className="row" key={s.id}>
+              <div className="row min-w-0 flex-wrap" key={s.id} {...familyTarget(s.id, s.name)}>
                 <span className="chip">{s.kind}</span>
-                <span className="font-medium">{s.name}</span>
+                <span className="font-medium break-all">{s.name}</span>
                 <span className="help truncate" title={s.path}>{displaySource(s.path)}</span>
                 {s.last_refreshed_at && <span className="help ml-auto shrink-0">refreshed {s.last_refreshed_at}</span>}
               </div>

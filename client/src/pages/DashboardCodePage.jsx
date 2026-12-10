@@ -1,9 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { familyTarget } from "../components/FamilyArrival.jsx";
 import { termRange } from "../term-locate.js";
 import { api } from "../api.js";
 import { useApp } from "../App.jsx";
 import { EmptyState } from "../components/ui.jsx";
 import VegaChart from "../components/VegaChart.jsx";
+import LinkedText from "../components/LinkedText.jsx";
+import { widgetMarkdown } from "../widgetMarkdown.js";
 import { formatNumber } from "../format.js";
 import { useCopilotActive, useCopilotForm, useCopilotRefresh } from "../copilot-hooks.js";
 import { settleLoad } from "../draft-merge.js";
@@ -21,15 +24,6 @@ tabs:
 const NEW_SEMANTIC_TEMPLATE = `version: 1
 models: {}
 `;
-
-/** A tiny markdown subset for text widgets: bold, italics, links. No HTML. */
-function renderMarkdown(text) {
-  const escaped = String(text || "").replace(/[<>&]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;" }[c]));
-  const withLinks = escaped.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noreferrer">$1</a>');
-  const withBold = withLinks.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
-  const withItalics = withBold.replace(/\*([^*]+)\*/g, "<em>$1</em>");
-  return { __html: withItalics };
-}
 
 function IssueList({ issues }) {
   if (!issues || issues.length === 0) return null;
@@ -97,7 +91,11 @@ function Widget({ widget, lang }) {
     return (
       <div className="panel-white" data-testid="dac-widget-text">
         {widget.title && <div className="mb-1 font-medium">{widget.title}</div>}
-        <div dangerouslySetInnerHTML={renderMarkdown(widget.markdown)} />
+        <div className="min-w-0 break-words">
+          {widgetMarkdown(widget.markdown).map(({ type, text, href }, i) => type === "link"
+            ? <a key={i} href={href} target="_blank" rel="noopener noreferrer">{text}</a>
+            : <LinkedText key={i} as={type === "text" ? "span" : type} text={text} lang={lang} />)}
+        </div>
       </div>
     );
   }
@@ -451,7 +449,9 @@ export default function DashboardCodePage({ param, route }) {
             )}
             <textarea ref={semanticEditor} className="field font-mono" style={{ minHeight: 420, fontFamily: "monospace", fontSize: 12 }}
                       value={semanticText} onChange={(e) => setSemanticText(e.target.value)} spellCheck={false}
-                      data-testid="dac-semantic-editor" />
+                      data-testid="dac-semantic-editor"
+                      {...(openTerm && semanticText && termRange(semanticText, openTerm.model, openTerm.role, openTerm.name)
+                        ? familyTarget(openTerm.name, openTerm.model === openTerm.name ? openTerm.name : openTerm.model + " ? " + openTerm.name) : {})} />
           </div>
           <div className="panel flex flex-col gap-2">
             <div className="text-[13px] font-semibold">{t("dac_issues")}</div>
@@ -474,8 +474,10 @@ export default function DashboardCodePage({ param, route }) {
             </div>
           </div>
 
-          <div className="flex flex-col gap-4">
-            <div className="panel flex flex-col gap-2">
+          <div className="flex min-w-0 flex-col gap-4">
+            <div className="panel flex flex-col gap-2"
+                 {...(param && slug === param && list.some((item) => item.slug === slug)
+                   ? familyTarget(slug, list.find((item) => item.slug === slug).name) : {})}>
               <div className="flex flex-wrap items-center gap-2">
                 <button type="button" className="btn btn-sm" onClick={validate} data-testid="dac-validate">{t("dac_validate")}</button>
                 <button type="button" className="btn btn-primary btn-sm" disabled={busy} onClick={save} data-testid="dac-save">{t("common_save")}</button>

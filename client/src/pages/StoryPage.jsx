@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { familyTarget } from "../components/FamilyArrival.jsx";
 import { api } from "../api.js";
 import { useApp } from "../App.jsx";
 import { EmptyState } from "../components/ui.jsx";
@@ -10,7 +11,7 @@ import { useCopilotActive, useCopilotRefresh } from "../copilot-hooks.js";
  * sentence that states its figure and the query that produces it. Nothing here
  * is written by hand: the server computes every figure and rejects a sentence
  * whose numbers are not the finding's own. */
-export default function StoryPage() {
+export default function StoryPage({ param }) {
   const { t, lang, datasets, notify } = useApp();
   const [active, setActive] = useState("");
   const [rewrite, setRewrite] = useState(false);
@@ -37,6 +38,18 @@ export default function StoryPage() {
   useEffect(() => { loadSaved(); }, [loadSaved]);
   useCopilotRefresh(loadSaved);
   useCopilotActive("dataset", active);
+  useEffect(() => {
+    if (!param) return;
+    let active = true;
+    setError(null);
+    setStory(null);
+    setExported(null);
+    setEditing(null);
+    api.storyGet(param)
+      .then((result) => { if (active) setStory(result); })
+      .catch((e) => { if (active) setError(e.message); });
+    return () => { active = false; };
+  }, [param]);
 
   const build = async () => {
     setError(null);
@@ -170,7 +183,7 @@ export default function StoryPage() {
       )}
 
       {story && (
-        <div className="flex flex-col gap-4" data-testid="story-findings">
+        <div className="flex flex-col gap-4" data-testid="story-findings" {...familyTarget(story.story_id, story.title)}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <div className="text-[15px] font-semibold">{story.title}</div>

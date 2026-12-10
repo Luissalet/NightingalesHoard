@@ -16,11 +16,25 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+from importlib import import_module
 from typing import Any, Iterator
-from urllib.parse import quote, unquote
+from urllib.parse import quote, unquote, urlencode
 
 APP = "nightingale"
-KINDS = ("dataset", "chart", "dashboard", "term")
+_RECORDS = {
+    "chart": ("get_chart", "charts", "name"),
+    "source": ("get_source", "sources", "name"),
+    "story": ("get_story", "story", "title"),
+    "saved-dashboard": ("get_dashboard", "dashboards", "name"),
+    "model": ("get_model", "models", "name"),
+}
+_NAMED = {
+    "scenario": ("scenarios", "get_model", "scenarios"),
+    "quote": ("fabquote", "get_quote", "fabquote"),
+    "migration": ("migrate", "get_spec", "migrate"),
+    "twin": ("twin", "get_twin", "experiments"),
+}
+KINDS = ("dataset", "dashboard", "term", "workbook", *_RECORDS, *_NAMED)
 _URI = re.compile(r"^hoard://([a-z0-9][a-z0-9_-]{0,63})/([a-z][a-z0-9-]{0,40})/([^/#\s]+)(?:#(.*))?$")
 _DIGEST = re.compile(r"^[0-9a-f]{64}$")
 
@@ -63,6 +77,10 @@ def _enc(value: Any) -> str:
     return quote(str(value), safe="")
 
 
+def encode_address(uri: str, locator: str | None = None) -> str:
+    return urlencode({"uri": uri, "locator": locator} if locator else {"uri": uri})
+
+
 def resolve(services: Any, uri: Any, locator: Any = None) -> dict[str, Any]:
     text = str(uri or "").strip()
     m = _URI.match(text) if len(text) <= 2048 else None
@@ -71,22 +89,40 @@ def resolve(services: Any, uri: Any, locator: Any = None) -> dict[str, Any]:
     if m.group(1) != APP:
         raise OpenError(400, "bad_uri", f"this app opens hoard://{APP}/... URIs only")
     kind, ident = m.group(2), unquote(m.group(3))
+    if not ident or ident in (".", "..") or any(char in ident for char in "/\\\x00"):
+        raise OpenError(400, "bad_uri", "item id must be one path segment")
     if kind not in KINDS:
         raise OpenError(404, "not_found", f"{APP} has no items of type {kind!r} to open")
     loc = locator.strip() if isinstance(locator, str) and locator.strip() else unquote(m.group(4) or "")
     out: dict[str, Any] = {"ok": True, "uri": text, "app": APP, "kind": kind, "locator": loc[:512]}
     meta = services.meta
     if kind == "dataset":
-        row = meta.get_dataset_by_id(int(ident)) if ident.isdigit() and len(ident) < 19 else None
+        row = meta.get_dataset_by_id(int(ident)) if ident.isascii() and ident.isdecimal() and len(ident) < 19 else None
         row = row or meta.get_dataset(ident)                      # a name, from a writer that named it that way
         if row is None:
             raise OpenError(404, "not_found", "no dataset with this id (deleted or never ingested here)")
         return {**out, "id": row["id"], "title": row["name"], "path": f"#/datasets/{_enc(row['name'])}"}
-    if kind == "chart":
-        row = meta.get_chart(int(ident)) if ident.isdigit() and len(ident) < 19 else None
+    if kind in _RECORDS:
+        getter, page, title_key = _RECORDS[kind]
+        row = getattr(meta, getter)(int(ident)) if ident.isascii() and ident.isdecimal() and len(ident) < 19 else None
         if row is None:
-            raise OpenError(404, "not_found", "no chart with this id (deleted or never made here)")
-        return {**out, "id": row["id"], "title": row["name"], "path": f"#/charts/{row['id']}"}
+            raise OpenError(404, "not_found", f"no {kind} with this id")
+        return {**out, "id": row["id"], "title": row[title_key], "path": f"#/{page}/{row['id']}"}
+    if kind in _NAMED:
+        module, getter, page = _NAMED[kind]
+        read = getattr(import_module("." + module, __package__), getter)
+        try:
+            row = read(services, ident)
+        except (ValueError, LookupError) as error:
+            raise OpenError(404, "not_found", f"no {kind} with this name") from error
+        return {**out, "id": ident, "title": row["name"], "path": f"#/{page}/{_enc(ident)}"}
+    if kind == "workbook":
+        from .sheets.store import WorkbookStore
+        try:
+            row = WorkbookStore(services.config.data_dir).get(ident)
+        except (ValueError, LookupError) as error:
+            raise OpenError(404, "not_found", "no workbook with this id") from error
+        return {**out, "id": ident, "title": row["name"], "path": f"#/workbooks/{_enc(ident)}"}
     if kind == "dashboard":
         from .dac import store
         try:

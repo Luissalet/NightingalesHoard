@@ -38,6 +38,8 @@ sentence quotes, so the two cannot drift apart.
 
 from __future__ import annotations
 
+from .hoard_link.fam_open import find_uris
+
 import math
 import re
 from typing import Any, Iterable, Optional
@@ -136,6 +138,8 @@ def verify_statement(text: str, figures: Iterable[dict], lang: str = "en",
                 allowed.add(round(parsed, 4))
     unsupported = []
     checked = 0
+    for link in reversed(find_uris(text)):
+        text = text[:link["start"]] + " " + text[link["end"]:]
     for token in numbers_in(text):
         parsed = parse_number(token, lang)
         if parsed is None:

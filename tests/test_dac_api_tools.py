@@ -48,9 +48,8 @@ tabs:
 def test_tool_catalogue_is_unique_and_within_budget():
     names = [tool.name for tool in TOOLS]
     assert len(names) == len(set(names))
-    # Review this budget when a feature needs another top-level Data tool (38: data_terms, business terms
-    # from the central memory, which no existing tool's actions fit).
-    assert len(names) <= 38
+    # The family address resolver adds one tool to the existing Data budget.
+    assert len(names) <= 39
 
 
 def test_api_semantic_and_dashboard_round_trip(client, ds):

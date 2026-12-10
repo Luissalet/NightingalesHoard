@@ -1,5 +1,12 @@
 import React, { useEffect, useState } from "react";
 import { api } from "../api.js";
+import { familyPath } from "../familyArrival.js";
+
+const LISTS = {
+  dataset: "datasets", chart: "charts", dashboard: "dashboards-code", term: "dashboards-code",
+  source: "sources", story: "story", "saved-dashboard": "dashboards", model: "models", workbook: "workbooks",
+  scenario: "scenarios", quote: "fabquote", migration: "migrate", twin: "experiments",
+};
 import { useApp } from "../App.jsx";
 
 // #/open?uri=hoard://nightingale/...&locator=... : asks the server where that memory item lives and goes there.
@@ -8,19 +15,27 @@ export default function OpenPage({ route }) {
   const uri = route?.query?.get("uri") || "";
   const locator = route?.query?.get("locator") || "";
   const [error, setError] = useState(null);
+  const kind = /^hoard:\/\/nightingale\/([^/]+)\//.exec(uri)?.[1];
+  const list = Object.hasOwn(LISTS, kind) ? LISTS[kind] : "datasets";
 
   useEffect(() => {
     let cancelled = false;
     setError(null);
     if (!uri) {
-      setError(t("open_missing"));
+      setError("open_missing");
       return undefined;
     }
     api.openUri(uri, locator || undefined)
-      .then((res) => { if (!cancelled) window.location.replace(res.path); })
-      .catch((e) => { if (!cancelled) setError(e.status === 404 ? t("open_not_found") : e.message); });
+      .then((res) => {
+        if (cancelled) return;
+        const path = familyPath(res.path);
+        if (path) window.location.replace(path);
+        else setError("open_failed");
+      })
+      .catch((e) => {
+        if (!cancelled) setError(e.status === 404 ? "open_not_found" : "open_failed");
+      });
     return () => { cancelled = true; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [uri, locator]);
 
   return (
@@ -29,9 +44,8 @@ export default function OpenPage({ route }) {
       {!error && <div className="help" role="status">{t("open_resolving")}</div>}
       {error && (
         <div className="panel" role="alert">
-          <div className="text-[13px]">{error}</div>
-          <div className="mono mt-2 break-all help">{uri}</div>
-          <a className="btn btn-sm mt-3 inline-block" href="#/datasets">{t("open_to_datasets")}</a>
+          <div className="text-[13px]">{t(error)}</div>
+          <a className="btn btn-sm mt-3 inline-block" href={"#/" + list}>{t("open_to_list")}</a>
         </div>
       )}
     </div>

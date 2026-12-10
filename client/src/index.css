@@ -230,3 +230,9 @@ aside > div:first-child .leading-tight > div:first-child { font-size: 14px; whit
 /* «Related across the family»: the shared element titles its section with --hoard-font-serif (Cinzel here, the brand's
    display face), while the sections around it on the dataset page use the app's sans. Its own variables take the sans. */
 .family-related hoard-related { --hoard-font-serif: var(--hoard-font-sans); }
+
+[data-hoard-arrived] {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  scroll-margin-block: 7rem 2rem;
+}

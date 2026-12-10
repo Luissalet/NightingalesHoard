@@ -35,4 +35,5 @@ jobs:
           node-version: "22"
           cache: "npm"
       - run: npm ci
+      - run: npm run test:client
       - run: npm run build

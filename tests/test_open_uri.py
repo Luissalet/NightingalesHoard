@@ -3,6 +3,7 @@
 ``x-family.open`` is valid under the Hub's own rules. All data is invented; the memory and the Hub are never contacted."""
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import json
 import os
@@ -12,7 +13,8 @@ from urllib.parse import quote
 
 import pytest
 
-from nightingale.open_uri import term_digest, terms
+from nightingale.agent_tools import call_tool
+from nightingale.open_uri import KINDS, term_digest, terms
 
 ROOT = Path(__file__).resolve().parents[1]
 HUB = ROOT.parent / "Hoard Hub"
@@ -90,19 +92,37 @@ def test_unknown_items_and_other_apps_are_refused(seeded):
     for uri, status in (("hoard://nightingale/dataset/99999", 404), ("hoard://nightingale/dataset/" + "9" * 40, 404),
                         ("hoard://nightingale/chart/99999", 404), ("hoard://nightingale/chart/abc", 404),
                         ("hoard://nightingale/dashboard/no-existe", 404), ("hoard://nightingale/term/" + "0" * 64, 404),
-                        ("hoard://nightingale/model/1", 404), ("hoard://kafka/document/1", 400), ("nada", 400)):
+                        ("hoard://nightingale/model/99999", 404), ("hoard://nightingale/dataset/%2F", 400),
+                        ("hoard://nightingale/term/%2e%2e", 400), ("hoard://kafka/document/1", 400), ("nada", 400)):
         r = client.get("/api/open", params={"uri": uri})
         assert r.status_code == status, (uri, r.text)
 
 
-def test_the_interface_reads_the_links():
-    src = ROOT / "client/src"
-    app = (src / "App.jsx").read_text(encoding="utf-8")
-    assert 'path: "open"' in app and '.split("?")' in app and "query: new URLSearchParams" in app
-    assert "data-chart-id={c.id}" in (src / "pages/ChartsPage.jsx").read_text(encoding="utf-8")
-    code = (src / "pages/DashboardCodePage.jsx").read_text(encoding="utf-8")
-    assert "termRange(semanticText" in code and "setSlug(param)" in code
-    assert "window.location.replace(res.path)" in (src / "pages/OpenPage.jsx").read_text(encoding="utf-8")
+def test_saved_sources_stories_and_dashboards_have_exact_routes(seeded):
+    client, dataset_id, _, _ = seeded
+    svc = client.services
+    row = svc.meta.get_dataset_by_id(dataset_id)
+    story = svc.meta.add_story(dataset_id, row["name"], "Synthetic story", {})
+    dashboard = svc.dashboard_create("Synthetic dashboard")["dashboard_id"]
+    for kind, ident, page in (("story", story, "story"), ("source", row["source_id"], "sources"),
+                               ("saved-dashboard", dashboard, "dashboards")):
+        result = client.get("/api/open", params={"uri": f"hoard://nightingale/{kind}/{ident}"})
+        assert result.status_code == 200 and result.json()["path"] == f"#/{page}/{ident}"
+
+
+def test_agent_can_resolve_the_same_address_without_opening_a_window(seeded):
+    client, dataset_id, _, _ = seeded
+    uri = f"hoard://nightingale/dataset/{dataset_id}"
+    from_http = client.get("/api/open", params={"uri": uri}).json()
+    from_tool = asyncio.run(call_tool(client.services, "data_open", {"uri": uri}))
+    assert from_tool == {**from_http, "address": "/data/#/open?uri=" + quote(uri, safe="")}
+    missing = asyncio.run(call_tool(client.services, "data_open", {"uri": "hoard://nightingale/story/99999"}))
+    assert missing["code"] == "not_found"
+
+
+def test_every_supported_type_is_declared_and_uses_the_arrival_route():
+    assert {row["uri"].split("/")[3] for row in manifest_open()} == set(KINDS)
+    assert all(row["path"] == "/data/#/open?uri={uri}" for row in manifest_open())
 
 
 def manifest_open():
@@ -123,17 +143,11 @@ def test_the_manifest_is_valid_and_resolves_under_the_hubs_own_rules():
     python = HUB / (".venv/Scripts/python.exe" if os.name == "nt" else ".venv/bin/python")
     if not (HUB / "hoard_link/hub/open_uri.py").is_file() or not python.is_file():
         pytest.skip("the Hub's repository is not next to this one")
-    term = "hoard://nightingale/term/" + importer_term("ventas", "model", "ventas")
-    cases = ["hoard://nightingale/dataset/12", "hoard://nightingale/chart/7", "hoard://nightingale/dashboard/Panel_de_prueba",
-             "hoard://nightingale/dashboard/" + quote("año 2026", safe=""), term, "hoard://nightingale/model/3"]
+    cases = [row["uri"].replace("{id}", "12").replace("{slug}", quote("año 2026", safe="")) for row in manifest_open()]
     out = subprocess.run([str(python), "-I", "-c", HUB_CHECK, str(HUB)], input=json.dumps([{"open": manifest_open()}, cases]),
                          capture_output=True, text=True, encoding="utf-8", timeout=60, check=True)
     result = json.loads(out.stdout)
-    assert result["check"]["errors"] == [] and len(result["check"]["patterns"]) == len(manifest_open()) == 4
-    base = "http://127.0.0.1:5189/data/#/"
-    urls = [r["url"] for r in result["resolved"]]
-    assert urls[0] == base + "open?uri=" + quote(cases[0], safe="")
-    assert urls[1] == base + "charts/7" and urls[2] == base + "dashboards-code/Panel_de_prueba"
-    assert urls[3] == base + "dashboards-code/a%C3%B1o%202026"
-    assert urls[4] == base + "open?uri=" + quote(term, safe="")
-    assert result["resolved"][5]["exact"] is False and result["resolved"][5]["reason"] == "no_match"
+    assert result["check"]["errors"] == [] and len(result["check"]["patterns"]) == len(KINDS)
+    for uri, resolved in zip(cases, result["resolved"], strict=True):
+        assert resolved["exact"] is True
+        assert resolved["url"].endswith("/data/#/open?uri=" + quote(uri, safe=""))
