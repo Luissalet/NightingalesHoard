@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 
 from . import family_delivery as delivery, figures
 from .hoard_link import fam_open
+from .story_export import _chart_block
 from .workbench.charts import ChartSpec, render_png
 
 _DESTINATIONS = {"writer": "draft_from_evidence", "cicero": "deck_from_sections",
@@ -32,16 +33,29 @@ class FigureDeliveryRequest(BaseModel):
     lang: Literal["es", "en"] = "en"
 
 
-def _asset(figure, envelope, project_id, lang):
-    data = render_png(ChartSpec.from_dict(figure["spec"]), figure["data"], lang=lang)
-    upload_id = envelope["request_id"] + "-png"
-    name = "figure-" + figure["id"] + ".png"
+def _asset(figure, envelope, project_id, request):
+    spec = figure["spec"]
+    chart_rows = figure["data"]["rows"]
+    chart = None
+    if (request.destination == "cicero" and not spec["color"] and len(chart_rows) <= 2000
+            and spec["kind"] in ("bar", "line", "area", "pie", "donut")):
+        chart = _chart_block({"title": figure["title"][:80], "chart": {"spec": spec, "rows": chart_rows}})
+    if chart is None:
+        data = render_png(ChartSpec.from_dict(spec), figure["data"], lang=request.lang)
+        extension, mime = "png", "image/png"
+    else:
+        import json
+
+        data = json.dumps(chart, ensure_ascii=False).encode("utf-8")
+        extension, mime = "json", "application/json"
+    upload_id = envelope["request_id"] + "-" + extension
+    name = "figure-" + figure["id"] + "." + extension
     for offset in range(0, len(data), _CHUNK_BYTES):
         delivery.reply("atlas", "atlas_file_upload", {
             "project_id": project_id, "upload_id": upload_id, "name": name, "size": len(data),
             "offset": offset, "data": base64.b64encode(data[offset:offset + _CHUNK_BYTES]).decode("ascii"),
         })
-    asset = {"mime": "image/png", "size_bytes": len(data), "sha256": delivery.checksum(data)}
+    asset = {"mime": mime, "size_bytes": len(data), "sha256": delivery.checksum(data)}
     registered = delivery.reply("atlas", "register_work_file", {
         **envelope, "request_id": upload_id, "payload": {"upload_id": upload_id, "label": name, **asset},
     })
@@ -56,8 +70,11 @@ def _payload(request, figure, asset):
                 "chart": figure["ref"], "figure": asset,
                 "rows": {**figure["ref"], "locator": "rows"},
                 "period": request.period.model_dump(by_alias=True)}
+    dataset = figure["source"]
+    rows_label = "filas seleccionadas" if request.lang == "es" else "selected rows"
+    summary = f"{dataset['name']} · v{dataset['version']} · {figure['selection_count']} {rows_label}"
     sections = [{
-        "key": figure["id"], "heading": figure["title"], "body": "",
+        "key": figure["id"], "heading": figure["title"], "body": summary,
         "citations": [{"source": {**figure["ref"], "locator": "query"}, "excerpt": figure["query"]}],
         "figures": [asset],
     }]
@@ -91,7 +108,7 @@ def send(services, request):
             if result.get("status") not in ("done", "pending"):
                 envelope = {"v": 1, "request_id": key, "flow_id": key, "origin": figure["ref"],
                             "scope": request.scope, "project": request.project.model_dump(exclude_none=True)}
-                asset = _asset(figure, envelope, project["id"], request.lang)
+                asset = _asset(figure, envelope, project["id"], request)
                 result = delivery.reply(request.destination, operation, {**envelope, "payload": _payload(request, figure, asset)})
             if result.get("status") not in ("done", "pending", "failed"):
                 raise delivery.DeliveryProblem("delivery_unconfirmed", True)
