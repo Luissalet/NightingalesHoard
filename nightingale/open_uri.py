@@ -104,7 +104,10 @@ def resolve(services: Any, uri: Any, locator: Any = None) -> dict[str, Any]:
         row = meta.db.one("SELECT payload_json FROM published_figures WHERE id=?", (ident,))
         if row is None:
             raise OpenError(404, "not_found", "no published figure with this id")
-        return {**out, "id": ident, "title": json.loads(row["payload_json"])["title"], "path": f"#/figures/{_enc(ident)}"}
+        path = f"#/figures/{_enc(ident)}"
+        if loc in ("query", "rows"):
+            path += f"?view={loc}"
+        return {**out, "id": ident, "title": json.loads(row["payload_json"])["title"], "path": path}
     if kind == "dataset":
         row = meta.get_dataset_by_id(int(ident)) if ident.isascii() and ident.isdecimal() and len(ident) < 19 else None
         row = row or meta.get_dataset(ident)                      # a name, from a writer that named it that way

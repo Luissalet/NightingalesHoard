@@ -41,7 +41,7 @@ The app bundles two switchable modules, Data and Calculation. Both are off on a 
 - Run on demand with a pass/fail history. A not-null rule can check several columns at once. A failed unique rule says how many values repeat and how many rows would remain after de-duplication.
 
 ### Charts and dashboards
-- Publish a figure from a saved chart to keep its calculation and selected input rows with a stable family address. From the figure, send it to a presentation, draft, case or publication and open the confirmed destination.
+- Publish a figure from a saved chart to keep its calculation and selected input rows with a stable family address. From the figure, send it to a presentation, draft, case or publication and open the confirmed destination. A family link can open the query or the selected rows directly.
 - 11 chart kinds, aggregated in SQL, shown interactively (Vega-Lite) and as PNG, with an optional row filter and "use as a starting point" to copy a saved chart.
 - Dashboards combine saved charts with SQL-expression KPI tiles. Every edit is a typed, reversible action with undo/redo and a change history.
 - Dashboards as code: a YAML file over a semantic layer of named metrics and dimensions, with filters, tabs, loops, conditions and derived metrics; validated with hints, versioned, diffable and importable/exportable.

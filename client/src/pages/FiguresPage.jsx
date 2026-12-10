@@ -4,11 +4,52 @@ import { useApp } from "../App.jsx";
 import { familyTarget } from "../components/FamilyArrival.jsx";
 import VegaChart from "../components/VegaChart.jsx";
 import FigureSend from "../components/FigureSend.jsx";
+import DataGrid from "../components/DataGrid.jsx";
 
-export default function FiguresPage({ param }) {
+const VIEW_LABELS = {
+  figure: ["Figura", "Figure"], query: ["Cálculo", "Calculation"], rows: ["Filas seleccionadas", "Selected rows"],
+};
+
+function Selection({ id, lang }) {
+  const es = lang === "es";
+  const [offset, setOffset] = useState(0);
+  const [loaded, setLoaded] = useState(null);
+
+  useEffect(() => {
+    let current = true;
+    api.figureRows(id, offset).then(
+      (value) => { if (current) setLoaded({ offset, value }); },
+      (error) => { if (current) setLoaded({ offset, error: error.message }); },
+    );
+    return () => { current = false; };
+  }, [id, offset]);
+
+  if (loaded?.offset !== offset) return <p role="status">{es ? "Cargando filas…" : "Loading rows…"}</p>;
+  if (loaded.error) return <p role="alert">{loaded.error}</p>;
+  const page = loaded.value;
+  return (
+    <div className="flex min-w-0 flex-col gap-3">
+      <DataGrid key={offset} rows={page.rows} columns={page.columns} lang={lang} />
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="button" className="btn btn-sm" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - 50))}>
+          {es ? "Anterior" : "Previous"}
+        </button>
+        <span className="help" role="status">{offset + 1}–{offset + page.row_count} / {page.total}</span>
+        <button type="button" className="btn btn-sm" disabled={!page.truncated} onClick={() => setOffset(offset + page.row_count)}>
+          {es ? "Siguiente" : "Next"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+export default function FiguresPage({ param, route }) {
   const { lang } = useApp();
   const es = lang === "es";
   const [response, setResponse] = useState(null);
+  const [copied, setCopied] = useState(null);
+  const requested = route?.query.get("view");
+  const view = requested === "query" || requested === "rows" ? requested : "figure";
 
   useEffect(() => {
     let current = true;
@@ -46,12 +87,41 @@ export default function FiguresPage({ param }) {
         <section className="panel flex min-w-0 flex-col gap-3" {...familyTarget(figure.id, figure.title)}>
           <h2 className="font-semibold break-words">{figure.title}</h2>
           <p className="help break-words">{figure.source.name} · v{figure.source.version} · {figure.selection_count} {es ? "filas conservadas" : "saved rows"}</p>
-          <VegaChart spec={figure.vega_lite} />
-          <label className="flex min-w-0 flex-col gap-1">
-            <span>{es ? "Dirección de familia" : "Family address"}</span>
-            <input className="field max-w-xl" value={figure.ref.uri} readOnly onFocus={(event) => event.target.select()} />
-          </label>
-          <FigureSend key={figure.id} figure={figure} lang={lang} />
+          <nav className="flex flex-wrap items-center gap-2" aria-label={es ? "Detalle de la figura" : "Figure detail"}>
+            {Object.entries(VIEW_LABELS).map(([name, labels]) => (
+              <a className="btn btn-sm" key={name} aria-current={view === name ? "page" : undefined}
+                href={`#/figures/${figure.id}${name === "figure" ? "" : "?view=" + name}`}>{labels[es ? 0 : 1]}</a>
+            ))}
+            <button type="button" className="btn btn-sm" onClick={async () => {
+              const address = figure.ref.uri + (view === "figure" ? "" : "#" + view);
+              try {
+                await navigator.clipboard.writeText(address);
+                setCopied({ view, id: figure.id, address, ok: true });
+              } catch {
+                setCopied({ view, id: figure.id, address, ok: false });
+              }
+            }}>{es ? "Copiar dirección" : "Copy address"}</button>
+          </nav>
+          {copied?.view === view && copied.id === figure.id && (copied.ok
+            ? <p role="status" className="help">{es ? "Dirección copiada" : "Address copied"}</p>
+            : <input className="field max-w-xl" value={copied.address} aria-label={es ? "Dirección de familia" : "Family address"}
+                readOnly onFocus={(event) => event.target.select()} />)}
+          {view === "figure" && <>
+            <VegaChart spec={figure.vega_lite} />
+            <FigureSend key={figure.id} figure={figure} lang={lang} />
+          </>}
+          {view === "query" && (
+            <div className="flex min-w-0 flex-col gap-3">
+              <h3 className="font-semibold">{es ? "Consulta del gráfico" : "Chart query"}</h3>
+              <pre className="max-w-full overflow-x-auto">{figure.query}</pre>
+              <h3 className="font-semibold">{es ? "Consulta de selección" : "Row selection query"}</h3>
+              <pre className="max-w-full overflow-x-auto">{figure.selection_query}</pre>
+              <a className="btn-link self-start" href={`#/open?${new URLSearchParams({ uri: figure.source.uri, locator: "revision:" + figure.source.revision })}`}>
+                {es ? "Abrir revisión del conjunto" : "Open dataset revision"}
+              </a>
+            </div>
+          )}
+          {view === "rows" && <Selection key={figure.id} id={figure.id} lang={lang} />}
         </section>
       )}
     </div>

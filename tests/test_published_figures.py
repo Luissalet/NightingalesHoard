@@ -16,4 +16,6 @@ def test_published_figure_survives_replacing_two_rows(client, tmp_path):
     assert first["source"]["revision"] != next_figure["source"]["revision"]
     assert client.get(f"/api/figures/{first['id']}/rows").json()["rows"] == [
         {"region": "north", "amount": 5}, {"region": "north", "amount": 7}]
-    assert client.get("/api/open", params={"uri": first["ref"]["uri"]}).json()["path"] == f"#/figures/{first['id']}"
+    address = first["ref"]["uri"]
+    assert client.get("/api/open", params={"uri": address}).json()["path"] == f"#/figures/{first['id']}"
+    assert client.get("/api/open", params={"uri": address, "locator": "rows"}).json()["path"] == f"#/figures/{first['id']}?view=rows"

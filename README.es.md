@@ -41,7 +41,7 @@ La app incluye dos módulos activables, Datos y Cálculo. Ambos están desactiva
 - Se ejecutan a demanda con historial de aciertos y fallos. Una regla de no nulo puede comprobar varias columnas a la vez. Si falla una regla de unicidad, indica cuántos valores se repiten y cuántas filas quedarían tras eliminar duplicados.
 
 ### Gráficos y paneles
-- Publica una figura desde un gráfico guardado para conservar su cálculo y las filas seleccionadas con una dirección de familia estable. Desde su ficha se puede enviar a una presentación, un borrador, un expediente o una publicación y abrir el destino confirmado.
+- Publica una figura desde un gráfico guardado para conservar su cálculo y las filas seleccionadas con una dirección de familia estable. Desde su ficha se puede enviar a una presentación, un borrador, un expediente o una publicación y abrir el destino confirmado. Se puede compartir un enlace directo al cálculo o a las filas seleccionadas.
 - 11 tipos de gráfico agregados en SQL, interactivos (Vega-Lite) y en PNG, con filtro de filas opcional y «usar como punto de partida» para copiar un gráfico guardado.
 - Los paneles combinan gráficos guardados con indicadores definidos por expresiones SQL. Cada cambio es una acción tipada y reversible, con deshacer/rehacer e historial.
 - Paneles como código: un archivo YAML sobre una capa semántica de métricas y dimensiones con nombre, con filtros, pestañas, bucles, condiciones y métricas derivadas; validado con pistas, versionado, comparable e importable/exportable.
