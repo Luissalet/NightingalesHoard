@@ -22,13 +22,19 @@ and a dataset that supports nothing returns an empty story.
 3. Report each finding with its sentence and its figures. The sentence already
    states the exact number the chart shows; do not round it again, do not add a
    percentage, a total or a date that is not in `figures`.
-4. To point at the evidence, give the `query.sql` of the finding (or its
-   `log_id`), so the person can run it with `data_query`.
+4. Give the aggregate `query.sql`. When `citations.kind` is `sample`, cite the
+   archived sample rows by `version_id` and `ordinal`. They illustrate the
+   calculation. If citations are missing or marked `aggregate`, only the
+   aggregate query is available. Check `source_state` with `story_get` before
+   rerunning a query. It reproduces the saved result only on that version.
 5. `story_update` reorders (`order`), drops (`remove`) or rewords
    (`statements`) findings. A sentence with a number that is not one of the
    finding's figures is rejected and the template stays; say so instead of
    insisting.
-6. `story_export` with `format="html"` writes one standalone file. With
+6. To compare against current data, use `story_refresh` with `story_id`.
+   Read `comparison.changes` on the returned copy. The original retains
+   its edits, figures and row citations.
+7. `story_export` with `format="html"` writes one standalone file. With
    `format="presentation"` it builds one slide per finding in Cicero's Hoard
    through the Hub; when Cicero is not available the answer says so and the
    HTML is still the deliverable.
