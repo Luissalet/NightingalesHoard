@@ -2357,6 +2357,8 @@ register({
         "en": "No finding clears the minimum support: no trend, group difference, outlier, concentration or change reaches the stated threshold. Nothing is written rather than something unsupported.",
         "es": "Ningún hallazgo alcanza el soporte mínimo: ni tendencia, ni diferencia entre grupos, ni valor atípico, ni concentración, ni cambio llegan al umbral indicado. Se deja sin escribir antes que escribir algo sin respaldo."},
     "story.unknown": {"en": "unknown story: {id}", "es": "relato desconocido: {id}"},
+    "story.version_changed": {"en": "The data changed during analysis. Try again.",
+                              "es": "Los datos han cambiado durante el análisis. Vuelve a intentarlo."},
     "story.unknown_finding": {"en": "the story has no finding {id}", "es": "el relato no tiene el hallazgo {id}"},
     "story.statement_rejected": {
         "en": "the sentence was discarded because these numbers are not among the finding's figures: {numbers}. The template stays.",

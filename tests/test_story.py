@@ -455,3 +455,90 @@ def test_family_citations_do_not_count_as_numeric_claims():
     assert verify_statement(f"The total is 12. See {link}.", figures)["ok"]
     assert not verify_statement(f"The total is 42. See {link}.", figures)["ok"]
     assert not verify_statement(f"See {link}.", figures)["ok"]
+
+
+def test_archived_samples_and_recalculation_on_same_version_number(client, tmp_path):
+    source = tmp_path / "transactions.csv"
+    source.write_text(_csv(), encoding="utf-8")
+    ingested = client.post("/api/sources/ingest", json={"kind": "file", "path": str(source), "name": "sales"})
+    assert ingested.status_code == 200, ingested.text
+    original = client.post("/api/story/build", json={"dataset": "sales"}).json()
+    assert original["source_state"] == "current" and original["version"] == 0
+    saved_id = original["story_id"]
+    link = f"/api/story/stories/{saved_id}"
+    outliers = next(item for item in original["findings"] if item["id"] == "outliers:importe")
+    assert [r["ordinal"] for r in outliers["citations"]["rows"]] == [8, 42, 89]
+    for finding in original["findings"]:
+        citations = finding["citations"]
+        assert citations["kind"] == "sample" and 1 <= len(citations["rows"]) <= 6, finding["id"]
+        assert client.services.engine.query(citations["sql"])["rows"] == citations["rows"]
+    sentence = "Revisar los 3 importes extremos."
+    assert client.put(link, json={"statements": {"outliers:importe": sentence}}).status_code == 200
+    before = client.get(link).json()
+
+    # Same dataset and same version number after refresh, but one cited value changed and another row was deleted.
+    rows = _csv().splitlines()
+    rows[8] = rows[8].replace("1074", "2374")
+    del rows[42]
+    source.write_text("\n".join(rows), encoding="utf-8")
+    refresh = client.post("/api/datasets/sales/refresh")
+    assert refresh.status_code == 200, refresh.text
+    assert client.get(link).json()["source_state"] == "changed"
+    fresh = client.post(link + "/refresh").json()
+    assert fresh["version"] == 0 and fresh["version_id"] != original["version_id"]
+    assert fresh["story_id"] != saved_id and fresh["source_state"] == "current"
+    assert fresh["rows"] == 119 and fresh["comparison"]["rows"] == 120
+    assert fresh["comparison"]["story_id"] == saved_id
+    delta = next(c for c in fresh["comparison"]["changes"] if c["id"] == "outliers:importe")
+    assert delta["state"] == "changed" and delta["before_text"] != delta["after_text"]
+    changed = next(item for item in fresh["findings"] if item["id"] == "outliers:importe")
+    assert [(r["ordinal"], r["amount"]) for r in changed["citations"]["rows"]] == [(8, 2374), (88, 1236)]
+    assert client.get(link).json()["findings"] == before["findings"]
+    assert next(f for f in before["findings"] if f["id"] == "outliers:importe")["statement"] == sentence
+    assert client.get(f"/api/story/stories/{fresh['story_id']}").json()["comparison"] == fresh["comparison"]
+
+
+def test_tied_categories_and_duplicate_values_use_stable_sample_ordinals(client):
+    rows = ["region,importe"] + [f"{name},{amount}" for name, amount in [("Z", 200), ("A", 200), ("B", 10)]
+                                 for _ in range(10)]
+    assert client.post("/api/sources/ingest", json={"kind": "paste", "text": "\n".join(rows),
+                                                    "name": "ties", "fmt": "csv"}).status_code == 200
+    built = client.post("/api/story/build", json={"dataset": "ties"}).json()
+    top = next(f for f in built["findings"] if f["kind"] == "concentration")
+    assert top["evidence"]["top"] == "A"
+    assert [r["ordinal"] for r in top["citations"]["rows"]] == [11, 12, 13]
+    again = asyncio.run(call_tool(client.services, "story_refresh", {"story_id": built["story_id"]}))
+    assert all(c["state"] == "same" for c in again["comparison"]["changes"])
+
+
+def test_story_without_source_identity_never_borrows_current_rows(client, ds):
+    built = client.post("/api/story/build", json={"dataset": ds}).json()
+    store = client.services.meta
+    spec = client.services._story_spec(store.get_story(built["story_id"]))
+    del spec["version_id"]
+    for item in spec["findings"]:
+        del item["citations"]
+    store.update_story(built["story_id"], spec)
+    result = client.get(f"/api/story/stories/{built['story_id']}").json()
+    assert result["source_state"] == "unknown"
+    assert all("citations" not in item for item in result["findings"])
+
+def test_recalculation_distinguishes_new_absent_and_unchanged_findings(client, ds):
+    built = client.post("/api/story/build", json={"dataset": ds}).json()
+    original = client.services._story_spec(client.services.meta.get_story(built["story_id"]))
+    new = {**original, "findings": original["findings"][1:]}
+    old = {**original, "findings": original["findings"][:-1]}
+    comparison = story_mod.compare_story(old, new, built["story_id"])
+    assert [change["state"] for change in comparison["changes"]] == (
+        ["removed"] + ["same"] * (len(original["findings"]) - 2) + ["added"]
+    )
+
+
+def test_unsampleable_keeps_the_aggregate(client, ds, monkeypatch):
+    def no_sample(*args):
+        raise ValueError("unsupported sample query")
+    monkeypatch.setattr(story_mod, "_samples", no_sample)
+    built = client.post("/api/story/build", json={"dataset": ds}).json()
+    assert built["findings"]
+    assert all(item["citations"] == {"kind": "aggregate"} and item["query"]["sql"]
+               for item in built["findings"])

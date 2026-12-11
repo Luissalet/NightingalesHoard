@@ -4814,11 +4814,37 @@
   },
   {
     "name": "story_get",
-    "description": "One saved story with its findings, sentences, figures, charts and queries. Leer un relato.\nSinónimos: ver relato, abrir historia, hallazgos guardados, story.",
+    "description": "Saved findings, figures, charts, queries, sample row citations, source status and any version comparison. Leer un relato.\nSinónimos: ver relato, abrir historia, hallazgos guardados, story.",
     "annotations": {
       "readOnlyHint": true,
       "destructiveHint": false,
       "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "properties": {
+        "story_id": {
+          "description": "The story (from story_build or story_list).",
+          "minimum": 1,
+          "title": "Story Id",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "story_id"
+      ],
+      "title": "StoryGetArgs",
+      "type": "object"
+    },
+    "module": "data"
+  },
+  {
+    "name": "story_refresh",
+    "description": "Recalculate on current data as a new story. Compare findings with the saved story, keeping the original edits and row citations in place.\nSinónimos: actualizar relato, comparar versiones, recalcular, refresh story.",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
       "openWorldHint": false
     },
     "inputSchema": {

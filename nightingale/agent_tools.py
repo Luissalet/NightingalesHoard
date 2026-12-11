@@ -1287,6 +1287,10 @@ def _run_story_get(s: Services, a: StoryGetArgs) -> dict:
     return s.story_get(a.story_id)
 
 
+def _run_story_refresh(s: Services, a: StoryGetArgs) -> dict:
+    return s.story_refresh(a.story_id, source="agent")
+
+
 def _run_story_list(s: Services, a: StoryListArgs) -> dict:
     return s.story_list(a.dataset)
 
@@ -1560,9 +1564,13 @@ TOOLS: list[Tool] = [
          "Sinónimos: relato, historia con los datos, hallazgos, contar lo que dicen los datos, narrativa, "
          "story, findings, narrative.",
          StoryBuildArgs, _ann(False, False, False), _run_story_build, capped=False),
-    Tool("story_get", "One saved story with its findings, sentences, figures, charts and queries. Leer un relato.\n"
+    Tool("story_get", "Saved findings, figures, charts, queries, sample row citations, source status and any version comparison. Leer un relato.\n"
          "Sinónimos: ver relato, abrir historia, hallazgos guardados, story.",
          StoryGetArgs, _ann(True), _run_story_get, capped=False),
+    Tool("story_refresh", "Recalculate on current data as a new story. Compare findings with the saved story, "
+         "keeping the original edits and row citations in place.\n"
+         "Sinónimos: actualizar relato, comparar versiones, recalcular, refresh story.",
+         StoryGetArgs, _ann(False, False, False), _run_story_refresh, capped=False),
     Tool("story_list", "List the saved stories with their dataset and number of findings. Listar relatos.\n"
          "Sinónimos: relatos guardados, historias, stories.",
          StoryListArgs, _ann(True), _run_story_list),

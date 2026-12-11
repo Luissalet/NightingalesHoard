@@ -59,6 +59,8 @@ La app incluye dos módulos activables, Datos y Cálculo. Ambos están desactiva
 ### Relato con los datos
 - Convierte un conjunto de datos en una lista ordenada de hallazgos (tendencia, diferencia entre grupos, atípicos, concentración, cambio entre periodos), cada uno con su gráfico, una frase con la cifra exacta y la consulta que lo produce. Los hallazgos que no superan su umbral estadístico se descartan.
 - Los hallazgos se pueden reordenar, quitar y editar; un modelo de lenguaje solo puede reformular una frase si no aparece ningún número nuevo.
+- Abre las filas de ejemplo de un hallazgo para ver sus valores y la consulta que los seleccionó. La numeración empieza en 1 dentro de la versión analizada, antes de filtrar. Los relatos antiguos o sin una muestra verificable conservan la consulta agregada.
+- Tras actualizar el conjunto, abre el relato y pulsa **Recalcular en una copia**. La copia compara los hallazgos con los guardados y permite volver al original, que conserva su texto, orden, cifras y muestras.
 - Se exporta como un único HTML autónomo o se crea y abre una presentación a través del Hub cuando Cicero's Hoard está disponible.
 
 ### Pregunta a tus datos

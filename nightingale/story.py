@@ -336,7 +336,7 @@ def _top_groups(engine: Engine, dataset: str, group_col: str, limit: int) -> lis
     """The largest groups of a column, by row count: enough rows for a series."""
     sql = (f"SELECT {q(group_col)} AS grp, COUNT(*) AS n FROM {q(dataset)} "
            f"WHERE {q(group_col)} IS NOT NULL GROUP BY 1 HAVING COUNT(*) >= {MIN_GROUP_ROWS} "
-           f"ORDER BY n DESC LIMIT {int(limit)}")
+           f"ORDER BY n DESC, grp ASC LIMIT {int(limit)}")
     return [row["grp"] for row in engine.query(sql, limit=limit)["rows"]]
 
 
@@ -371,7 +371,7 @@ def _group_gap(engine: Engine, dataset: str, group_col: str, value_col: str,
     sql = (f"SELECT {q(group_col)} AS grp, {agg}({q(value_col)}) AS value, COUNT(*) AS n, "
            f"STDDEV_SAMP({q(value_col)}) AS sd FROM {q(dataset)} "
            f"WHERE {q(group_col)} IS NOT NULL AND {q(value_col)} IS NOT NULL "
-           f"GROUP BY 1 HAVING COUNT(*) >= {MIN_GROUP_ROWS} ORDER BY value DESC")
+           f"GROUP BY 1 HAVING COUNT(*) >= {MIN_GROUP_ROWS} ORDER BY value DESC, grp ASC")
     groups = engine.query(sql, limit=MAX_GROUPS)["rows"]
     if len(groups) < 2:
         return None
@@ -467,7 +467,7 @@ def _concentration_of(engine: Engine, dataset: str, group_col: str,
     """How much of the amount (or of the rows) the largest categories hold."""
     amount = f"SUM({q(value_col)})" if value_col else "COUNT(*)"
     sql = (f"SELECT {q(group_col)} AS grp, {amount} AS value, COUNT(*) AS n FROM {q(dataset)} "
-           f"WHERE {q(group_col)} IS NOT NULL GROUP BY 1 ORDER BY value DESC")
+           f"WHERE {q(group_col)} IS NOT NULL GROUP BY 1 ORDER BY value DESC, grp ASC")
     groups = engine.query(sql, limit=MAX_GROUPS)["rows"]
     if len(groups) < 3:
         return None
@@ -592,6 +592,78 @@ def _period_label(value: Any, grain: str) -> str:
 
 # ---- the story ---------------------------------------------------------------
 
+def _samples(engine: Engine, dataset: str, finding: dict) -> dict:
+    """Archive a few contributing rows, with ordinals *before* filtering and no unrelated fields."""
+    kind, cols, evidence = finding["kind"], finding["columns"], finding["evidence"]
+    dimension = cols.get("x") or cols.get("group")
+    label = q(dimension) if dimension else "NULL"
+    value = q(cols["y"]) if cols.get("y") else "1"
+    group = q(cols["group"]) if cols.get("group") else "NULL"
+    base = (f"SELECT ROW_NUMBER() OVER () AS ordinal, {label} AS label, {value} AS amount, "
+            f"{group} AS category FROM {q(dataset)}")
+    if kind == "outliers":
+        # Derive the fences in DuckDB, preserving its original quantile precision.
+        source = ("SELECT *, QUANTILE_CONT(amount, .25) OVER () AS q1, "
+                  "QUANTILE_CONT(amount, .75) OVER () AS q3 FROM numbered WHERE amount IS NOT NULL")
+        where = "amount > q3 + 1.5 * (q3-q1) OR amount < q1 - 1.5 * (q3-q1)"
+        bucket = "'outliers'"
+    elif kind in ("groups", "concentration"):
+        names = [evidence["high"], evidence["low"]] if kind == "groups" else [evidence["top"]]
+        source = "SELECT * FROM numbered"
+        where = f"amount IS NOT NULL AND CAST(category AS VARCHAR) IN ({', '.join(map(_literal, names))})"
+        bucket = "category"
+    else:
+        selected = "label IS NOT NULL AND amount IS NOT NULL"
+        if finding.get("group") is not None:
+            selected += " AND category = " + _literal(finding["group"])
+        if kind == "change":
+            source = f"SELECT *, MEDIAN(label) OVER () AS cut FROM numbered WHERE {selected}"
+            where = "TRUE"
+            bucket = "CASE WHEN label <= cut THEN 'before' ELSE 'after' END"
+        else:
+            grain = finding["grain"]
+            source = (f"SELECT *, date_trunc('{grain}', label) AS period, "
+                      f"DENSE_RANK() OVER (ORDER BY date_trunc('{grain}', label)) AS period_no "
+                      f"FROM numbered WHERE {selected}")
+            where = f"period_no IN (1, {evidence['periods']})"
+            bucket = "period"
+    sql = (f"WITH numbered AS ({base}), candidates AS ({source}) "
+           f"SELECT ordinal, label, amount FROM candidates WHERE {where} "
+           f"QUALIFY ROW_NUMBER() OVER (PARTITION BY {bucket} ORDER BY ordinal) <= 3 ORDER BY ordinal")
+    rows = engine.query(sql, limit=6)["rows"]
+    if not rows:
+        return {"kind": "aggregate"}
+    return {"kind": "sample", "rows": rows, "label": dimension, "amount": cols.get("y"), "sql": sql}
+
+
+def compare_story(previous: dict, current: dict, parent_id: int) -> dict:
+    """Compare like-for-like findings by identity and figures, independently of edited prose."""
+    before = {item["id"]: item for item in previous["findings"]}
+    after = {item["id"]: item for item in current["findings"]}
+    def snapshot(item):
+        if not item:
+            return None
+        return {key: item[key] for key in ("id", "kind", "columns", "measure", "group", "grain",
+                                            "direction", "figures", "evidence", "extra_texts") if key in item}
+
+    changes = []
+    for key in dict.fromkeys([*before, *after]):
+        a, b = before.get(key), after.get(key)
+        if a is None:
+            state = "added"
+        elif b is None:
+            state = "removed"
+        elif any(a.get(k) != b.get(k) for k in ("figures", "direction", "group", "evidence", "grain",
+                                                   "columns", "measure", "extra_texts")):
+            state = "changed"
+        else:
+            state = "same"
+        changes.append({"id": key, "state": state,
+                        "before": snapshot(a), "after": snapshot(b)})
+    return {"story_id": parent_id, "version": previous.get("version"), "rows": previous.get("rows"),
+            "changes": changes}
+
+
 def build_findings(engine: Engine, dataset: str, columns: list[dict], lang: str = "en") -> dict:
     """Every finding the dataset supports, strongest first, capped at MAX_FINDINGS."""
     roles = column_roles(columns)
@@ -617,6 +689,11 @@ def build_findings(engine: Engine, dataset: str, columns: list[dict], lang: str 
     found.sort(key=lambda item: item["strength"], reverse=True)
     kept = _keep(found)
     for finding in kept:
+        try:
+            finding["citations"] = _samples(engine, dataset, finding)
+        except (ValueError, ArithmeticError):
+            # A type unsupported by a sample query does not invalidate the aggregate.
+            finding["citations"] = {"kind": "aggregate"}
         finding["statement"] = None
         finding["statement_source"] = "template"
         finding["statement_lang"] = lang
@@ -827,4 +904,12 @@ def render_story(story: dict, lang: str = "en") -> dict:
             summary.append(sentence)
         if len(summary) == 3:
             break
-    return {**story, "findings": findings, "headline": headline, "summary": summary}
+    result = {**story, "findings": findings, "headline": headline, "summary": summary}
+    if story.get("comparison"):
+        comparison = story["comparison"]
+        changes = []
+        for item in comparison["changes"]:
+            changes.append({**item, **{side + "_text": render_finding(item[side], lang)["template"] if item[side] else ""
+                                       for side in ("before", "after")}})
+        result["comparison"] = {**comparison, "changes": changes}
+    return result

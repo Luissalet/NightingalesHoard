@@ -1902,7 +1902,7 @@ class Services:
         return json.loads(row["spec_json"])
 
     def story_build(self, dataset_name: str, lang: Optional[str] = None, rewrite: bool = False,
-                    source: str = "ui") -> dict:
+                    source: str = "ui", *, previous_story: int | None = None) -> dict:
         """Compute the findings of a dataset's current version and keep them as a story.
 
         ``rewrite`` asks the family's model to reword each sentence; a sentence
@@ -1917,19 +1917,45 @@ class Services:
         dataset_row = self._dataset_row(dataset_name)
 
         def do():
-            version = self._version_row(dataset_row)
-            columns = json.loads(version["columns_json"])
-            built = story_mod.build_findings(self.engine, dataset_row["name"], columns, lang)
+            with self._dataset_lock(dataset_row["id"]):
+                current = self._dataset_row(dataset_name)
+                if current["id"] != dataset_row["id"]:
+                    raise ValueError(t("story.version_changed", lang))
+                version = self._version_row(current)
+                columns = json.loads(version["columns_json"])
+                built = story_mod.build_findings(self.engine, dataset_row["name"], columns, lang)
             built["version"] = version["version"]
+            built["version_id"] = version["id"]
             built["title"] = dataset_row["name"]
+            if previous_story is not None:
+                original = self._story_row(previous_story)
+                if original["dataset_id"] != dataset_row["id"]:
+                    raise ValueError(t("story.version_changed", lang))
+                built["comparison"] = story_mod.compare_story(self._story_spec(original), built, previous_story)
             notes = self._story_rewrite(built, lang) if rewrite else []
-            story_id = self.meta.add_story(dataset_row["id"], dataset_row["name"], dataset_row["name"], built)
-            out = {"story_id": story_id, **story_mod.render_story(built, lang), "notes": notes,
+            with self._dataset_lock(dataset_row["id"]):
+                if self._version_row(self._dataset_row(dataset_name))["id"] != version["id"]:
+                    raise ValueError(t("story.version_changed", lang))
+                story_id = self.meta.add_story(dataset_row["id"], dataset_row["name"], dataset_row["name"], built)
+            out = {"story_id": story_id, "source_state": "current", **story_mod.render_story(built, lang), "notes": notes,
                    "_log_summary": f"story for {dataset_row['name']!r}: {len(built['findings'])} finding(s)"}
             return out
 
-        return self._log("story_build", source, dataset_row["name"], {"rewrite": rewrite},
+        return self._log("story_refresh" if previous_story else "story_build", source, dataset_row["name"],
+                          {"rewrite": rewrite, "previous_story": previous_story},
                           lambda: self.run_heavy(do, timeout=MAX_LAB_TIMEOUT_S))
+
+    def story_refresh(self, story_id: int, source: str = "ui") -> dict:
+        """Save a fresh analysis. The earlier order, edits and citations stay in the original."""
+        row = self._story_row(story_id)
+        return self.story_build(row["dataset"], source=source, previous_story=story_id)
+
+    def _story_source_state(self, row, spec: dict) -> str:
+        if not spec.get("version_id"):
+            return "unknown"
+        dataset = self.meta.get_dataset_by_id(row["dataset_id"])
+        current = self.meta.get_version(dataset["id"], dataset["current_version"]) if dataset else None
+        return "current" if current and current["id"] == spec["version_id"] else "changed"
 
     def _story_rewrite(self, built: dict, lang: str) -> list[str]:
         """Ask the model to reword the sentences; keep only the ones whose numbers check out."""
@@ -1973,7 +1999,8 @@ class Services:
         row = self._story_row(story_id)
         spec = self._story_spec(row)
         return {"story_id": row["id"], "title": row["title"], "created_at": row["created_at"],
-                "updated_at": row["updated_at"], **story_mod.render_story(spec, lang)}
+                "updated_at": row["updated_at"], "source_state": self._story_source_state(row, spec),
+                **story_mod.render_story(spec, lang)}
 
     def story_list(self, dataset_name: Optional[str] = None) -> dict:
         rows = self.meta.list_stories(dataset_name)
@@ -2030,7 +2057,7 @@ class Services:
             spec["findings"] = findings
             self.meta.update_story(row["id"], spec, title)
             out = {"story_id": row["id"], "title": title or row["title"], "rejected": rejected,
-                   **story_mod.render_story(spec, lang)}
+                   "source_state": self._story_source_state(row, spec), **story_mod.render_story(spec, lang)}
             out["_log_summary"] = f"story {row['id']} updated: {len(findings)} finding(s)"
             return out
 

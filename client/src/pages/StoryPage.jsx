@@ -72,8 +72,27 @@ export default function StoryPage({ param }) {
     setExported(null);
     try {
       setStory(await api.storyGet(storyId));
+      setEditing(null);
+      setDraft("");
     } catch (e) {
       setError(e.message);
+    }
+  };
+
+  const refresh = async () => {
+    setError(null);
+    setBusy(true);
+    setExported(null);
+    try {
+      const result = await api.storyRefresh(story.story_id);
+      setStory(result);
+      setEditing(null);
+      setDraft("");
+      await loadSaved();
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -157,7 +176,7 @@ export default function StoryPage({ param }) {
               </label>
             </div>
             <div className="flex items-end">
-              <button type="button" className="btn btn-primary" onClick={build} disabled={busy || !active} data-testid="story-build">
+              <button type="button" className="btn btn-primary" onClick={build} disabled={busy || !active || !!editing} data-testid="story-build">
                 {busy ? t("story_building") : t("story_build")}
               </button>
             </div>
@@ -172,8 +191,8 @@ export default function StoryPage({ param }) {
           <ul className="flex flex-col gap-1 text-[13px]">
             {saved.map((item) => (
               <li key={item.story_id} className="flex flex-wrap items-baseline justify-between gap-2">
-                <button type="button" className="btn-link text-left" onClick={() => open(item.story_id)}>
-                  {item.title} · {item.dataset}
+                <button type="button" className="btn-link text-left" disabled={busy || !!editing} onClick={() => open(item.story_id)}>
+                  #{item.story_id} · {item.title} · {item.dataset}
                 </button>
                 <span className="help text-[12px]">{item.findings} {t("story_findings")} · {item.updated_at}</span>
               </li>
@@ -186,22 +205,44 @@ export default function StoryPage({ param }) {
         <div className="flex flex-col gap-4" data-testid="story-findings" {...familyTarget(story.story_id, story.title)}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <div className="text-[15px] font-semibold">{story.title}</div>
+              <div className="text-[15px] font-semibold">#{story.story_id} · {story.title}</div>
               <div className="help text-[12px]">
-                {story.dataset} · {story.rows} {t("common_rows")} · {story.findings.length} {t("story_findings")}
+                {story.dataset} · v{story.version} · {story.rows} {t("common_rows")} · {story.findings.length} {t("story_findings")}
               </div>
             </div>
             <div className="flex flex-wrap gap-2">
+              <button type="button" className="btn btn-sm" onClick={refresh} disabled={busy || !!editing}
+                title={t("story_copy_hint")} data-testid="story-refresh">{t("story_refresh")}</button>
               <button type="button" className="btn btn-sm" onClick={() => exportStory("html")} disabled={busy} data-testid="story-export-html">
                 {t("story_export_html")}
               </button>
               <button type="button" className="btn btn-sm" onClick={() => exportStory("presentation")} disabled={busy}>
                 {t("story_export_presentation")}
               </button>
-              <button type="button" className="btn btn-sm" onClick={removeStory}>{t("story_delete")}</button>
+              <button type="button" className="btn btn-sm" onClick={removeStory} disabled={busy || !!editing}>{t("story_delete")}</button>
             </div>
           </div>
 
+          {story.source_state !== "current" && (
+            <p className="help" role="status">{t(story.source_state === "changed" ? "story_changed" : "story_unknown")}</p>
+          )}
+          {story.comparison && (
+            <section className="panel-white flex flex-col gap-2 text-[13px]" data-testid="story-comparison">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <strong>{t("story_comparison")} · {story.comparison.rows} → {story.rows} {t("common_rows")}</strong>
+                <button type="button" className="btn-link" disabled={busy || !!editing}
+                  onClick={() => open(story.comparison.story_id)}>{t("story_original")} #{story.comparison.story_id}</button>
+              </div>
+              <p className="help">{t("story_copy_hint")}</p>
+              {story.comparison.changes.map((item) => (
+                <div key={item.id} className="grid gap-1 border-t border-[var(--border)] pt-2">
+                  <div className="font-medium">{t("story_delta_" + item.state)}</div>
+                  {item.before_text && item.state !== "same" && <p className="help">{t("story_before")} · {item.before_text}</p>}
+                  {item.after_text && <p>{t("story_after")} · {item.after_text}</p>}
+                </div>
+              ))}
+            </section>
+          )}
           {exported && (
             <div className="panel-white text-[13px]" role="status">
               {exported.ok && exported.path ? (
@@ -280,6 +321,31 @@ export default function StoryPage({ param }) {
                   </tbody>
                 </table>
 
+                {finding.citations?.kind === "sample" ? (
+                  <details data-testid="story-citations">
+                    <summary className="cursor-pointer text-[13px]">{t("story_samples")} · v{story.version} · #{story.version_id}</summary>
+                    <p className="help my-2 text-[12px]">{t("story_sample_hint")}</p>
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-left text-[12px]">
+                        <thead><tr>
+                          <th>{t("story_row")}</th>
+                          {finding.citations.label && <th>{finding.citations.label}</th>}
+                          {finding.group != null && <th>{finding.columns.group}</th>}
+                          {finding.citations.amount && <th>{finding.citations.amount}</th>}
+                        </tr></thead>
+                        <tbody>{finding.citations.rows.map((row) => (
+                          <tr key={row.ordinal}>
+                            <td className="num">{row.ordinal}</td>
+                            {finding.citations.label && <td>{String(row.label)}</td>}
+                            {finding.group != null && <td>{finding.group}</td>}
+                            {finding.citations.amount && <td className="num">{String(row.amount)}</td>}
+                          </tr>
+                        ))}</tbody>
+                      </table>
+                    </div>
+                    <pre className="mt-2 overflow-x-auto text-[11px]">{finding.citations.sql}</pre>
+                  </details>
+                ) : <p className="help text-[12px]">{t("story_aggregate")}</p>}
                 <details>
                   <summary className="help text-[12px]">{t("story_query")}</summary>
                   <p className="help text-[12px]">{finding.query.operation}</p>

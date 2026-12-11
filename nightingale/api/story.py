@@ -42,6 +42,12 @@ def get_story(request: Request, story_id: int):
     return services(request).story_get(story_id)
 
 
+@router.post("/stories/{story_id}/refresh")
+@api_errors
+def refresh_story(request: Request, story_id: int):
+    return services(request).story_refresh(story_id)
+
+
 class UpdateBody(BaseModel):
     order: Optional[list[str]] = Field(None, description="Every finding id, in the new order.")
     remove: Optional[list[str]] = Field(None, description="Finding ids to drop.")
