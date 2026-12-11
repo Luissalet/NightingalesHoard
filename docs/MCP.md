@@ -2,7 +2,7 @@
 
 `mcp_server.py` is a stdio bridge. Discovery reads the shipped static catalog without starting a server or engine. Calls proxy to `POST /api/agent/call` on the explicitly started app with the bearer token from `<DATA_DIR>/mcp-token`; the bridge never opens the database directly.
 
-Environment: `NIGHTINGALE_URL` (default `http://127.0.0.1:5189`), `NIGHTINGALE_DATA_DIR` (default `./data`), and optional `NIGHTINGALE_TOKEN_FILE` to select the token file. The shell exposes 45 Data tools, 20 Calculation tools and two module controls (67 tools). Module calls require the corresponding module to be enabled. The stdio bridge adds `skills_list`, `skill_read`, `skills_library` and `skills_assign` when the local skill shelf has entries.
+Environment: `NIGHTINGALE_URL` (default `http://127.0.0.1:5189`), `NIGHTINGALE_DATA_DIR` (default `./data`), and optional `NIGHTINGALE_TOKEN_FILE` to select the token file. The shell exposes 46 Data tools, 20 Calculation tools and two module controls (68 tools). Module calls require the corresponding module to be enabled. The stdio bridge adds `skills_list`, `skill_read`, `skills_library` and `skills_assign` when the local skill shelf has entries.
 
 Logged Data operations receive an analysis id such as `N-000123` and `source: "agent"`. The `data_transform(op="help")` parameter lookup and `data_join_preview` coverage calculation leave dataset versions and the analysis log unchanged.
 
