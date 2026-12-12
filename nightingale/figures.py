@@ -117,7 +117,9 @@ def publish_memory(services, figure_id):
                  "query": {**ref, "locator": "query"}, "rows": {**ref, "locator": "rows"}},
     }
     key = "nightingale:figure:" + figure_id
-    publication = fam_know.remember(item, idempotency_key=key, timeout_s=8)
+    from .knowledge_status import record_publication
+
+    publication = record_publication(ref["uri"], fam_know.remember(item, idempotency_key=key, timeout_s=8))
     if not publication.get("ok"):
         return {**publication, "uri": ref["uri"], "linked": False}
     try:

@@ -732,8 +732,11 @@ class Services:
             "valid_from": snapshot["created_at"],
             "meta": {"dataset_version": snapshot["version"], "columns": columns, "row_count": snapshot["row_count"]},
         }
+        from .knowledge_status import record_publication
+
         digest = hashlib.sha256(json.dumps(item, sort_keys=True).encode()).hexdigest()
-        return {**fam_know.remember(item, idempotency_key=f"nightingale:dataset:{digest}", timeout_s=8), "uri": uri}
+        sent = record_publication(uri, fam_know.remember(item, idempotency_key=f"nightingale:dataset:{digest}", timeout_s=8))
+        return {**sent, "uri": uri}
 
     def knowledge_catalog(self, export: bool = False) -> dict:
         """The datasets as a catalog source for the central memory: one table per dataset with its current columns

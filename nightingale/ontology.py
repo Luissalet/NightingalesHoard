@@ -30,6 +30,7 @@ import re
 import threading
 import time
 import unicodedata
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable, Iterable, Optional
 
@@ -251,6 +252,33 @@ class OntologyHints:
         self._down_reason = ""
         self._meaning: dict[str, tuple[float, Optional[dict]]] = {}
         self.calls = 0          # tool calls made to the memory (tests and diagnostics)
+        # what the hub's memory panel reads (``status``): counters since start, never a term or a column name
+        self._stats: dict[str, Any] = {"served": 0, "errors": 0, "last_error": "", "last_ok": None,
+                                       "last_error_at": None, "last_ms": None, "reachable": None, "terms": None}
+
+    def status(self) -> dict:
+        """The ``ontology`` lane of the ``knowledge`` block in ``/api/health``: reading ratified terms, joins and metrics
+        from the central memory. Counts and times only."""
+        mode = self.setting()["value"]
+        with self._lock:
+            stats = dict(self._stats)
+        if mode == "off":
+            return {"backend": "local", "effective": "local", "note": f"{SETTING_KEY} is off: nothing is read"}
+        lane = {"backend": "mopple", "effective": "mopple", "served_by_mopple": stats["served"], "errors": stats["errors"],
+                "last_error": stats["last_error"], "mopple_reachable": stats["reachable"], "last_ok": stats["last_ok"],
+                "last_error_at": stats["last_error_at"], "last_mopple_ms": stats["last_ms"]}
+        if stats["terms"] is not None:
+            lane["note"] = f"{stats['terms']} ratified terms"
+        return lane
+
+    def _record(self, ok: bool, reason: str = "", ms: Optional[float] = None, terms: Optional[int] = None) -> None:
+        stamp = datetime.now(timezone.utc).isoformat()
+        with self._lock:
+            if ok:
+                self._stats.update(reachable=True, last_ok=stamp, last_ms=ms, terms=terms)
+            else:
+                self._stats.update(reachable=False, last_error=str(reason)[:300], last_error_at=stamp,
+                                   errors=self._stats["errors"] + 1)
 
     # ---- setting ----
     def setting(self) -> dict:
@@ -279,9 +307,11 @@ class OntologyHints:
         now = self.clock()
         with self._lock:
             if self._snapshot is not None and now < self._snapshot_until:
+                self._stats["served"] += 1
                 return self._snapshot, "", True
             if now < self._down_until:
                 return None, f"{self._down_reason} (next try in {int(self._down_until - now) + 1} s)", False
+        started = time.monotonic()
         wanted = {"terms": "terms", "joins": "joins", "sql": "sql"}
         budget = max(0.1, deadline - time.monotonic())
         results: dict[str, Any] = {}
@@ -309,12 +339,15 @@ class OntologyHints:
                                 list((results["sql"]["data"] or {}).get("sql") or []))
             except (AttributeError, TypeError) as exc:
                 reason = f"unexpected answer from the central memory ({type(exc).__name__})"
+        self._record(not reason, reason, round((time.monotonic() - started) * 1000, 1),
+                     None if reason else len(snap.terms))
         with self._lock:
             if reason:
                 self._down_until, self._down_reason = self.clock() + RETRY_AFTER_S, reason
                 return None, reason, False
             self._snapshot, self._snapshot_until = snap, self.clock() + CACHE_TTL_S
             self._down_until, self._down_reason = 0.0, ""
+            self._stats["served"] += 1
             return snap, "", False
 
     def _lookup_meaning(self, snap: Snapshot, names: list[str], deadline: float) -> tuple[dict[str, dict], str]:

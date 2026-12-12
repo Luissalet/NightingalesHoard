@@ -9,7 +9,7 @@ from pathlib import Path
 
 from fastapi import FastAPI
 
-from . import __version__, applang
+from . import __version__, applang, knowledge_status
 from .api import ROUTERS
 from .config import Config
 from .hoard_link import fam_open, family
@@ -43,7 +43,10 @@ def create_app(config: Config | None = None, services: Services | None = None) -
 
     install_guard(app, port_getter=lambda: config.port, allowed_env="NIGHTINGALE_ALLOWED_HOSTS", allowed_hosts=config.allowed_hosts)
     install_error_handlers(app)  # one {"error", "code"} envelope: HTTP errors, validation, AppError, 500
-    app.include_router(health_router(SERVICE, __version__, extra=lambda: {"dataDirConfigured": config.data_dir_configured, "demo": config.demo}))
+    # ``knowledge``: the ontology (read) and publish lanes the hub's memory panel shows (counts only)
+    app.include_router(health_router(SERVICE, __version__, extra=lambda: {
+        "dataDirConfigured": config.data_dir_configured, "demo": config.demo,
+        "knowledge": knowledge_status.block(getattr(app.state, "services", None))}))
     for router in ROUTERS:
         app.include_router(router)
     # Family links: hoard:// addresses in stories and dashboard panels become «app · title» links. Mounted in the data
