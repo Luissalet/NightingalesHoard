@@ -22,7 +22,9 @@ El Registro de Datos ofrece un editor SQL con vista previa y recuperación de co
 
 `data_figure_send` envía una figura publicada con referencias recuperables y guarda el resultado confirmado de su destino.
 
-`data_figure` publica un gráfico, recupera su figura y consulta las filas conservadas. La figura sigue disponible tras refrescar la tabla. `action=publish_memory` publica la ficha con su derivación desde la revisión de origen. Los localizadores `query` y `rows` abren el cálculo y su selección guardada.
+`data_figure` publica un gráfico, recupera su figura y consulta las filas conservadas. La figura sigue disponible tras refrescar la tabla. `action=publish_memory` publica la ficha con su derivación desde la revisión de origen. Los localizadores `query` y `rows` abren el cálculo y su selección guardada. `action=get` añade `status` (`current`, `unaffected`, `outdated` o `missing`, con las filas añadidas y retiradas en su selección, los destinos a los que se envió y la figura que la sustituye). `action=refresh` publica la misma figura con la versión actual y conserva la anterior.
+
+`data_derivatives` recibe un conjunto, su dirección o la del archivo del que se recibió, y devuelve sus figuras, relatos y modelos con la versión usada y si el cambio les afecta.
 
 
 `data_publish` publica la ficha de un conjunto en la memoria central con su dirección, versión, recuento y esquema. Si el servicio está temporalmente caído, puede quedar en cola. `data_open` resuelve direcciones de familia a detalles de Datos, con ruta exacta y localizador. La interfaz centra y enfoca el destino. Un relato admite direcciones de familia como citas dentro de un hallazgo. `story_export` con `format=presentation` devuelve la dirección de la presentación creada para abrirla directamente.

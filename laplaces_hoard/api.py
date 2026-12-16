@@ -7,6 +7,7 @@ and serves the built frontend.
 """
 from __future__ import annotations
 
+import asyncio
 import base64
 import csv
 import io
@@ -352,7 +353,7 @@ def create_app(
         try:
             yield
         finally:
-            await __import__("asyncio").to_thread(sandbox.shutdown)
+            await asyncio.to_thread(sandbox.shutdown)
             if state._catalog is not None:
                 state._catalog.close()
             state.conn.close()

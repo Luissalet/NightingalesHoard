@@ -123,7 +123,7 @@ export default function FigureSend({ figure, lang }) {
               <span>{DESTINATIONS[item.destination]?.[es ? 0 : 1]}</span>
               {item.result?.uri && <LinkedText lang={lang} text={item.result.uri + (item.result.locator ? "#" + item.result.locator : "")} />}
               {item.status === "pending" && <span className="help">{es ? "Pendiente. Vuelve a pulsar Enviar para comprobarlo." : "Pending. Press Send again to check."}</span>}
-              {item.status === "failed" && <span className="help">{es ? "No se ha podido enviar." : "Could not send."} {item.code}</span>}
+              {item.status === "failed" && <span className="help">{es ? "No se ha podido enviar." : "Could not send."} {item.detail || item.code}</span>}
             </li>
           ))}
         </ul>

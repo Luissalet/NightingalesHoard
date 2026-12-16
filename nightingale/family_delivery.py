@@ -62,14 +62,16 @@ class RevisionRequest(BaseModel):
 
 
 class DeliveryProblem(ValueError):
-    def __init__(self, code, retryable=False):
+    def __init__(self, code, retryable=False, detail=None):
         super().__init__(code)
         self.code = code
         self.retryable = retryable
+        self.detail = detail
 
 
 def failure(request_id, error):
-    return {"status": "failed", "request_id": request_id, "code": error.code, "retryable": error.retryable}
+    failed = {"status": "failed", "request_id": request_id, "code": error.code, "retryable": error.retryable}
+    return {**failed, "detail": error.detail} if error.detail else failed
 
 
 def checksum(data):
@@ -84,7 +86,8 @@ def reply(app, tool, arguments):
     response = family.call(app, tool, arguments, timeout=60)
     if not response.get("ok"):
         kind = response.get("kind") or response.get("status")
-        raise DeliveryProblem("destination_unavailable" if not isinstance(kind, str) else kind, True)
+        raise DeliveryProblem("destination_unavailable" if not isinstance(kind, str) else kind, True,
+                              f"{app}: {response['error']}"[:300] if response.get("error") else None)
     return response.get("result") or {}
 
 

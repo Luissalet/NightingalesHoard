@@ -10,13 +10,14 @@ import datetime as dt
 import os
 import random
 import shutil
-import subprocess
 import tempfile
 from pathlib import Path
+from subprocess import TimeoutExpired
 from typing import Any
 
 import openpyxl
 
+from ..hoard_link._process import run_hidden
 from . import runtime as rt
 from .compiler import Model, addr, from_json, to_json
 from .engine import Compiled, _close
@@ -90,9 +91,9 @@ def recalc(files: list[Path], engine: str, workdir: Path, timeout: float) -> tup
         ps1 = workdir / "recalc.ps1"
         ps1.write_text(_EXCEL_PS, encoding="utf-8-sig")
         try:
-            r = subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(ps1), "-List", str(lst)],
-                               capture_output=True, timeout=timeout, check=False)
-        except subprocess.TimeoutExpired:
+            r = run_hidden(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(ps1), "-List", str(lst)],
+                           capture_output=True, timeout=timeout, check=False)
+        except TimeoutExpired:
             return [], f"Excel no terminó en {timeout:.0f} s"
         if r.returncode != 0:
             return [], "Excel falló: " + r.stderr.decode("utf-8", "replace")[-400:]
@@ -104,8 +105,8 @@ def recalc(files: list[Path], engine: str, workdir: Path, timeout: float) -> tup
     cmd = [soffice, f"-env:UserInstallation={profile}", "--headless", "--norestore", "--calc",
            "--convert-to", "xlsx", "--outdir", str(out)] + [str(p) for p in files]
     try:
-        subprocess.run(cmd, capture_output=True, timeout=timeout, check=False)
-    except subprocess.TimeoutExpired:
+        run_hidden(cmd, capture_output=True, timeout=timeout, check=False)
+    except TimeoutExpired:
         return [], f"LibreOffice no terminó en {timeout:.0f} s"
     return [out / f.name for f in files], None
 

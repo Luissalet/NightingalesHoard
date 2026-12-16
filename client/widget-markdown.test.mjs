@@ -23,3 +23,10 @@ test("widget Markdown renders other schemes and ambiguous paths as text", () => 
     { type: "text", text: "hoard://nightingale/chart/1" },
   ]);
 });
+
+test("widget Markdown keeps a web link with quotes or parentheses, encoded", () => {
+  assert.deepEqual(widgetMarkdown('[a](https://example.test/Table_(data)?q="x"&y=<b>) end'), [
+    { type: "link", text: "a", href: "https://example.test/Table_(data)?q=%22x%22&y=%3Cb%3E" }, { type: "text", text: " end" },
+  ]);
+  assert.deepEqual(widgetMarkdown('[a](javascript:alert("x"))'), [{ type: "text", text: "a" }]);
+});

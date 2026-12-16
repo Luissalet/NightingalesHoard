@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import os
-import subprocess
 import sys
 from pathlib import Path
 
@@ -12,6 +11,7 @@ sys.path.insert(0, str(ROOT))
 
 from nightingale.config import Config  # noqa: E402
 from nightingale.hoard_link import net  # noqa: E402
+from nightingale.hoard_link._process import popen_hidden  # noqa: E402
 
 SERVICE = "nightingale-hoard"
 
@@ -27,7 +27,7 @@ def main() -> int:
     port = config.port if config.port_strict else net.find_available_port(config.port)
     url = f"http://127.0.0.1:{port}"
     env = {**os.environ, "NIGHTINGALE_PORT": str(port), "PORT_STRICT": "1"}
-    child = subprocess.Popen([sys.executable, "-m", "nightingale", *(["--demo"] if demo else [])], cwd=ROOT, env=env)
+    child = popen_hidden([sys.executable, "-m", "nightingale", *(["--demo"] if demo else [])], cwd=ROOT, env=env)
     if net.wait_healthy(url, SERVICE, timeout=30.0):
         print(f"Opening {url}", flush=True)
         if not net.open_in_browser(url):
