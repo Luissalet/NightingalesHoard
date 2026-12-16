@@ -35,3 +35,16 @@ def test_older_chart_and_lost_rows_are_reproduced_from_the_original_selection(cl
     assert figure["data"]["rows"] == [{"x": "north", "y": 12}]
     svc.engine.drop_table("figure_" + figure["id"])
     assert figures.rows(svc, figure["id"])["rows"] == [{"region": "north", "amount": 5}, {"region": "north", "amount": 7}]
+
+
+def test_an_installation_from_before_the_figures_gets_their_tables(tmp_path):
+    from nightingale import db
+    from nightingale.hoard_link import sqlkit
+
+    old = sqlkit.Database(tmp_path / "nightingale-meta.sqlite",
+                          migrations=[db._SCHEMA, db._ACTIONS_SCHEMA, db._STORY_SCHEMA], foreign_keys=True)
+    old.close()
+    store = db.connect(tmp_path)
+    assert store.query("SELECT * FROM published_figures") == []
+    assert store.query("SELECT * FROM family_deliveries") == []
+    store.close()

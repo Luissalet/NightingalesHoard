@@ -83,21 +83,6 @@ CREATE TABLE IF NOT EXISTS charts (
     created_at TEXT NOT NULL
 );
 
-CREATE TABLE IF NOT EXISTS family_deliveries (
-    operation TEXT NOT NULL,
-    origin TEXT NOT NULL,
-    request_id TEXT NOT NULL,
-    signature TEXT NOT NULL,
-    receipt_json TEXT NOT NULL,
-    PRIMARY KEY (operation, origin, request_id)
-);
-
-CREATE TABLE IF NOT EXISTS published_figures (
-    id TEXT PRIMARY KEY,
-    chart_id INTEGER NOT NULL,
-    payload_json TEXT NOT NULL
-);
-
 CREATE TABLE IF NOT EXISTS dashboards (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     name TEXT NOT NULL,
@@ -180,11 +165,31 @@ CREATE INDEX IF NOT EXISTS idx_stories_dataset ON stories(dataset_id);
 """
 
 
+#: migration 4: receipts of the family handoffs and the published figures. A step of its own: a database that already
+#: ran migration 1 never runs it again, so a table added there would be missing from every existing installation.
+_HANDOFF_SCHEMA = """
+CREATE TABLE IF NOT EXISTS family_deliveries (
+    operation TEXT NOT NULL,
+    origin TEXT NOT NULL,
+    request_id TEXT NOT NULL,
+    signature TEXT NOT NULL,
+    receipt_json TEXT NOT NULL,
+    PRIMARY KEY (operation, origin, request_id)
+);
+
+CREATE TABLE IF NOT EXISTS published_figures (
+    id TEXT PRIMARY KEY,
+    chart_id INTEGER NOT NULL,
+    payload_json TEXT NOT NULL
+);
+"""
+
+
 def connect(data_dir: Path) -> sqlkit.Database:
     """Open (and migrate) the metadata database in ``data_dir``. Databases made before the shared layer have no
     ``schema_version`` table: the one migration is idempotent (``CREATE ... IF NOT EXISTS``), so they open unchanged."""
     return sqlkit.Database(Path(data_dir) / "nightingale-meta.sqlite",
-                           migrations=[_SCHEMA, _ACTIONS_SCHEMA, _STORY_SCHEMA], foreign_keys=True)
+                           migrations=[_SCHEMA, _ACTIONS_SCHEMA, _STORY_SCHEMA, _HANDOFF_SCHEMA], foreign_keys=True)
 
 
 def now_iso() -> str:
