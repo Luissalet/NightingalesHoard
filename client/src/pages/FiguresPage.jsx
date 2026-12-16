@@ -5,6 +5,7 @@ import { familyTarget } from "../components/FamilyArrival.jsx";
 import VegaChart from "../components/VegaChart.jsx";
 import FigureSend from "../components/FigureSend.jsx";
 import DataGrid from "../components/DataGrid.jsx";
+import { FigureStatus, StateChip } from "../components/Derivatives.jsx";
 
 const VIEW_LABELS = {
   figure: ["Figura", "Figure"], query: ["Cálculo", "Calculation"], rows: ["Filas seleccionadas", "Selected rows"],
@@ -110,8 +111,9 @@ export default function FiguresPage({ param, route }) {
       {list && (list.length ? (
         <ul className="panel divide-y">
           {list.map((item) => <li className="p-2" key={item.id}>
-            <a className="btn-link break-words" href={`#/figures/${item.id}`}>{item.title}</a>
-            <p className="help">{item.source.name} · {item.selection_count} {es ? "filas" : "rows"}</p>
+            <a className="btn-link break-words" href={`#/figures/${item.id}`}>{item.title}</a>{" "}
+            {item.replaced_by ? <span className="chip">{es ? "Sustituida" : "Replaced"}</span> : <StateChip item={item} lang={lang} />}
+            <p className="help">{item.source.name} · v{item.source.version} · {item.selection_count} {es ? "filas" : "rows"}</p>
           </li>)}
         </ul>
       ) : <p className="help">{es ? "Puedes publicar una figura desde Gráficos." : "Publish a figure from Charts."}</p>)}
@@ -119,6 +121,7 @@ export default function FiguresPage({ param, route }) {
         <section className="panel flex min-w-0 flex-col gap-3" {...familyTarget(figure.id, figure.title)}>
           <h2 className="font-semibold break-words">{figure.title}</h2>
           <p className="help break-words">{figure.source.name} · v{figure.source.version} · {figure.selection_count} {es ? "filas conservadas" : "saved rows"}</p>
+          <FigureStatus key={figure.id} figure={figure} lang={lang} />
           <nav className="flex flex-wrap items-center gap-2" aria-label={es ? "Detalle de la figura" : "Figure detail"}>
             {Object.entries(VIEW_LABELS).map(([name, labels]) => (
               <a className="btn btn-sm" key={name} aria-current={view === name ? "page" : undefined}

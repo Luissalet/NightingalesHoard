@@ -12,6 +12,7 @@ import DatasetExport from "../components/DatasetExport.jsx";
 import WorkbookExport from "../components/WorkbookExport.jsx";
 import ColumnFrequencies from "../components/ColumnFrequencies.jsx";
 import { OntologyPanel, TermBadge, termsByColumn, useOntology } from "../components/OntologyHints.jsx";
+import DatasetDerivatives from "../components/Derivatives.jsx";
 import FamilyRelated, { showsRelated } from "../components/FamilyRelated.jsx";
 import { formatNumber } from "../format.js";
 import { useCopilotActive, useCopilotRefresh } from "../copilot-hooks.js";
@@ -265,6 +266,7 @@ function LiveDatasetPage({ param }) {
         </button>
       </div>
 
+      {dataset && <DatasetDerivatives key={`derivatives:${active}:${dataset.current_version}`} dataset={active} lang={lang} />}
       {dataset && <DatasetExport key={`${active}:${dataset.current_version}`} dataset={active} version={dataset.current_version} rowCount={dataset.row_count} lang={lang} />}
       {dataset && <WorkbookExport key={`workbook:${active}:${dataset.current_version}`} dataset={active} version={dataset.current_version} lang={lang} />}
 

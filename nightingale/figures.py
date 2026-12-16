@@ -19,33 +19,47 @@ def _saved_version(services, dataset, chart):
     return earlier[-1] if earlier else services._version_row(dataset)
 
 
+def earlier_version(services, chart_id):
+    """The version a chart was saved with, when the dataset has moved on since."""
+    chart = services.meta.get_chart(chart_id)
+    dataset = services.meta.get_dataset_by_id(chart["dataset_id"]) if chart else None
+    if dataset is None:
+        return None
+    saved = _saved_version(services, dataset, chart)
+    return {"version": saved["version"]} if saved["id"] != services._version_row(dataset)["id"] else None
+
+
 def publish(services, chart_id, as_saved=False):
     chart = services.meta.get_chart(chart_id)
     if chart is None:
         raise NotFoundError(f"unknown chart: {chart_id}")
+    spec = ChartSpec.from_dict(json.loads(chart["spec_json"]))
+    return freeze(services, chart["dataset_id"], spec, chart["name"], chart_id, saved_chart=chart if as_saved else None)
+
+
+def freeze(services, dataset_id, spec, title, chart_id, *, saved_chart=None, replaces=None):
+    """Keep the rows and numbers of a calculation under an address of their own."""
     figure_id = uuid4().hex
     table = "figure_" + figure_id
-    dataset_id = chart["dataset_id"]
-    spec = ChartSpec.from_dict(json.loads(chart["spec_json"]))
     where = f" WHERE {spec.filter}" if spec.filter else ""
     with services._dataset_lock(dataset_id):
         dataset = services.meta.get_dataset_by_id(dataset_id)
         if dataset is None:
             raise NotFoundError(f"unknown dataset: {dataset_id}")
-        version = _saved_version(services, dataset, chart) if as_saved else services._version_row(dataset)
+        version = _saved_version(services, dataset, saved_chart) if saved_chart else services._version_row(dataset)
         count, _ = services.engine.materialize(table, f"SELECT * FROM {q(version['table_name'])}{where}")
     try:
         frozen_spec = replace(spec, filter=None)
         data = run_chart(services.engine, table, frozen_spec)
         figure = {
-            "id": figure_id, "chart_id": chart_id, "title": chart["name"], "created_at": now_iso(),
+            "id": figure_id, "chart_id": chart_id, "title": title, "created_at": now_iso(),
             "ref": {"uri": f"hoard://nightingale/figure/{figure_id}", "revision": figure_id},
             "source": {"uri": dataset_uri(dataset_id), "revision": str(version["id"]), "version": version["version"],
                        "name": dataset["name"]},
             "selection_count": count, "spec": spec.to_dict(),
             "query": build_chart_query(spec, dataset["name"]),
             "selection_query": f"SELECT * FROM {q(dataset['name'])}{where}",
-            "data": data,
+            "data": data, **({"replaces": replaces} if replaces else {}),
         }
         services.meta.db.execute(
             "INSERT INTO published_figures (id, chart_id, payload_json) VALUES (?, ?, ?)",
@@ -58,9 +72,14 @@ def publish(services, chart_id, as_saved=False):
 
 
 def list_figures(services):
-    entries = services.meta.db.query("SELECT payload_json FROM published_figures ORDER BY rowid DESC")
-    return {"figures": [{key: value for key, value in json.loads(entry["payload_json"]).items()
-                         if key in ("id", "chart_id", "title", "source", "ref", "created_at", "selection_count")}
+    from .derivatives import figure_state
+
+    entries = [json.loads(entry["payload_json"]) for entry in
+               services.meta.db.query("SELECT payload_json FROM published_figures ORDER BY rowid DESC")]
+    replaced = {entry["replaces"]["uri"]: entry["ref"]["uri"] for entry in reversed(entries) if entry.get("replaces")}
+    return {"figures": [{**{key: value for key, value in entry.items()
+                            if key in ("id", "chart_id", "title", "source", "ref", "created_at", "selection_count", "replaces")},
+                         "state": figure_state(services, entry)["state"], "replaced_by": replaced.get(entry["ref"]["uri"])}
                         for entry in entries]}
 
 

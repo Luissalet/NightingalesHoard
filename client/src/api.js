@@ -190,7 +190,9 @@ export const api = {
 
   chartCreate: (body) => post("/api/charts", body),
   chartList: () => get("/api/charts"),
-  chartPublish: (id) => post(`/api/charts/${id}/publish`),
+  chartPublish: (id, asSaved) => post(`/api/charts/${id}/publish${asSaved ? "?as_saved=true" : ""}`),
+  refreshFigure: (id) => post(`/api/figures/${encodeURIComponent(id)}/refresh`),
+  datasetDerivatives: (name) => get(`/api/datasets/${encodeURIComponent(name)}/derivatives`),
   figures: () => get("/api/figures"),
   figureProjects: () => get("/api/family/figure-projects"),
   sendFigure: (body) => post("/api/figures/send", body),

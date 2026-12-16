@@ -114,7 +114,7 @@ def send(services, request):
                 raise delivery.DeliveryProblem("delivery_unconfirmed", True)
         except delivery.DeliveryProblem as error:
             result = delivery.failure(key, error)
-        result = {**result, "destination": request.destination, "request_id": key}
+        result = {**result, "destination": request.destination, "request_id": key, "project": request.project.uri}
         delivery.save_receipt(services, "figure_send", origin, key, signature, result)
         return result
 

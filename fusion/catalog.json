@@ -745,7 +745,7 @@
   },
   {
     "name": "data_figure",
-    "description": "Publish a reproducible chart or open its saved query and input selection.\npublish_memory publishes the figure card and links it to the exact source revision.\nSinónimos: publicar figura, ver consulta, filas de una figura.",
+    "description": "Publish a reproducible chart or open its saved query and input selection.\npublish_memory publishes the figure card and links it to the exact source revision. get adds status: whether the current data still gives the same numbers, with the rows added and removed. refresh publishes the same figure on the current version and leaves the earlier one as it was.\nSinónimos: publicar figura, ver consulta, filas de una figura, actualizar figura, figura desfasada.",
     "annotations": {
       "readOnlyHint": false,
       "destructiveHint": false,
@@ -761,7 +761,8 @@
             "list",
             "get",
             "rows",
-            "publish_memory"
+            "publish_memory",
+            "refresh"
           ],
           "title": "Action",
           "type": "string"
@@ -803,6 +804,44 @@
         }
       },
       "title": "FigureArgs",
+      "type": "object"
+    },
+    "module": "data"
+  },
+  {
+    "name": "data_derivatives",
+    "description": "What was made from a table and which of it is out of date. Derivados desfasados.\nLists the published figures, stories and models of a dataset, with the version each used. A figure is outdated only when its own numbers change; unaffected means the table changed but the figure would come out the same. Includes where each figure was sent and the figure that replaced it. Read-only.\nSinónimos: qué depende de esta tabla, figuras desfasadas, impacto de un cambio, dependents, stale figures.",
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "properties": {
+        "dataset": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "dataset name",
+          "title": "Dataset"
+        },
+        "sources": {
+          "description": "or family addresses: hoard://nightingale/dataset/ID, or the registered file the dataset was received from",
+          "items": {
+            "type": "string"
+          },
+          "title": "Sources",
+          "type": "array"
+        }
+      },
+      "title": "DerivativesArgs",
       "type": "object"
     },
     "module": "data"

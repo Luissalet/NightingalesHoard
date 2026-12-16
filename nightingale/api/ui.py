@@ -350,15 +350,20 @@ def chart_list(request: Request):
 @router.get("/charts/{chart_id}")
 @api_errors
 def chart_get(request: Request, chart_id: int, image: bool = False, lang: str = "en"):
-    return services(request).chart_get(chart_id, image, lang=lang)
+    result = services(request).chart_get(chart_id, image, lang=lang)
+    if not image:
+        from ..figures import earlier_version
+
+        result["saved_version"] = earlier_version(services(request), chart_id)
+    return result
 
 
 @router.post("/charts/{chart_id}/publish")
 @api_errors
-def chart_publish(request: Request, chart_id: int):
+def chart_publish(request: Request, chart_id: int, as_saved: bool = False):
     from ..figures import publish
 
-    return publish(services(request), chart_id)
+    return publish(services(request), chart_id, as_saved)
 
 
 @router.get("/figures")
@@ -372,9 +377,27 @@ def figure_list(request: Request):
 @router.get("/figures/{figure_id}")
 @api_errors
 def figure_get(request: Request, figure_id: str):
+    from ..derivatives import figure_status
     from ..figures import present, stored
 
-    return present(stored(services(request), figure_id))
+    figure = stored(services(request), figure_id)
+    return {**present(figure), "status": figure_status(services(request), figure)}
+
+
+@router.post("/figures/{figure_id}/refresh")
+@api_errors
+def figure_refresh(request: Request, figure_id: str):
+    from ..derivatives import refresh
+
+    return refresh(services(request), figure_id)
+
+
+@router.get("/datasets/{name}/derivatives")
+@api_errors
+def dataset_derivatives(request: Request, name: str):
+    from ..derivatives import derivatives
+
+    return derivatives(services(request), dataset=name)
 
 
 @router.get("/family/figure-projects")

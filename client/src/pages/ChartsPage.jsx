@@ -32,11 +32,11 @@ export default function ChartsPage({ param, route }) {
   const [publishing, setPublishing] = useState(null);
   const es = lang === "es";
 
-  async function publish(id) {
+  async function publish(id, asSaved = false) {
     setPublishing(id);
     setError(null);
     try {
-      const figure = await api.chartPublish(id);
+      const figure = await api.chartPublish(id, asSaved);
       window.location.hash = `#/figures/${figure.id}`;
     } catch (error) {
       setError(error.message);
@@ -242,6 +242,14 @@ export default function ChartsPage({ param, route }) {
                 onClick={() => publish(c.id)}>
                 {publishing === c.id ? (es ? "Publicando…" : "Publishing…") : (es ? "Publicar figura" : "Publish figure")}
               </button>
+              {rendered[c.id]?.saved_version && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <button type="button" className="btn btn-sm" disabled={publishing !== null} onClick={() => publish(c.id, true)}>
+                    {es ? "Publicar con los datos de entonces" : "Publish with the data it was saved with"}
+                  </button>
+                  <span className="help">{es ? "Se guardó con la" : "Saved with"} v{rendered[c.id].saved_version.version}</span>
+                </div>
+              )}
               <ChartDownload key={`${c.id}:${lang}`} chart={c} dataset={rendered[c.id]?.spec?.dataset} lang={lang} t={t} />
             </div>
           ))}

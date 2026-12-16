@@ -447,8 +447,20 @@ class DeliveryReceiptArgs(BaseModel):
     request_id: str
 
 
+class DerivativesArgs(BaseModel):
+    dataset: Optional[str] = Field(None, description="dataset name")
+    sources: list[str] = Field(default_factory=list, description="or family addresses: hoard://nightingale/dataset/ID, "
+                                                                 "or the registered file the dataset was received from")
+
+
+def _run_derivatives(s: Services, a: DerivativesArgs) -> dict:
+    from .derivatives import derivatives
+
+    return derivatives(s, a.sources, a.dataset)
+
+
 class FigureArgs(BaseModel):
-    action: Literal["publish", "list", "get", "rows", "publish_memory"] = "list"
+    action: Literal["publish", "list", "get", "rows", "publish_memory", "refresh"] = "list"
     chart_id: Optional[int] = None
     figure_id: Optional[str] = None
     offset: int = 0
@@ -466,7 +478,12 @@ def _run_figure(s: Services, a: FigureArgs) -> dict:
         return figures.list_figures(s)
     if a.action == "rows":
         return figures.rows(s, a.figure_id, a.offset)
-    return figures.present(figures.stored(s, a.figure_id))
+    from . import derivatives
+
+    if a.action == "refresh":
+        return derivatives.refresh(s, a.figure_id)
+    figure = figures.stored(s, a.figure_id)
+    return {**figures.present(figure), "status": derivatives.figure_status(s, figure)}
 
 
 class PublishDatasetArgs(BaseModel):
@@ -1341,9 +1358,17 @@ TOOLS: list[Tool] = [
          "Sinónimos: enviar figura, adjuntar hallazgo, share a figure.",
          figure_delivery.FigureDeliveryRequest, _ann(False, False, True), figure_delivery.send),
     Tool("data_figure", "Publish a reproducible chart or open its saved query and input selection.\n"
-         "publish_memory publishes the figure card and links it to the exact source revision.\n"
-         "Sinónimos: publicar figura, ver consulta, filas de una figura.",
+         "publish_memory publishes the figure card and links it to the exact source revision. get adds status: whether the "
+         "current data still gives the same numbers, with the rows added and removed. refresh publishes the same figure on "
+         "the current version and leaves the earlier one as it was.\n"
+         "Sinónimos: publicar figura, ver consulta, filas de una figura, actualizar figura, figura desfasada.",
          FigureArgs, _ann(False, False, False), _run_figure, capped=False),
+    Tool("data_derivatives", "What was made from a table and which of it is out of date. Derivados desfasados.\n"
+         "Lists the published figures, stories and models of a dataset, with the version each used. A figure is outdated only "
+         "when its own numbers change; unaffected means the table changed but the figure would come out the same. Includes "
+         "where each figure was sent and the figure that replaced it. Read-only.\n"
+         "Sinónimos: qué depende de esta tabla, figuras desfasadas, impacto de un cambio, dependents, stale figures.",
+         DerivativesArgs, _ann(True), _run_derivatives, capped=False),
     Tool("data_publish", "Publish a saved dataset card to the central memory. Publicar la ficha del conjunto.\n"
          "Sends the stable address, name, version and schema. Returns whether the write succeeded or was queued.\n"
          "Sinónimos: publicar conjunto, compartir esquema, publish dataset card.",
