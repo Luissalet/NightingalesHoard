@@ -180,3 +180,5 @@ venv/bin/python -m pytest -q     # Windows: venv\Scripts\python -m pytest -q
 ```
 
 [MIT licence](LICENSE).
+
+The read-only `nightingale_link_health` tool takes no arguments. Its authenticated HTTP call returns the app ID and status without opening datasets or starting the data or calculation modules.

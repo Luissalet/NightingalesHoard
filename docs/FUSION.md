@@ -64,3 +64,15 @@ opening history or making an upstream request. Discovery never enables a module.
 
 Original collected records, citations, calculation logs, datasets, recipes, charts,
 dashboards and models stay in their adopted native directories and formats.
+
+
+### Sonda HTTP de Laplace / Laplace HTTP link probe
+
+`GET /calculation/api/agent/tools` anuncia `laplace_link_health`.
+`POST /calculation/api/agent/call` la atiende con el token del propietario y
+argumentos vacíos aun con el módulo desactivado. Comprueba la conexión con la
+identidad de compatibilidad sin activar el motor ni registrar una operación.
+
+The same HTTP endpoints advertise and run the probe with the owner's bearer
+token and empty arguments, even with the module switched off. It checks the
+compatibility link without starting the engine or logging a workload.

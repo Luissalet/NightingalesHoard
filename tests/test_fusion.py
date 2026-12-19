@@ -35,6 +35,31 @@ with TestClient(create_app(Config(data_dir=Path(tempfile.mkdtemp()))),base_url='
     subprocess.run([sys.executable, "-c", script], check=True, cwd=Path(__file__).parents[1])
 
 
+def test_agent_link_health_does_not_start_data_or_calculation(tmp_path, monkeypatch):
+    import fusion.app
+    from mcp_server import catalog
+
+    def forbidden(*args, **kwargs):
+        raise AssertionError("Health tried to start a module")
+
+    monkeypatch.setattr(fusion.app, "factory", forbidden)
+    app = create_app(Config(data_dir=tmp_path))
+    with TestClient(app, base_url="http://127.0.0.1:5189") as client:
+        tools = client.get("/api/agent/tools").json()["tools"]
+        probe = next(row for row in tools if row["name"] == "nightingale_link_health")
+        assert probe["annotations"]["readOnlyHint"] is True
+        assert not probe["inputSchema"].get("required")
+        assert probe == next(row for row in catalog() if row["name"] == probe["name"])
+        body = {"name": probe["name"], "arguments": {}}
+        assert client.post("/api/agent/call", json=body).status_code == 401
+        headers = {"Authorization": "Bearer " + app.state.token}
+        response = client.post("/api/agent/call", json=body, headers=headers)
+        assert response.status_code == 200
+        assert response.json() == {"ok": True, "app": "nightingale", "status": "ready"}
+        assert all(module.app is None for module in app.state.modules.values())
+        assert not any((tmp_path / folder).exists() for folder in ("data", "calculation"))
+
+
 def test_independent_calculation_data_and_collisions(tmp_path):
     app = create_app(Config(data_dir=tmp_path))
     with TestClient(app, base_url="http://127.0.0.1:5189") as client:
@@ -119,7 +144,7 @@ def test_stdio_discovery_works_with_no_server_or_data(tmp_path):
     root = Path(__file__).parents[1]
     catalog = json.loads((root / 'fusion' / 'catalog.json').read_text(encoding='utf-8'))
     schemas = {tool['name']: tool['inputSchema'] for tool in catalog}
-    controls = {'nightingale_modules', 'nightingale_set_module'}
+    controls = {'nightingale_link_health', 'nightingale_modules', 'nightingale_set_module'}
     assert len(schemas) == len(catalog)
 
     async def discover():
@@ -238,3 +263,55 @@ def test_copilot_info_does_not_discover_destinations(tmp_path, monkeypatch):
         assert len(probes) == len(calls) == 1
         assert client.get("/api/copilot/info").json()["settings_url"] == "http://127.0.0.1:9/studio/settings"
         assert len(probes) == len(calls) == 1
+
+
+def test_laplace_link_health_never_dispatches_to_module(tmp_path, monkeypatch):
+    app = create_app(Config(data_dir=tmp_path))
+    module = app.state.modules["calculation"]
+
+    async def forbidden(*args, **kwargs):
+        raise AssertionError("A link probe reached the native module")
+
+    from fusion.native_response import NativeResponse
+    monkeypatch.setattr(NativeResponse, "__call__", forbidden)
+    monkeypatch.setattr(module, "set_enabled", forbidden)
+    with TestClient(app, base_url="http://127.0.0.1:5189") as client:
+        files = sorted(p.relative_to(tmp_path) for p in tmp_path.rglob("*"))
+        name = "laplace_link_health"
+        payload = {"name": name, "tool": name, "arguments": {}, "caller": "hub-link-check"}
+        headers = {"Authorization": "Bearer " + app.state.token}
+        prefix = "/calculation/api/agent"
+        catalogue = client.get(prefix + "/tools").json()
+        assert catalogue["app"] == "laplace" and catalogue["instructions"]
+        tools = catalogue["tools"]
+        assert [row["name"] for row in tools].count(name) == 1
+        manifest_path = Path(__file__).resolve().parents[1] / "compatibility/laplace/faustus-plugin.json"
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        assert manifest["x-family"]["link_check"]["tools"] == [row["name"] for row in tools]
+        probe = next(row for row in tools if row["name"] == name)
+        assert probe["annotations"]["readOnlyHint"]
+        assert probe["inputSchema"]["additionalProperties"] is False
+        assert name not in {row["name"] for row in client.get("/api/agent/tools").json()["tools"]}
+        for url in (prefix + "/call", prefix + "/call/", prefix.upper() + "/CALL",
+                    prefix.replace("/api", "//api") + "/call", prefix + "/call?probe=1"):
+            response = client.post(url, json=payload, headers=headers)
+            assert response.status_code == 200
+            assert response.json() == {"ok": True, "app": "laplace", "status": "ready"}
+        assert client.post(prefix + "/call", json=payload).status_code == 401
+        assert client.post(prefix + "/call", json=payload, headers={**headers, "Origin": "https://example.invalid"}).status_code == 403
+        for invalid in ({**payload, "arguments": {"extra": 1}}, {**payload, "tool": "other"}, {**payload, "args": []}):
+            assert client.post(prefix + "/call", json=invalid, headers=headers).status_code == 400
+        for url in (prefix + "/" + name, prefix.upper() + "/" + name + "/", "/calculation/api/ui/call"):
+            assert client.post(url, json=payload, headers=headers).status_code == 404
+        assert all(m.app is None for m in app.state.modules.values())
+        assert sorted(p.relative_to(tmp_path) for p in tmp_path.rglob("*")) == files
+
+        from starlette.responses import JSONResponse
+
+        async def capture(self, scope, receive, send):
+            ordinary = json.loads((await receive())["body"])
+            await JSONResponse(ordinary)(scope, receive, send)
+
+        monkeypatch.setattr(NativeResponse, "__call__", capture)
+        ordinary = {"name": tools[0]["name"], "arguments": {"example": "payload"}}
+        assert client.post(prefix + "/call", json=ordinary, headers=headers).json() == ordinary

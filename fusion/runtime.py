@@ -89,6 +89,13 @@ class Module:
                 return await client.request(method, path, **kwargs)
 
 
+def link_health_definition(product):
+    return {"name": product + "_link_health",
+            "description": "Check the HTTP tool connection. Comprobar la conexión HTTP de herramientas.",
+            "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
+            "annotations": {"readOnlyHint": True, "idempotentHint": True, "openWorldHint": False}}
+
+
 def create_runtime(*, name, product, root, data_dir, specs, factory, port):
     root, data_dir = Path(root), Path(data_dir)
     data_dir.mkdir(parents=True, exist_ok=True)
@@ -128,6 +135,22 @@ def create_runtime(*, name, product, root, data_dir, specs, factory, port):
         module.factory = build_native
     catalog = json.loads((root / "catalog.json").read_text(encoding="utf-8"))
     by_name = {t["name"]: t for t in catalog}
+    from nightingale.hoard_link.family import descriptions_from_fastmcp_source
+    alias_instructions = descriptions_from_fastmcp_source(
+        str(root.parent / "laplaces_hoard" / "mcp_server.py")
+    ).get("__instructions__", "")
+    alias_link_health = {
+        "name": "laplace_link_health",
+        "description": "Comprueba el enlace con Laplace. / Check the Laplace link.",
+        "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
+        "annotations": {"readOnlyHint": True, "idempotentHint": True,
+                        "destructiveHint": False, "openWorldHint": False},
+    }
+    alias_tools = [
+        dict({key: value for key, value in row.items() if key not in ("module", "native_name")},
+             name=row.get("native_name", row["name"]))
+        for row in catalog if row.get("module") == "calculation"
+    ]
 
     def persist():
         payload = {"enabled": [k for k, m in modules.items() if m.desired], "data_paths": paths}
@@ -169,6 +192,27 @@ def create_runtime(*, name, product, root, data_dir, specs, factory, port):
             return JSONResponse({"error": verdict[1]}, status_code=verdict[0])
         # The shared launcher uses canonical URLs. Preserve the native app/tool
         # identity and adopted history space of the page that opened its copilot.
+        path = "/" + "/".join(part for part in request.url.path.casefold().split("/") if part)
+        if request.method == "GET" and path == "/calculation/api/agent/tools":
+            return JSONResponse({"app": "laplace", "tools": [*alias_tools, alias_link_health],
+                                 "instructions": alias_instructions, "contract": "shared"})
+        if request.method == "POST" and path == "/calculation/api/agent/" + alias_link_health["name"]:
+            return JSONResponse({"error": "Unknown tool route"}, status_code=404)
+        if request.method == "POST" and path in ("/calculation/api/agent/call", "/calculation/api/ui/call"):
+            try:
+                body = await request.json()
+            except ValueError:
+                body = None
+            if isinstance(body, dict) and alias_link_health["name"] in (body.get("name"), body.get("tool")):
+                if path != "/calculation/api/agent/call":
+                    return JSONResponse({"error": "Unknown tool route"}, status_code=404)
+                auth = request.headers.get("authorization", "")
+                if not auth.isascii() or not secrets.compare_digest(auth, "Bearer " + token):
+                    return JSONResponse({"error": "Invalid token"}, status_code=401)
+                if (any(body.get(key, alias_link_health["name"]) != alias_link_health["name"] for key in ("name", "tool"))
+                        or any(body.get(key, {}) != {} for key in ("arguments", "args"))):
+                    return JSONResponse({"error": "Invalid arguments"}, status_code=400)
+                return JSONResponse({"ok": True, "app": "laplace", "status": "ready"})
         if request.url.path in ("/api/copilot/info", "/api/copilot/proxy"):
             try:
                 page = urlsplit(request.headers.get("referer", ""))
@@ -238,7 +282,9 @@ def create_runtime(*, name, product, root, data_dir, specs, factory, port):
             raise HTTPException(503, "\n".join(errors))
         return await module_list()
 
+    link_health = link_health_definition(product)
     controls = [
+        link_health,
         {"name": product + "_modules", "description": "List modules, their enabled state and data locations. Does not start engines.",
          "inputSchema": {"type": "object", "properties": {}}},
         {"name": product + "_set_module", "description": "Explicitly enable or disable one module. All modules default OFF. Enable only when the user requests this function.",
@@ -257,6 +303,10 @@ def create_runtime(*, name, product, root, data_dir, specs, factory, port):
 
     async def dispatch(payload):
         tool, args = payload.get("name"), payload.get("arguments") or {}
+        if tool == link_health["name"]:
+            if payload.get("arguments") not in (None, {}):
+                raise HTTPException(400, "Link health takes no arguments.")
+            return {"ok": True, "app": product, "status": "ready"}
         if tool == product + "_modules":
             return await module_list()
         if tool == product + "_set_module":

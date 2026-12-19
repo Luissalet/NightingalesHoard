@@ -19,7 +19,9 @@ def catalog():
     tools = json.loads((ROOT / "fusion" / "catalog.json").read_text(encoding="utf-8"))
     from importlib import import_module
     specs = import_module("fusion.native").SPECS
+    link_health_definition = import_module("fusion.runtime").link_health_definition
     return [
+        link_health_definition(PRODUCT),
         {"name": PRODUCT + "_modules", "description": "List modules without starting any engine.", "inputSchema": {"type": "object", "properties": {}}},
         {"name": PRODUCT + "_set_module", "description": "Enable or disable one module explicitly. All modules default OFF; enable only on the user's request.",
          "inputSchema": {"type": "object", "properties": {"module": {"type": "string", "enum": [s["id"] for s in specs]}, "enabled": {"type": "boolean"}}, "required": ["module", "enabled"]}},
