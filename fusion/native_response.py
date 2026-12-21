@@ -18,6 +18,8 @@ class NativeResponse(Response):
         if "text/html" in ctype:
             body = re.sub(rb'<title>.*?</title>', lambda m: ("<title>" + name + " · " + self.module.spec["name"] + "</title>").encode(), body, count=1)
             body = re.sub(rb'data-hoard-app="[^"]*"', f'data-hoard-app="{product}"'.encode(), body)
+            if b'data-own-bar="1"' in body:
+                return body
             extra = b'<link rel="stylesheet" href="/static/hoard-theme.css"><link rel="stylesheet" href="/static/product-theme.css"><link rel="stylesheet" href="/static/module-shell.css">'
             body = body.replace(b"</head>", extra + b"</head>", 1)
             bar = (f'<nav class="fusion-bar" aria-label="{name}"><a href="/"><img src="/static/icon-192.png" width="28" height="28" alt="">{name}</a>'

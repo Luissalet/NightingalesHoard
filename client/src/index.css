@@ -1,238 +1,252 @@
 @import "tailwindcss";
-
-.recipe-step { display: flex; align-items: center; gap: .5rem; width: 100%; padding: .5rem; text-align: left; color: inherit; background: transparent; cursor: pointer; }
-.recipe-step:hover:not(:disabled) { background: var(--nav-active); }
-.recipe-step:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.recipe-step:disabled { cursor: default; }
 @import "./hoard-theme.css";
 
-.version-comparison-table { width:100%; min-width:680px; border-collapse:collapse; font-size:12px; }
-.version-comparison-table th, .version-comparison-table td { padding:10px 8px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; }
-.version-comparison-table th[scope="row"] { color:var(--ink); overflow-wrap:anywhere; }
-.row-diff-columns { border:1px solid var(--line); padding:12px; border-radius:8px; margin:16px 0; min-width:0; }
-.row-diff-columns legend { font-size:12px; padding:0 6px; }
-.row-diff-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px; }
-.row-diff-side { min-width:0; border-top:2px solid var(--line); padding-top:12px; }
-.row-diff-scroll { overflow:auto; max-height:430px; margin-top:12px; }
-.row-diff-table { width:100%; font-size:12px; border-collapse:collapse; }
-.row-diff-table th,.row-diff-table td { padding:8px; border-bottom:1px solid var(--line); text-align:left; min-width:100px; max-width:300px; overflow-wrap:anywhere; vertical-align:top; }
-.row-diff-table td { white-space:pre-wrap; font-family:var(--font-mono,monospace); }
-@media(max-width:760px) { .row-diff-grid { grid-template-columns:minmax(0,1fr); } }
-
-/* Tokens mapped onto the shared Hoard theme (hoard-theme.css): dark by default.
-   The light palette stays available with <html data-theme="light">. */
+/* The pages were written with these names: they point at the shared theme (oscuro por defecto, claro con data-theme="light"). */
 :root {
-  --accent: var(--hoard-accent);
-  --accent-hover: var(--hoard-accent-strong);
-  --accent-soft: var(--hoard-accent-soft);
-  --accent-light: var(--hoard-accent);
-  --ink: var(--hoard-text);
-  --muted: var(--hoard-text-muted);
-  --paper: var(--hoard-deep);
-  --white: var(--hoard-surface);
-  --line: var(--hoard-border);
-  --soft: var(--hoard-elevated);
-  --sidebar: var(--hoard-surface);
-  --nav-active: var(--hoard-elevated);
-  --nav-active-ink: var(--hoard-text);
-  --nav-hover: var(--hoard-elevated);
-  --field-line: var(--hoard-border);
-  --field-ink: var(--hoard-text);
-  --placeholder: var(--hoard-text-dim);
-  --supporting-ink: var(--hoard-text-muted);
-  --focus: var(--hoard-accent);
-  --button-line: var(--hoard-border);
-  --panel: var(--hoard-surface);
-  --ok-bg: color-mix(in srgb, var(--hoard-success) 16%, transparent);
-  --ok-ink: color-mix(in srgb, var(--hoard-success) 68%, white);
-  --warn-bg: color-mix(in srgb, var(--hoard-warning) 16%, transparent);
-  --warn-ink: color-mix(in srgb, var(--hoard-warning) 70%, white);
-  --danger-bg: color-mix(in srgb, var(--hoard-danger) 16%, transparent);
-  --danger-ink: color-mix(in srgb, var(--hoard-danger) 55%, white);
-  --danger-line: color-mix(in srgb, var(--hoard-danger) 40%, transparent);
-  --bar-bg: var(--hoard-elevated);
-  --highlight: color-mix(in srgb, var(--hoard-warning) 30%, transparent);
+  --accent: var(--hoard-acento); --accent-hover: var(--hoard-acento-alto); --accent-soft: var(--hoard-elegido); --accent-light: var(--hoard-tinta-3);
+  --ink: var(--hoard-tinta); --muted: var(--hoard-tinta-2); --supporting-ink: var(--hoard-tinta-2); --placeholder: var(--hoard-tinta-3);
+  --paper: var(--hoard-base); --white: var(--hoard-alza); --panel: transparent; --soft: var(--hoard-elegido); --bar-bg: var(--hoard-pozo);
+  --line: var(--hoard-linea-suave); --field-line: var(--hoard-linea); --button-line: var(--hoard-borde); --field-ink: var(--hoard-tinta); --focus: var(--hoard-acento);
+  --sidebar: transparent; --nav-active: var(--hoard-elegido); --nav-active-ink: var(--hoard-tinta); --nav-hover: var(--hoard-pasar);
+  --ok-bg: color-mix(in srgb, var(--hoard-bien) 15%, transparent); --ok-ink: var(--hoard-bien);
+  --warn-bg: var(--hoard-acento-velo); --warn-ink: var(--hoard-acento-tinta);
+  --danger-bg: var(--hoard-peligro-velo); --danger-ink: var(--hoard-peligro-tinta); --danger-line: transparent;
+  --highlight: var(--hoard-acento-velo);
+  --ng-tono: oklch(.74 .08 238);
+  --ng-dato: oklch(.66 .045 238);
 }
+[data-theme="light"] { --ng-dato: oklch(.62 .06 238); }
 
-/* Optional light theme: same variables, light Hoard tokens. */
-:root[data-theme="light"] {
-  color-scheme: light;
-  --hoard-deep: #fbf7f9;
-  --hoard-sunken: #f7edf2;
-  --hoard-surface: #ffffff;
-  --hoard-elevated: #f4d9e6;
-  --hoard-hover: #f0cadb;
-  --hoard-border: #e3cdda;
-  --hoard-border-hover: #c9a8ba;
-  --hoard-text: #241419;
-  --hoard-text-muted: #6b5560;
-  --hoard-text-dim: #8a7580;
-  --hoard-accent: #7a1f4a;
-  --hoard-accent-strong: #5e1738;
-  --hoard-accent-ink: #ffffff;
-  --hoard-accent-soft: #fbe6ef;
-  --hoard-accent-line: rgba(122, 31, 74, 0.38);
-}
+body { margin: 0; }
+h1, h2, h3, p { margin: 0; }
+.num { font-variant-numeric: tabular-nums; }
+code, .mono, pre { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: .94em; }
+.h-carga { color: var(--hoard-tinta-2); }
 
-@layer base {
-  html { background: var(--paper); }
-  body {
-    margin: 0;
-    background: var(--paper);
-    color: var(--ink);
-    font-family: "Segoe UI", system-ui, sans-serif;
-    font-size: 14px;
-    line-height: 1.6;
-    -webkit-font-smoothing: antialiased;
-  }
-  * { box-sizing: border-box; }
-  h1, h2, h3 { margin: 0; letter-spacing: -0.015em; }
-  .num { font-variant-numeric: tabular-nums; }
-  code, .mono { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; }
-}
+/* ---- window ---- */
+.h-app { --hoard-izq: 216px; --hoard-der: 324px; }
+.ng-brand { display: inline-flex; align-items: center; gap: 8px; color: var(--hoard-tinta); text-decoration: none; }
+.ng-brand .h-canal { background: var(--ng-tono); }
+.ng-modules { display: flex; gap: 2px; margin-left: 14px; }
+.ng-modules a { display: inline-flex; align-items: center; height: 28px; padding: 0 10px; border-radius: var(--hoard-r2); color: var(--hoard-tinta-2); text-decoration: none; font-weight: 500; }
+.ng-modules a:hover { background: var(--hoard-pasar); color: var(--hoard-tinta); }
+.ng-modules a[aria-current] { background: var(--hoard-elegido); color: var(--hoard-tinta); }
+.ng-find { display: flex; align-items: center; gap: 8px; width: 300px; height: 28px; padding: 0 6px 0 10px; border: 0; border-radius: var(--hoard-r2); background: var(--hoard-campo); box-shadow: inset 0 0 0 1px var(--hoard-linea), 0 1px 0 var(--hoard-linea-suave); color: var(--hoard-tinta-2); text-align: left; cursor: pointer; }
+.ng-find:hover { color: var(--hoard-tinta); }
+.ng-burger { display: none; }
+.h-app > .h-lateral { display: flex; flex-direction: column; overflow: hidden; padding: 6px 6px 0; }
+.ng-side-head { display: flex; align-items: center; justify-content: space-between; height: 26px; padding: 0 2px 0 8px; color: var(--hoard-tinta-3); font-size: var(--hoard-f1); flex: none; }
+.ng-side-filter { margin: 2px 0 4px; flex: none; }
+.ng-tables { flex: 1 1 120px; min-height: 84px; overflow: auto; scrollbar-width: thin; scrollbar-color: var(--hoard-tecla-alta) transparent; }
+.ng-sections { flex: 0 1 auto; min-height: 0; overflow: auto; padding: 4px 0 8px; margin-top: 4px; border-top: 1px solid var(--hoard-linea); scrollbar-width: thin; scrollbar-color: var(--hoard-tecla-alta) transparent; }
+.ng-sections hr { border: 0; height: 1px; margin: 6px 0; background: var(--hoard-linea-suave); }
+.h-lateral .h-fila { height: 26px; text-decoration: none; }
+.h-lateral .h-fila svg { color: var(--hoard-tinta-3); flex: none; }
+.h-lateral .h-fila[aria-current] svg { color: var(--hoard-tinta); }
+.ng-side-none { padding: 6px 8px; color: var(--hoard-tinta-3); }
 
-@layer components {
-  .btn {
-    display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 7px 14px;
-    border-radius: 7px; border: 1px solid var(--button-line); background: var(--white); color: var(--ink);
-    font: inherit; font-size: 13px; font-weight: 600; line-height: 18px; cursor: pointer;
-    transition: background 0.16s, color 0.16s; white-space: nowrap;
-  }
-  .btn:hover { background: var(--soft); }
-  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
-  .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-  .btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
-  .btn-danger { background: var(--danger-bg); border-color: var(--danger-line); color: var(--danger-ink); }
-  .btn-sm { min-height: 28px; padding: 4px 10px; font-size: 12px; }
-  .btn-link { background: none; border: 0; padding: 0; min-height: 0; color: var(--accent); font-weight: 600; cursor: pointer; font: inherit; }
-  .btn-link:hover { text-decoration: underline; }
+/* ---- the table ---- */
+.ng-tools { gap: 6px; }
+.ng-search { width: 200px; }
+.ng-only { border: 0; cursor: pointer; gap: 6px; max-width: 260px; overflow: hidden; }
+.ng-link { background: var(--hoard-alza); }
+.ng-link em, .ng-review-strip b { font-style: normal; }
+.ng-link em { margin-left: 14px; color: var(--hoard-tinta-2); }
+.ng-link-name { border: 0; background: none; padding: 0; color: var(--hoard-tinta); font-weight: 600; cursor: pointer; text-decoration: underline; text-decoration-color: var(--hoard-tinta-off); text-underline-offset: 3px; }
+.ng-review-strip .h-crece { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ng-review-strip b { margin-right: 8px; font-weight: 600; }
+.ng-count { color: var(--hoard-tinta-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ng-wrong { background: var(--hoard-peligro-velo); color: var(--hoard-peligro-tinta); }
+.ng-quiet { background: var(--hoard-alza); }
+.ng-loading { padding: 24px; }
 
-  .field {
-    width: 100%; min-width: 0; padding: 7px 10px; border-radius: 6px; border: 1px solid var(--field-line);
-    background: var(--white); color: var(--field-ink); font: inherit; font-size: 13px; line-height: 1.5;
-  }
-  .field::placeholder { color: var(--placeholder); }
-  select.field { appearance: auto; }
-  .label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px; color: var(--ink); }
-  .help { font-size: 12px; color: var(--supporting-ink); }
+.ng-formula { position: relative; display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 8px 0 12px; border-bottom: 1px solid var(--hoard-linea); background: var(--hoard-pozo); flex: none; }
+.ng-formula-place { min-width: 120px; max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--hoard-tinta-2); }
+.ng-formula-name { width: auto; max-width: 180px; border: 0; padding: 0 6px; height: 24px; border-radius: 4px; background: var(--hoard-alza); font-weight: 600; }
+.ng-formula-eq { color: var(--hoard-tinta-3); font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.ng-formula-text { flex: 1; min-width: 0; height: 28px; border: 0; background: none; padding: 0 2px; }
+.ng-formula-text[data-formula] { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: var(--hoard-f1); }
+.h .ng-formula input:focus, .h .ng-formula input:focus-visible { outline: none; }
+.ng-formula:focus-within { box-shadow: inset 0 0 0 1px var(--hoard-acento); }
+.ng-formula-error { max-width: 46%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--hoard-peligro-tinta); font-size: var(--hoard-f1); }
+.ng-offers { position: absolute; z-index: 30; left: 150px; top: 34px; width: min(420px, calc(100% - 170px)); padding: 4px; border-radius: var(--hoard-r3); }
+.ng-offers .h-crece { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: var(--hoard-f1); }
 
-  :is(button, a, input, select, textarea):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.ng-sheet { position: relative; outline: none !important; user-select: none; font-size: var(--hoard-f1); }
+.ng-head { position: sticky; top: 0; z-index: 4; background: var(--hoard-alza); box-shadow: 0 1px 0 var(--hoard-linea); min-width: 100%; }
+.ng-body { position: relative; }
+.ng-row { position: absolute; left: 0; box-shadow: inset 0 -1px 0 var(--hoard-linea-suave); min-width: 100%; }
+.ng-row:hover { background: var(--hoard-pasar); }
+.ng-gutter { position: sticky; left: 0; z-index: 3; width: 52px; height: 100%; padding: 0 8px; display: flex; align-items: center; justify-content: flex-end; background: var(--hoard-alza); color: var(--hoard-tinta-3); font-size: var(--hoard-f0); box-shadow: inset -1px 0 0 var(--hoard-linea); cursor: default; }
+.ng-gutter[data-on] { color: var(--hoard-tinta); background: var(--hoard-tecla); }
+.ng-th { position: absolute; top: 0; height: 100%; display: flex; align-items: center; gap: 2px; padding: 0 4px 0 10px; box-shadow: inset -1px 0 0 var(--hoard-linea-suave); }
+.ng-th[data-num] .ng-th-name { justify-content: flex-end; }
+.ng-th[data-on] { background: var(--hoard-elegido); }
+.ng-th-name { flex: 1; min-width: 0; display: flex; align-items: center; gap: 4px; height: 100%; border: 0; background: none; padding: 0; cursor: pointer; font-weight: 600; text-align: left; }
+.ng-th-name span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ng-th-name em { font-style: normal; color: var(--hoard-tinta-3); font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.ng-sort { border: 0; background: none; padding: 0 2px; cursor: pointer; color: var(--hoard-tinta-2); }
+.ng-th-more { border: 0; background: none; width: 18px; height: 20px; display: grid; place-items: center; border-radius: 3px; color: var(--hoard-tinta-3); cursor: pointer; opacity: 0; }
+.ng-th:hover .ng-th-more, .ng-th[data-on] .ng-th-more, .ng-th-more:focus-visible { opacity: 1; }
+.ng-th-more:hover { background: var(--hoard-elegido); color: var(--hoard-tinta); }
+.ng-grip { position: absolute; right: -3px; top: 0; width: 7px; height: 100%; cursor: col-resize; z-index: 1; }
+.ng-cell { position: absolute; top: 0; height: 100%; padding: 0 10px; display: flex; align-items: center; gap: 6px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; box-shadow: inset -1px 0 0 var(--hoard-linea-suave); cursor: cell; }
+.ng-cell[data-num] { justify-content: flex-end; }
+.ng-cell[data-col] { background: rgba(255, 255, 255, .018); }
+.ng-cell[aria-selected] { background: var(--hoard-elegido); }
+.ng-cell[data-focus] { box-shadow: inset 0 0 0 1.5px var(--hoard-tinta-3); }
+.ng-sheet:focus .ng-cell[data-focus] { box-shadow: inset 0 0 0 1.5px var(--hoard-acento); }
+.ng-null { width: 10px; height: 1px; background: var(--hoard-tinta-off); }
+.ng-editor { position: absolute; z-index: 5; border: 0; padding: 0 9px; background: var(--hoard-campo); box-shadow: 0 0 0 1.5px var(--hoard-acento), var(--hoard-s2); font-size: var(--hoard-f1); user-select: text; max-width: 60vw; }
+.ng-editor[data-num] { text-align: right; }
+/* What a step or a proposal would change, in its place: struck out what goes, lit what comes. */
+.h s { color: var(--hoard-quitado); text-decoration-thickness: 1px; }
+.h ins { color: var(--hoard-acento-tinta); text-decoration: none; }
+.ng-cell s { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.ng-cell ins { flex: none; }
+.ng-cell[data-was], .ng-cell[data-state="new"], .ng-cell[data-mark] { background: var(--hoard-acento-velo); }
+.ng-cell[data-mark="now"] { box-shadow: inset 0 0 0 1.5px var(--hoard-acento); }
+.ng-cell[data-state="gone"], .ng-row[data-state="gone"] .ng-cell { color: var(--hoard-quitado); text-decoration: line-through; }
+.ng-row[data-state="new"] .ng-cell { background: var(--hoard-acento-velo); }
+.ng-th[data-state="new"] .ng-th-name { color: var(--hoard-acento-tinta); }
+.ng-th[data-state="gone"] .ng-th-name { color: var(--hoard-quitado); text-decoration: line-through; }
 
-  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 16px; }
-  .panel-white { background: var(--white); border: 1px solid var(--line); border-radius: 8px; padding: 16px; }
-  .chip { display: inline-block; font-size: 10px; font-weight: 600; padding: 2px 6px; border-radius: 5px; background: var(--soft); color: var(--supporting-ink); letter-spacing: 0.03em; white-space: nowrap; text-transform: uppercase; }
-  .chip-ok { background: var(--ok-bg); color: var(--ok-ink); }
-  .chip-warn { background: var(--warn-bg); color: var(--warn-ink); }
-  .chip-danger { background: var(--danger-bg); color: var(--danger-ink); }
-  .chip-accent { background: var(--accent-soft); color: var(--accent-hover); }
+.ng-review { position: absolute; z-index: 20; left: 50%; bottom: 16px; transform: translateX(-50%); height: auto; min-height: 48px; padding: 8px 8px 8px 14px; gap: 6px; }
+.ng-review-words { min-width: 0; max-width: 520px; margin-right: 8px; display: grid; gap: 1px; }
+.ng-review-words b { font-weight: 600; } .ng-review-words span { overflow-wrap: anywhere; } .ng-review-words small { color: var(--hoard-tinta-2); font-size: var(--hoard-f1); }
+.ng-tracing { color: var(--hoard-acento-tinta); }
 
-  .nav-link { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 7px; color: var(--ink); text-decoration: none; font-weight: 500; font-size: 13px; }
-  .nav-link:hover { background: var(--nav-hover); }
-  .nav-link[aria-current="page"] { background: var(--nav-active); color: var(--nav-active-ink); font-weight: 600; }
+/* ---- side panel ---- */
+.ng-side-close { display: none; margin-left: auto; }
+.ng-column { padding: 10px 12px 16px; display: grid; gap: 10px; }
+.ng-column-head { display: flex; align-items: baseline; gap: 8px; } .ng-column-head b { font-size: var(--hoard-f3); font-weight: 600; overflow-wrap: anywhere; } .ng-column-head small { color: var(--hoard-tinta-3); margin-left: auto; }
+.ng-column-formula { border: 0; text-align: left; padding: 6px 8px; border-radius: var(--hoard-r2); background: var(--hoard-pozo); font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: var(--hoard-f1); overflow-wrap: anywhere; cursor: text; }
+.ng-column-acts { display: flex; flex-wrap: wrap; gap: 6px; }
+.ng-hist { display: flex; align-items: flex-end; gap: 1px; height: 64px; padding: 6px; background: var(--hoard-pozo); border-radius: var(--hoard-r1); }
+.ng-hist i, .ng-spark i { flex: 1; background: var(--ng-dato); min-width: 1px; }
+.ng-column dl, .ng-record { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 16px; margin: 0; }
+.ng-column dt, .ng-record dt { color: var(--hoard-tinta-3); } .ng-column dd { margin: 0; text-align: right; } .ng-record dd { margin: 0; overflow-wrap: anywhere; }
+.ng-values { border-top: 1px solid var(--hoard-linea-suave); padding-top: 8px; }
+.ng-values .h-fila { position: relative; height: 24px; border-radius: 2px; }
+.ng-values .h-fila > i { position: absolute; left: 0; bottom: 1px; height: 2px; background: var(--ng-dato); opacity: .8; }
+.ng-values [data-empty] { color: var(--hoard-tinta-3); }
 
-  .seg { display: inline-flex; border: 1px solid var(--button-line); border-radius: 7px; overflow: hidden; background: var(--white); }
-  .seg button { border: 0; background: transparent; padding: 6px 12px; font: inherit; font-size: 12px; font-weight: 600; color: var(--supporting-ink); cursor: pointer; }
-  .seg button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+.ng-recipe { padding: 6px 6px 12px; }
+.ng-source { display: flex; gap: 8px; padding: 6px 8px 8px; color: var(--hoard-tinta-3); } .ng-source b { font-weight: 500; color: var(--hoard-tinta-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ng-recipe ol { list-style: none; margin: 0; padding: 0; }
+.ng-recipe li { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: start; border-radius: var(--hoard-r2); }
+.ng-recipe li:hover { background: var(--hoard-pasar); } .ng-recipe li[aria-current] { background: var(--hoard-elegido); }
+.ng-recipe li[data-mark] { background: var(--hoard-acento-velo); } .ng-recipe li[data-mark="now"] { box-shadow: inset 2px 0 0 var(--hoard-acento); }
+.ng-step-n { padding: 6px 0 0 8px; color: var(--hoard-tinta-3); font-size: var(--hoard-f0); }
+.ng-step { display: grid; gap: 1px; padding: 5px 4px 6px; border: 0; background: none; text-align: left; cursor: pointer; min-width: 0; }
+.ng-step b { font-weight: 500; } .ng-step span { color: var(--hoard-tinta-2); font-size: var(--hoard-f1); overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; } .ng-step [data-gone] { text-decoration: line-through; color: var(--hoard-quitado); }
+.ng-recipe li > .h-btn { margin: 3px 3px 0 0; width: 24px; opacity: .55; } .ng-recipe li:hover > .h-btn { opacity: 1; }
+.ng-later { display: flex; align-items: center; justify-content: space-between; padding: 4px 4px 4px 32px; color: var(--hoard-tinta-3); }
+.ng-recipe-foot { display: flex; gap: 4px; margin-top: 6px; padding: 8px 2px 0; border-top: 1px solid var(--hoard-linea-suave); }
+.ng-editor-step { padding: 0 12px 16px; } .ng-editor-step .h-panel-cab { padding: 0; }
+.ng-fields { display: grid; gap: 10px; }
+.ng-effect { display: grid; gap: 2px; margin-top: 12px; min-height: 20px; color: var(--hoard-tinta-2); }
+.ng-related { padding: 8px 12px 16px; display: grid; gap: 4px; }
+.ng-related > :is(details, section, div) { border-bottom: 1px solid var(--hoard-linea-suave); padding: 6px 0; }
+.ng-spark { display: inline-flex; align-items: flex-end; gap: 1px; width: 96px; height: 18px; } .ng-tops { color: var(--hoard-tinta-2); }
+.ng-menu-title { padding: 6px 8px 2px; color: var(--hoard-tinta-3); font-size: var(--hoard-f0); }
+.h-menu [data-danger] { color: var(--hoard-peligro-tinta); }
 
-  .row { display: flex; align-items: center; gap: 12px; padding: 9px 10px; border-top: 1px solid var(--line); }
-  .row:first-child { border-top: 0; }
+/* ---- dialogs and notices ---- */
+.ng-dialog { display: flex; flex-direction: column; max-height: calc(100dvh - 48px); padding: 0; } .ng-dialog[data-wide] { width: min(720px, calc(100vw - 24px)); }
+.ng-dialog-head { display: flex; align-items: center; justify-content: space-between; padding: 12px 10px 0 16px; } .ng-dialog-head h2 { margin: 0; }
+.ng-dialog-body { padding: 12px 16px 16px; overflow: auto; }
+.ng-p { margin-bottom: 8px; color: var(--hoard-tinta-2); } .ng-p.h-error { color: var(--hoard-peligro-tinta); } .ng-ul { margin: 0 0 8px; padding-left: 18px; list-style: disc; }
+.ng-sql { margin: 0; max-height: 50vh; overflow: auto; padding: 12px; border-radius: var(--hoard-r2); background: var(--hoard-pozo); font-size: var(--hoard-f1); line-height: 18px; white-space: pre-wrap; }
+.ng-toast { position: fixed; z-index: 90; left: 50%; bottom: 40px; transform: translateX(-50%); max-width: calc(100vw - 24px); }
 
-  .toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: var(--ink); color: var(--paper); padding: 10px 16px; border-radius: 8px; box-shadow: 0 8px 28px #0004; font-size: 13px; z-index: 50; max-width: calc(100vw - 32px); }
+/* ---- the other pages ---- */
+.ng-page { padding: 14px 20px 48px; }
+.ng-page h1 { font-size: var(--hoard-f3); line-height: 28px; font-weight: 600; letter-spacing: 0; }
+.ng-page h2 { font-size: var(--hoard-f3); line-height: 22px; font-weight: 600; } .ng-page h3 { font-size: var(--hoard-f2); line-height: 20px; font-weight: 600; text-transform: none; letter-spacing: 0; }
+.ng-empty { padding: 20px 0; color: var(--hoard-tinta-2); }
 
-  /* Data grid */
-  .grid-wrap { border: 1px solid var(--line); border-radius: 8px; background: var(--white); overflow: auto; }
-  .grid-head { display: flex; position: sticky; top: 0; z-index: 2; background: var(--soft); border-bottom: 1px solid var(--line); }
-  .grid-cell { flex: none; padding: 6px 10px; font-size: 12.5px; border-right: 1px solid var(--line); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .grid-head .grid-cell { font-weight: 700; cursor: pointer; user-select: none; position: relative; }
-  .grid-row { display: flex; border-bottom: 1px solid var(--line); }
-  .grid-row:hover { background: var(--soft); }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: var(--hoard-alto); padding: 0 11px; border: 0; border-radius: var(--hoard-r2); cursor: pointer; white-space: nowrap; font-weight: 500; color: var(--hoard-tinta); text-decoration: none;
+  background: linear-gradient(var(--hoard-tecla-alta), var(--hoard-tecla)); box-shadow: inset 0 1px 0 var(--hoard-filo), 0 0 0 1px var(--hoard-borde), var(--hoard-s1); transition: box-shadow var(--hoard-t2) var(--hoard-curva), color var(--hoard-t2); }
+.btn:hover { box-shadow: inset 0 0 0 1px var(--hoard-filo), inset 0 1px 0 var(--hoard-filo-vivo), 0 0 0 1px var(--hoard-borde), var(--hoard-s1); }
+.btn:active, .btn-active, .btn[aria-pressed="true"] { background: var(--hoard-tecla-baja); box-shadow: inset 0 1px 2px rgba(0, 0, 0, .35), 0 0 0 1px var(--hoard-borde); }
+.btn:disabled { color: var(--hoard-tinta-off); background: none; box-shadow: 0 0 0 1px var(--hoard-linea); cursor: default; }
+.btn-primary:not(:disabled) { background: radial-gradient(120% 130% at 50% 0, #ffe2a0, transparent 62%), var(--hoard-acento); color: var(--hoard-sobre-acento); font-weight: 600; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), 0 0 0 1px rgba(0, 0, 0, .5), var(--hoard-luz); }
+.btn-danger:not(:disabled) { color: var(--hoard-peligro-tinta); }
+.btn-sm { height: 24px; padding: 0 8px; font-size: var(--hoard-f1); border-radius: 4px; }
+.btn-link { background: none; border: 0; padding: 0; color: var(--hoard-tinta); font: inherit; font-weight: 500; cursor: pointer; text-decoration: underline; text-decoration-color: var(--hoard-tinta-off); text-underline-offset: 3px; } .btn-link:hover { text-decoration-color: currentColor; }
 
-  .popover { position: absolute; z-index: 30; background: var(--white); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 10px 32px #0002; padding: 12px; min-width: 240px; }
+.field { width: 100%; min-width: 0; height: var(--hoard-alto); border: 0; border-radius: var(--hoard-r2); padding: 0 9px; background: var(--hoard-campo); color: var(--hoard-tinta); box-shadow: inset 0 0 0 1px var(--hoard-linea), 0 1px 0 var(--hoard-linea-suave); }
+textarea.field { height: auto; padding: 6px 9px; line-height: 19px; display: block; }
+.field:hover { box-shadow: inset 0 0 0 1px var(--hoard-tinta-off), 0 1px 0 var(--hoard-linea-suave); }
+.field:focus { outline: none; box-shadow: inset 0 0 0 1px var(--hoard-acento), 0 0 0 1px var(--hoard-acento); }
+.field::placeholder { color: var(--hoard-tinta-3); }
+select.field:not([multiple]) { appearance: none; cursor: pointer; padding-right: 24px; background: linear-gradient(45deg, transparent 50%, var(--hoard-tinta-2) 50%) calc(100% - 13px) 55%/4px 4px no-repeat, linear-gradient(-45deg, transparent 50%, var(--hoard-tinta-2) 50%) calc(100% - 9px) 55%/4px 4px no-repeat, linear-gradient(var(--hoard-tecla-alta), var(--hoard-tecla)); box-shadow: inset 0 1px 0 var(--hoard-filo), 0 0 0 1px var(--hoard-borde), var(--hoard-s1); }
+select.field option { background: var(--hoard-alza); color: var(--hoard-tinta); }
+.h input[type="checkbox"]:not(.h-int) { appearance: none; width: 15px; height: 15px; margin: 0; border-radius: var(--hoard-r1); flex: none; cursor: pointer; vertical-align: -2px; background: var(--hoard-pozo); box-shadow: inset 0 0 0 1px var(--hoard-tinta-off); }
+.h input[type="checkbox"]:not(.h-int):checked { background: var(--hoard-acento) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 15 15' fill='none' stroke='%231d1503' stroke-width='2'%3E%3Cpath d='m3.6 7.8 2.6 2.6 5.2-5.8'/%3E%3C/svg%3E"); box-shadow: none; }
+.h input[type="radio"] { accent-color: var(--hoard-acento); }
+.label { display: block; margin-bottom: 4px; color: var(--hoard-tinta-3); font-size: var(--hoard-f1); font-weight: 400; }
+.help { font-size: var(--hoard-f1); color: var(--hoard-tinta-2); }
 
-  .hist-bars { display: flex; align-items: flex-end; gap: 2px; height: 44px; }
-  .hist-bars > div { flex: 1; background: var(--accent-light); border-radius: 2px 2px 0 0; min-height: 1px; }
+/* Sections are told apart by a line, not by a box each. */
+.panel, .panel-white, .card, .stat-tile { background: none; border: 0; border-radius: 0; }
+.panel { padding: 12px 0; border-top: 1px solid var(--hoard-linea-suave); }
+.panel-white { padding: 10px 0; }
+.stat-tile { padding: 4px 24px 8px 0; } .stat-number { font-size: var(--hoard-f4); font-weight: 600; line-height: 26px; }
+.chip { display: inline-flex; align-items: center; height: 18px; padding: 0 6px; border-radius: var(--hoard-r1); font-size: var(--hoard-f0); line-height: 1; font-weight: 500; white-space: nowrap; color: var(--hoard-tinta-2); background: var(--hoard-pasar); box-shadow: inset 0 0 0 1px var(--hoard-linea-suave); }
+.chip-ok { color: var(--hoard-bien); } .chip-warn { color: var(--hoard-acento-tinta); background: var(--hoard-acento-velo); box-shadow: none; } .chip-danger { color: var(--hoard-peligro-tinta); background: var(--hoard-peligro-velo); box-shadow: none; } .chip-accent { color: var(--hoard-tinta); }
+.seg { display: inline-flex; min-height: var(--hoard-alto); padding: 2px; gap: 1px; border-radius: var(--hoard-r2); background: var(--hoard-pozo); box-shadow: inset 0 1px 2px rgba(0, 0, 0, .3), 0 1px 0 var(--hoard-linea-suave); }
+.seg button { border: 0; background: none; border-radius: var(--hoard-r1); min-height: 24px; padding: 0 10px; color: var(--hoard-tinta-2); cursor: pointer; font-weight: 500; }
+.seg button:hover { color: var(--hoard-tinta); }
+.seg button:is([aria-pressed="true"], [aria-selected="true"]) { color: var(--hoard-tinta); background: linear-gradient(var(--hoard-tecla-alta), var(--hoard-tecla)); box-shadow: inset 0 1px 0 var(--hoard-filo), 0 0 0 1px var(--hoard-borde); }
+.row { display: flex; align-items: center; gap: 12px; min-height: var(--hoard-fila); padding: 4px 0; border-top: 1px solid var(--hoard-linea-suave); } .row:first-child { border-top: 0; }
+.ng-page table { border-collapse: collapse; } .ng-page th { font-weight: 500; font-size: var(--hoard-f1); color: var(--hoard-tinta-3); }
+.divide-y > *, .border, .border-b, .border-t, .border-r, .border-l { border-color: var(--hoard-linea-suave); }
+.ng-page .rounded-md, .ng-page .rounded-lg, .ng-page .rounded { border-radius: var(--hoard-r2); }
+details > summary { cursor: pointer; font-weight: 500; }
 
-  .stat-tile { background: var(--white); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; }
-  .stat-number { font-size: 24px; font-weight: 700; line-height: 1.1; }
-
-  @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
-}
-
-/* ---- Hoard family chrome (the Writer's Hoard look) ---- */
-html { color-scheme: dark; }
-body { font-family: var(--hoard-font-sans); }
-h1, h2, h3 { color: var(--hoard-text); }
-main h1 { font-family: var(--hoard-font-serif); font-weight: 700; font-size: 30px; letter-spacing: 0; color: var(--hoard-text); }
-main header .help { font-size: 14px; color: var(--hoard-text-muted); }
-main h2 { font-weight: 600; }
-
-aside { background: var(--hoard-surface) !important; border-color: var(--hoard-border) !important; }
-aside > div:first-child { min-height: var(--hoard-header-h); padding-top: 0; padding-bottom: 0; border-bottom: 1px solid var(--hoard-border); }
-aside > div:first-child > span { width: 32px; height: 32px; border-radius: 8px; background: var(--hoard-accent) !important; color: var(--hoard-accent-ink) !important; font-family: var(--hoard-font-serif) !important; font-weight: 700; }
-aside > div:first-child .leading-tight > div:first-child { font-family: var(--hoard-font-serif); font-weight: 700; color: var(--hoard-accent); }
-aside > div:first-child .help { color: var(--hoard-text-dim); }
-aside nav { padding-top: 12px; }
-.nav-link { min-height: 40px; padding: 8px 12px; border-radius: var(--hoard-radius); font-size: 14px; font-weight: 500; color: var(--hoard-text-muted); }
-.nav-link:hover { background: var(--hoard-elevated); color: var(--hoard-text); }
-.nav-link[aria-current="page"] { background: var(--hoard-elevated); color: var(--hoard-text); font-weight: 600; }
-.nav-link[aria-current="page"] svg { color: var(--hoard-accent); }
-
-.panel, .panel-white, .card { background: var(--hoard-surface); border: 1px solid var(--hoard-border); border-radius: var(--hoard-radius-lg); }
-.card:hover, .panel:hover, .panel-white:hover { border-color: var(--hoard-border-hover); box-shadow: none; }
-.btn { background: transparent; border-color: var(--hoard-border); color: var(--hoard-text); border-radius: var(--hoard-radius); min-height: 36px; }
-.btn:hover { background: var(--hoard-elevated); }
-.btn-primary { background: var(--hoard-accent); border-color: var(--hoard-accent); color: var(--hoard-accent-ink); }
-.btn-primary:hover { background: var(--hoard-accent-strong); border-color: var(--hoard-accent-strong); }
-.btn-danger { background: transparent; border-color: var(--hoard-border); color: var(--danger-ink); }
-.btn-danger:hover { background: var(--danger-bg); border-color: var(--danger-line); }
-.btn-active { background: var(--hoard-elevated); border-color: var(--hoard-accent-line); color: var(--hoard-text); }
-.field { background: var(--hoard-sunken); border-radius: var(--hoard-radius); }
-.field:focus { outline: none; border-color: var(--hoard-accent); }
-select.field option { background: var(--hoard-surface); color: var(--hoard-text); }
-.chip { background: var(--hoard-elevated); border-radius: var(--hoard-radius-sm); color: var(--hoard-text-muted); }
-.chip-income, .chip-danger, .chip-warn, .chip-ok, .chip-accent, .chip-favorite, .chip-circle { border-radius: var(--hoard-radius-sm); }
-.table th { color: var(--hoard-text-dim); font-size: 12px; }
-.table tr:hover td { background: var(--hoard-elevated); }
-.circle-filter { background: transparent; color: var(--hoard-text-muted); }
-.toast { background: var(--hoard-elevated); color: var(--hoard-text); border: 1px solid var(--hoard-border); box-shadow: var(--hoard-shadow); }
-dialog { background: var(--hoard-surface); color: var(--hoard-text); border: 1px solid var(--hoard-border); border-radius: var(--hoard-radius-lg); box-shadow: var(--hoard-shadow); }
-dialog::backdrop { background: rgba(0, 0, 0, 0.6); }
-.bg-white { background-color: var(--hoard-surface) !important; }
-.divide-y > *, .border, .border-b, .border-t, .border-r, .border-l { border-color: var(--hoard-border); }
-
-aside > div:first-child > img { border-radius: 8px; }
-.seg { background: transparent; border-radius: var(--hoard-radius); }
-.seg button[aria-pressed="true"] { color: var(--hoard-accent-ink); }
-.grid-wrap, .stat-tile, .popover { background: var(--hoard-surface); border-color: var(--hoard-border); border-radius: var(--hoard-radius-lg); }
-.popover { box-shadow: var(--hoard-shadow); }
-.grid-head { background: var(--hoard-elevated); }
-.grid-head .grid-cell { color: var(--hoard-text-dim); }
-.chip-accent { color: var(--hoard-accent); }
-/* Chart text and grid follow the theme (specs ship dark-ink colours). */
-.vega-embed svg text { fill: var(--hoard-text-muted) !important; }
-.vega-embed svg .role-axis-grid line, .vega-embed svg .role-axis-grid path { stroke: var(--hoard-border) !important; }
-.vega-embed svg .role-axis-domain line, .vega-embed svg .role-axis-tick line { stroke: var(--hoard-border-hover) !important; }
-aside > div:first-child { gap: 10px; padding-left: 16px; padding-right: 10px; }
-aside > div:first-child .leading-tight > div:first-child { font-size: 14px; white-space: nowrap; letter-spacing: 0; }
-
-.pr-t th, .pr-t td { padding: 2px 8px; }
-.pr-t th:first-child, .pr-t td:first-child { padding-left: 0; }
-
-/* Business terms from the central memory: a discreet chip by the column name, its definition in a floating tip. */
-.term-badge { display: inline-block; max-width: 100%; margin-left: 6px; padding: 0 5px; border: 1px solid var(--hoard-accent-line); border-radius: var(--hoard-radius-sm); color: var(--hoard-accent); font-size: 10.5px; font-weight: 600; line-height: 16px; vertical-align: middle; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: help; }
-.term-badge:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--focus); }
-.grid-head .grid-cell { display: flex; align-items: center; gap: 6px; }
+.grid-wrap { border-top: 1px solid var(--hoard-linea); border-bottom: 1px solid var(--hoard-linea); overflow: auto; font-size: var(--hoard-f1); }
+.grid-head { display: flex; position: sticky; top: 0; z-index: 2; background: var(--hoard-alza); border-bottom: 1px solid var(--hoard-linea); }
+.grid-cell { flex: none; padding: 5px 10px; border-right: 1px solid var(--hoard-linea-suave); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.grid-head .grid-cell { display: flex; align-items: center; gap: 6px; font-weight: 600; cursor: pointer; user-select: none; }
 .grid-head-label { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.grid-row { display: flex; border-bottom: 1px solid var(--hoard-linea-suave); } .grid-row:hover { background: var(--hoard-pasar); }
+.popover { position: absolute; z-index: 30; min-width: 240px; padding: 12px; border-radius: var(--hoard-r3); background: var(--hoard-alza); box-shadow: inset 0 1px 0 var(--hoard-filo), var(--hoard-s3); }
+.hist-bars { display: flex; align-items: flex-end; gap: 1px; height: 44px; } .hist-bars > div { flex: 1; background: var(--ng-dato); min-height: 1px; }
+.recipe-step { display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px; text-align: left; }
+
+.version-comparison-table { width: 100%; min-width: 680px; font-size: var(--hoard-f1); } .version-comparison-table th, .version-comparison-table td { padding: 7px 8px; border-bottom: 1px solid var(--hoard-linea-suave); text-align: left; vertical-align: top; } .version-comparison-table th[scope="row"] { color: var(--hoard-tinta); overflow-wrap: anywhere; }
+.row-diff-columns { border: 0; padding: 8px 0; margin: 12px 0; min-width: 0; } .row-diff-columns legend { color: var(--hoard-tinta-3); font-size: var(--hoard-f1); padding: 0; }
+.row-diff-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; } .row-diff-side { min-width: 0; border-top: 1px solid var(--hoard-linea); padding-top: 10px; } .row-diff-scroll { overflow: auto; max-height: 430px; margin-top: 10px; }
+.row-diff-table { width: 100%; font-size: var(--hoard-f1); } .row-diff-table th, .row-diff-table td { padding: 6px 8px; border-bottom: 1px solid var(--hoard-linea-suave); text-align: left; min-width: 100px; max-width: 300px; overflow-wrap: anywhere; vertical-align: top; } .row-diff-table td { white-space: pre-wrap; }
+.pr-t th, .pr-t td { padding: 2px 8px; } .pr-t th:first-child, .pr-t td:first-child { padding-left: 0; }
+
+.vega-embed { width: 100%; } .vega-embed svg text { fill: var(--hoard-tinta-2) !important; font-family: var(--hoard-sans) !important; }
+.vega-embed svg :is(.role-axis-grid line, .role-axis-grid path) { stroke: var(--hoard-linea-suave) !important; } .vega-embed svg :is(.role-axis-domain line, .role-axis-tick line) { stroke: var(--hoard-tinta-off) !important; }
+
+.term-badge { display: inline-block; max-width: 100%; margin-left: 6px; padding: 0 5px; border-radius: var(--hoard-r1); color: var(--hoard-tinta-2); background: var(--hoard-pasar); font-size: var(--hoard-f0); line-height: 16px; vertical-align: middle; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: help; }
 .grid-head .term-badge { flex: none; max-width: 76px; margin-left: 0; }
-.term-tip { position: fixed; z-index: 60; padding: 8px 10px; background: var(--hoard-elevated); color: var(--hoard-text); border: 1px solid var(--hoard-border-hover); border-radius: var(--hoard-radius); box-shadow: var(--hoard-shadow); font-size: 12px; line-height: 1.45; white-space: normal; pointer-events: none; }
-.grid-head .grid-cell .term-badge { font-weight: 600; }
+.term-tip { position: fixed; z-index: 70; padding: 8px 10px; border-radius: var(--hoard-r3); background: var(--hoard-alza); color: var(--hoard-tinta); box-shadow: inset 0 1px 0 var(--hoard-filo), var(--hoard-s3); font-size: var(--hoard-f1); line-height: 1.45; pointer-events: none; }
+[data-hoard-arrived] { outline: 2px solid var(--hoard-acento); outline-offset: -2px; scroll-margin-block: 7rem 2rem; }
 
-/* «Related across the family»: the shared element titles its section with --hoard-font-serif (Cinzel here, the brand's
-   display face), while the sections around it on the dataset page use the app's sans. Its own variables take the sans. */
-.family-related hoard-related { --hoard-font-serif: var(--hoard-font-sans); }
-
-[data-hoard-arrived] {
-  outline: 2px solid var(--accent);
-  outline-offset: 3px;
-  scroll-margin-block: 7rem 2rem;
+@media (max-width: 760px) {
+  .ng-burger { display: inline-flex; } .ng-modules, .ng-find .h-tecl { display: none; } .ng-find { width: auto; flex: 1; height: 36px; } .h-app > .h-barra > .h-crece { display: none; }
+  .h-lateral .h-fila { height: 42px; } .ng-side-head { height: 34px; } .ng-tables { flex: 0 1 auto; max-height: 44%; }
+  .ng-wide { display: none; } .ng-tools { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .ng-search { width: 130px; flex: none; } .ng-tools > * { flex: none; } .ng-tools > .h-crece { display: none; }
+  .ng-formula { height: 44px; } .ng-formula-place { min-width: 0; max-width: 110px; } .ng-formula-text { height: 40px; } .ng-offers { left: 8px; top: 46px; width: calc(100% - 16px); }
+  .h-app > .h-inspector[data-open] { display: flex; grid-area: c; z-index: 6; border: 0; background: var(--hoard-base); } .ng-side-close { display: block; }
+  .ng-review { left: 8px; right: 8px; bottom: 8px; transform: none; flex-wrap: wrap; max-width: none; } .ng-review-words { flex: 1 0 100%; margin: 0 0 6px; } .ng-review > .h-btn { flex: 1; }
+  .ng-link { flex-wrap: wrap; } .ng-link .h-crece { flex: 1 0 100%; } .ng-link em { display: block; margin: 0; } .ng-review-strip { flex-wrap: wrap; } .ng-review-strip .h-crece { flex: 1 0 100%; white-space: normal; }
+  .ng-page { padding: 12px 12px 72px; } .btn-sm, .seg button { min-height: 40px; height: 40px; } .row-diff-grid { grid-template-columns: minmax(0, 1fr); } .ng-th-more { opacity: 1; width: 26px; height: 30px; }
+  .ng-column dl { gap: 8px 16px; } .ng-values .h-fila { height: 40px; } .ng-recipe li > .h-btn { width: 40px; opacity: 1; } .ng-toast { bottom: 12px; }
 }
+
+/* ---- fields of a step ---- */
+.ng-pick { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: 4px; justify-items: stretch; }
+.ng-pick > .btn { justify-self: start; }
+.ng-pick-row { display: flex; align-items: center; gap: 2px; min-height: 26px; padding-left: 8px; border-radius: var(--hoard-r2); background: var(--hoard-pasar); } .ng-pick-row .h-crece { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ng-metric { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 28px; gap: 4px; padding-bottom: 6px; } .ng-metric > input { grid-column: 1 / 3; }
+.ng-key { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 28px; gap: 4px; }
+.ng-hand > summary { color: var(--hoard-tinta-3); font-size: var(--hoard-f1); font-weight: 400; } .ng-hand textarea { margin-top: 4px; font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: var(--hoard-f1); }
+@media (min-width: 761px) { .ng-page .ng-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
