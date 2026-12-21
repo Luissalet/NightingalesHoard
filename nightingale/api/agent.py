@@ -31,4 +31,5 @@ router = make_agent_router(
     token_fn=lambda request: services(request).token,
     instructions=AGENT_INSTRUCTIONS,
     app_name="nightingale",
+    proposals=lambda request: request.app.state.proposals,
 )

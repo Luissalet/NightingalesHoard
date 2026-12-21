@@ -299,9 +299,11 @@ def create_runtime(*, name, product, root, data_dir, specs, factory, port):
     @app.post("/api/agent/call")
     async def call(request: Request):
         authorize(request)
-        return await dispatch(await request.json())
+        # The caller's mode, proposal, session and trace travel with the call.
+        carried = {k: v for k, v in request.headers.items() if k.startswith("x-")}
+        return await dispatch(await request.json(), carried)
 
-    async def dispatch(payload):
+    async def dispatch(payload, carried=None):
         tool, args = payload.get("name"), payload.get("arguments") or {}
         if tool == link_health["name"]:
             if payload.get("arguments") not in (None, {}):
@@ -314,11 +316,14 @@ def create_runtime(*, name, product, root, data_dir, specs, factory, port):
         if tool not in by_name:
             raise HTTPException(404, "Unknown tool")
         module = modules[by_name[tool]["module"]]
+        if tool == "table_open" and module.app is None:
+            # Someone sent a table here on purpose: the module it needs is turned on, like its switch would.
+            await toggle_module(module.spec["id"], Toggle(enabled=True))
         module_token_file = module.data_dir / "mcp-token"
         module_token = module_token_file.read_text(encoding="utf-8").strip() if module_token_file.exists() else ""
         payload = {**payload, "name": by_name[tool].get("native_name", tool)}
         response = await module.request("POST", "/api/agent/call", json=payload,
-                                        headers={"Host": f"127.0.0.1:{port}", "Authorization": "Bearer " + module_token})
+                                        headers={**(carried or {}), "Host": f"127.0.0.1:{port}", "Authorization": "Bearer " + module_token})
         body = response.json()
         if module.spec["id"] == "calculation" and response.is_success and isinstance(body, dict) and body.get("id"):
             native_name = payload["name"]
@@ -334,6 +339,15 @@ def create_runtime(*, name, product, root, data_dir, specs, factory, port):
     install_copilot(app, product, str(data_dir), app_name=name, inject=False)
 
     app.mount("/static", StaticFiles(directory=root / "web"), name="static")
+
+    # The family looks for an app's things, tables and proposals at its root; here they belong to the data module.
+    from nightingale.hoard_link import fam_gestures
+    fam_gestures.install_fastapi(app, app_id=product, name=name, root=root.parent)
+
+    @app.api_route("/api/family/{path:path}", methods=["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD"])
+    async def family_route(path: str):
+        from .native_response import NativeResponse
+        return NativeResponse(module_for("data"), "api/family/" + path, name=name, product=product, on_quit=persist)
 
     @app.api_route("/{key}/{path:path}", methods=["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"])
     async def module_route(key: str, path: str, request: Request):

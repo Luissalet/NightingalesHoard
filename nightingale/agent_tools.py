@@ -13,7 +13,7 @@ from pydantic import BaseModel, Field
 
 from .hoard_link import agentkit
 from .hoard_link.agentkit import Empty, Tool, ann as _ann, cap_result
-from . import family_delivery, figure_delivery, handoff, open_uri
+from . import family_delivery, figure_delivery, handoff, open_uri, recipes, tables
 from .services import Services
 from .texts import use_lang
 
@@ -161,7 +161,36 @@ class UndoArgs(BaseModel):
 
 class RecipeArgs(BaseModel):
     dataset: str
-    action: Literal["show", "export", "replay"] = "show"
+    action: Literal["show", "export", "replay", "edit", "remove", "move"] = Field(
+        "show", description="show (each step has its step_id), export as SQL, replay on the refreshed source; or change one step of the "
+                            "history, wherever it is: edit (params), remove, or move it (after). The later steps are built again; if one no "
+                            "longer works, nothing changes.")
+    step: Optional[str] = Field(None, description="edit/remove/move: the step_id, or the step's number.")
+    params: Optional[dict[str, Any]] = Field(None, description="action=edit: the parameters to change, e.g. {\"expr\": \"amount * 1.21\"}; null takes one out.")
+    after: Optional[str] = Field(None, description="action=move: the step it goes behind; omit for the first place.")
+
+
+class CellsArgs(BaseModel):
+    dataset: str
+    cells: list[dict[str, Any]] = Field(default_factory=list, max_length=5000, description=(
+        "{row, column, value, reason?}. row: the value of the id column when the table has one, else the row number from 1. Numbers may use a "
+        "decimal comma and dates day/month/year; null or an empty text clears the cell."))
+    insert: list[dict[str, Any]] = Field(default_factory=list, max_length=5000, description="New rows: {values: {column: value}, after?: row}; without after they go at the end.")
+    delete: list[Any] = Field(default_factory=list, max_length=5000, description="Rows to take out.")
+
+
+class TableOpenArgs(BaseModel):
+    uri: Optional[str] = Field(None, max_length=2048, description="The thing that holds the table: hoard://<app>/<type>/<id>.")
+    path: Optional[str] = Field(None, max_length=300, description="Which of its tables, when it has several (the answer lists them). Empty: the largest.")
+    name: Optional[str] = Field(None, max_length=200, description="Name for the dataset; by default, the thing's title.")
+    file: Optional[str] = Field(None, description="The table as a file (CSV, XLSX, JSON, Parquet): used without uri, or when the app cannot be read row by row.")
+    title: Optional[str] = Field(None, max_length=200, description="Title of the material, when it comes as a file.")
+    origin: Optional[dict[str, Any]] = Field(None, description="{uri, revision} of the thing the file came from; the same as uri.")
+
+
+class TableReturnArgs(BaseModel):
+    dataset: str
+    summary: Optional[str] = Field(None, max_length=500, description="What the changes are for, in one sentence.")
 
 
 class DatasetQuery(BaseModel):
@@ -539,7 +568,31 @@ def _run_undo(s: Services, a: UndoArgs) -> dict:
 
 
 def _run_recipe(s: Services, a: RecipeArgs) -> dict:
-    return s.recipe(a.dataset, a.action)
+    if a.action not in ("edit", "remove", "move"):
+        return s.recipe(a.dataset, a.action)
+    if not a.step:
+        raise ValueError("say which step: its step_id or its number (data_recipe action=show)")
+    params = None
+    if a.action == "edit":
+        steps = recipes.steps_of(s, s._dataset_row(a.dataset))
+        now = next((x["params"] for x in steps if a.step in (x["id"], str(x["version"]))), {})
+        params = {k: v for k, v in {**now, **(a.params or {})}.items() if v is not None}
+    out = recipes.change_step(s, a.dataset, a.step, a.action, params=params, after=a.after, source="agent")
+    out.pop("previous", None)
+    return out
+
+
+def _run_cells(s: Services, a: CellsArgs) -> dict:
+    if not (a.cells or a.insert or a.delete):
+        raise ValueError("give cells, insert or delete")
+    out = recipes.edit_cells(s, a.dataset, a.cells, a.insert, a.delete, source="agent")
+    out.pop("previous", None)
+    return out
+
+
+def _run_table_open(s: Services, a: TableOpenArgs) -> dict:
+    uri = a.uri or (a.origin or {}).get("uri") or ""
+    return tables.open_table(s, uri, a.path or "", a.name or "", a.file or "", a.title or "", source="agent")
 
 
 def _run_query(s: Services, a: QueryArgs) -> dict:
@@ -1415,9 +1468,23 @@ TOOLS: list[Tool] = [
     Tool("data_undo", "Move a dataset to an earlier (undo) or later (redo) version (write, non-destructive).\n"
          "Sinónimos: deshacer, rehacer, volver a la versión anterior.",
          UndoArgs, _ann(False, False, True), _run_undo),
-    Tool("data_recipe", "Show, export as SQL, or replay a dataset's recorded step history (a pipeline).\n"
-         "Sinónimos: receta de limpieza, exportar sql, volver a ejecutar el pipeline, linaje.",
+    Tool("data_recipe", "Show, export or replay a dataset's steps, or change, remove or move one (a formula, a filter).\n"
+         "Sinónimos: receta de limpieza, cambiar una fórmula, quitar un paso, exportar sql, volver a ejecutar el pipeline, linaje.",
          RecipeArgs, _ann(False, False, False), _run_recipe),
+    Tool("data_cells", "Write values straight into cells, add rows or take rows out (write; one undoable step).\n"
+         "For a rule that applies to many rows use data_transform (derive, replace, cast).\n"
+         "Sinónimos: editar celdas, corregir un valor, añadir filas, borrar filas, rellenar a mano.",
+         CellsArgs, _ann(False, False, False), _run_cells),
+    Tool("table_open", "Open the table inside a thing of any app of the family as a dataset that remembers where it lives.\n"
+         "Work on it with the data_* tools and send it back with table_return. Opening it again brings the new rows if nothing was changed here.\n"
+         "Sinónimos: abrir la tabla de otra app, traer movimientos, catálogo o lista como hoja.",
+         TableOpenArgs, _ann(False, False, False), _run_table_open),
+    Tool("table_changes", "What a dataset changes in the table it came from: cells, new rows and rows taken out.\n"
+         "Sinónimos: qué ha cambiado en la tabla, diferencias con el origen.",
+         DatasetArgs, _ann(True), lambda s, a: tables.changes(s, a.dataset)),
+    Tool("table_return", "Send a table back to its app as a proposal: the person keeps or discards each cell there (write).\n"
+         "Sinónimos: devolver la tabla a su sitio, proponer los cambios en la app de origen.",
+         TableReturnArgs, _ann(False, False, False), lambda s, a: tables.send_back(s, a.dataset, a.summary or "", source="agent")),
     Tool("data_query", "Run one read-only SQL SELECT over registered dataset views (DuckDB dialect).\n"
          "Sinónimos: consulta sql, ejecutar select, preguntar con sql.",
          QueryArgs, _ann(True), _run_query),
@@ -1589,10 +1656,11 @@ TOOLS: list[Tool] = [
          "Sinónimos: relato, historia con los datos, hallazgos, contar lo que dicen los datos, narrativa, "
          "story, findings, narrative.",
          StoryBuildArgs, _ann(False, False, False), _run_story_build, capped=False),
-    Tool("story_get", "Saved findings, figures, charts, queries, sample row citations, source status and any version comparison. Leer un relato.\n"
+    Tool("story_get", "A saved story: findings, figures, charts, queries, cited rows and source status. Leer un relato.\n"
          "Sinónimos: ver relato, abrir historia, hallazgos guardados, story.",
          StoryGetArgs, _ann(True), _run_story_get, capped=False),
-    Tool("story_refresh", "Recalculate on current data as a new story. Compare findings with the saved story, "
+    Tool("story_refresh", "Recalculate a story on current data as a new one. Recalcular un relato.\n"
+         "Compare findings with the saved story, "
          "keeping the original edits and row citations in place.\n"
          "Sinónimos: actualizar relato, comparar versiones, recalcular, refresh story.",
          StoryGetArgs, _ann(False, False, False), _run_story_refresh, capped=False),

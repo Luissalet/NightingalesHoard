@@ -1295,7 +1295,7 @@
   },
   {
     "name": "data_recipe",
-    "description": "Show, export as SQL, or replay a dataset's recorded step history (a pipeline).\nSinónimos: receta de limpieza, exportar sql, volver a ejecutar el pipeline, linaje.",
+    "description": "Show, export or replay a dataset's steps, or change, remove or move one (a formula, a filter).\nSinónimos: receta de limpieza, cambiar una fórmula, quitar un paso, exportar sql, volver a ejecutar el pipeline, linaje.",
     "annotations": {
       "readOnlyHint": false,
       "destructiveHint": false,
@@ -1310,19 +1310,276 @@
         },
         "action": {
           "default": "show",
+          "description": "show (each step has its step_id), export as SQL, replay on the refreshed source; or change one step of the history, wherever it is: edit (params), remove, or move it (after). The later steps are built again; if one no longer works, nothing changes.",
           "enum": [
             "show",
             "export",
-            "replay"
+            "replay",
+            "edit",
+            "remove",
+            "move"
           ],
           "title": "Action",
           "type": "string"
+        },
+        "step": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "edit/remove/move: the step_id, or the step's number.",
+          "title": "Step"
+        },
+        "params": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "action=edit: the parameters to change, e.g. {\"expr\": \"amount * 1.21\"}; null takes one out.",
+          "title": "Params"
+        },
+        "after": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "action=move: the step it goes behind; omit for the first place.",
+          "title": "After"
         }
       },
       "required": [
         "dataset"
       ],
       "title": "RecipeArgs",
+      "type": "object"
+    },
+    "module": "data"
+  },
+  {
+    "name": "data_cells",
+    "description": "Write values straight into cells, add rows or take rows out (write; one undoable step).\nFor a rule that applies to many rows use data_transform (derive, replace, cast).\nSinónimos: editar celdas, corregir un valor, añadir filas, borrar filas, rellenar a mano.",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "properties": {
+        "dataset": {
+          "title": "Dataset",
+          "type": "string"
+        },
+        "cells": {
+          "description": "{row, column, value, reason?}. row: the value of the id column when the table has one, else the row number from 1. Numbers may use a decimal comma and dates day/month/year; null or an empty text clears the cell.",
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "maxItems": 5000,
+          "title": "Cells",
+          "type": "array"
+        },
+        "insert": {
+          "description": "New rows: {values: {column: value}, after?: row}; without after they go at the end.",
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "maxItems": 5000,
+          "title": "Insert",
+          "type": "array"
+        },
+        "delete": {
+          "description": "Rows to take out.",
+          "items": {},
+          "maxItems": 5000,
+          "title": "Delete",
+          "type": "array"
+        }
+      },
+      "required": [
+        "dataset"
+      ],
+      "title": "CellsArgs",
+      "type": "object"
+    },
+    "module": "data"
+  },
+  {
+    "name": "table_open",
+    "description": "Open the table inside a thing of any app of the family as a dataset that remembers where it lives.\nWork on it with the data_* tools and send it back with table_return. Opening it again brings the new rows if nothing was changed here.\nSinónimos: abrir la tabla de otra app, traer movimientos, catálogo o lista como hoja.",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "properties": {
+        "uri": {
+          "anyOf": [
+            {
+              "maxLength": 2048,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The thing that holds the table: hoard://<app>/<type>/<id>.",
+          "title": "Uri"
+        },
+        "path": {
+          "anyOf": [
+            {
+              "maxLength": 300,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Which of its tables, when it has several (the answer lists them). Empty: the largest.",
+          "title": "Path"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Name for the dataset; by default, the thing's title.",
+          "title": "Name"
+        },
+        "file": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The table as a file (CSV, XLSX, JSON, Parquet): used without uri, or when the app cannot be read row by row.",
+          "title": "File"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "maxLength": 200,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Title of the material, when it comes as a file.",
+          "title": "Title"
+        },
+        "origin": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "{uri, revision} of the thing the file came from; the same as uri.",
+          "title": "Origin"
+        }
+      },
+      "title": "TableOpenArgs",
+      "type": "object"
+    },
+    "module": "data"
+  },
+  {
+    "name": "table_changes",
+    "description": "What a dataset changes in the table it came from: cells, new rows and rows taken out.\nSinónimos: qué ha cambiado en la tabla, diferencias con el origen.",
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "properties": {
+        "dataset": {
+          "title": "Dataset",
+          "type": "string"
+        }
+      },
+      "required": [
+        "dataset"
+      ],
+      "title": "DatasetArgs",
+      "type": "object"
+    },
+    "module": "data"
+  },
+  {
+    "name": "table_return",
+    "description": "Send a table back to its app as a proposal: the person keeps or discards each cell there (write).\nSinónimos: devolver la tabla a su sitio, proponer los cambios en la app de origen.",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "properties": {
+        "dataset": {
+          "title": "Dataset",
+          "type": "string"
+        },
+        "summary": {
+          "anyOf": [
+            {
+              "maxLength": 500,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "What the changes are for, in one sentence.",
+          "title": "Summary"
+        }
+      },
+      "required": [
+        "dataset"
+      ],
+      "title": "TableReturnArgs",
       "type": "object"
     },
     "module": "data"
@@ -4853,7 +5110,7 @@
   },
   {
     "name": "story_get",
-    "description": "Saved findings, figures, charts, queries, sample row citations, source status and any version comparison. Leer un relato.\nSinónimos: ver relato, abrir historia, hallazgos guardados, story.",
+    "description": "A saved story: findings, figures, charts, queries, cited rows and source status. Leer un relato.\nSinónimos: ver relato, abrir historia, hallazgos guardados, story.",
     "annotations": {
       "readOnlyHint": true,
       "destructiveHint": false,
@@ -4879,7 +5136,7 @@
   },
   {
     "name": "story_refresh",
-    "description": "Recalculate on current data as a new story. Compare findings with the saved story, keeping the original edits and row citations in place.\nSinónimos: actualizar relato, comparar versiones, recalcular, refresh story.",
+    "description": "Recalculate a story on current data as a new one. Recalcular un relato.\nCompare findings with the saved story, keeping the original edits and row citations in place.\nSinónimos: actualizar relato, comparar versiones, recalcular, refresh story.",
     "annotations": {
       "readOnlyHint": false,
       "destructiveHint": false,
@@ -5094,6 +5351,418 @@
       ],
       "title": "AskArgs",
       "type": "object"
+    },
+    "module": "data"
+  },
+  {
+    "name": "proposal_open",
+    "description": "Start a proposal: from here on the writes of this session are kept apart as changes and the person keeps or discards each one. uri is hoard://nightingale/dataset/<id>. Finish with proposal_ready.\nAbrir una propuesta de cambios sin tocar los datos.",
+    "inputSchema": {
+      "type": "object",
+      "required": [
+        "uri",
+        "request"
+      ],
+      "properties": {
+        "uri": {
+          "type": "string",
+          "description": "What the proposal is about."
+        },
+        "request": {
+          "type": "string",
+          "description": "What the person asked for, in their words."
+        },
+        "title": {
+          "type": "string"
+        },
+        "changes": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 200,
+          "description": "The changes, all stored or none.",
+          "items": {
+            "type": "object",
+            "required": [
+              "path"
+            ],
+            "properties": {
+              "path": {
+                "type": "string",
+                "description": "The place, by ids: title, slides/<id>/notes."
+              },
+              "after": {
+                "description": "The new value; for a quoted passage, the text that replaces it."
+              },
+              "quote": {
+                "type": "string",
+                "description": "Only this passage of the text, copied exactly."
+              },
+              "op": {
+                "type": "string",
+                "enum": [
+                  "set",
+                  "insert",
+                  "delete"
+                ]
+              },
+              "position": {
+                "type": "object",
+                "description": "For a new item: {\"after\": <id of the item before it> | null}."
+              },
+              "reason": {
+                "type": "string",
+                "description": "Why, in one sentence for the person."
+              },
+              "depends_on": {
+                "type": "array",
+                "items": {},
+                "description": "Changes that have to be kept first (id, number or ref)."
+              },
+              "ref": {
+                "type": "string",
+                "description": "A name for this change, for depends_on in the same call."
+              },
+              "uri": {
+                "type": "string",
+                "description": "Another thing of this app, when it is not the proposal's."
+              },
+              "split": {
+                "type": "boolean",
+                "description": "false keeps a long text as one change instead of one per sentence."
+              }
+            }
+          }
+        }
+      }
+    },
+    "x-common": "proposals",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "module": "data"
+  },
+  {
+    "name": "proposal_add",
+    "description": "Add changes to a proposal: a value, a quoted passage of a text, a new item or one to take out.\nAñadir cambios a una propuesta.",
+    "inputSchema": {
+      "type": "object",
+      "required": [
+        "proposal",
+        "changes"
+      ],
+      "properties": {
+        "proposal": {
+          "type": "string",
+          "description": "The proposal's id."
+        },
+        "changes": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 200,
+          "description": "The changes, all stored or none.",
+          "items": {
+            "type": "object",
+            "required": [
+              "path"
+            ],
+            "properties": {
+              "path": {
+                "type": "string",
+                "description": "The place, by ids: title, slides/<id>/notes."
+              },
+              "after": {
+                "description": "The new value; for a quoted passage, the text that replaces it."
+              },
+              "quote": {
+                "type": "string",
+                "description": "Only this passage of the text, copied exactly."
+              },
+              "op": {
+                "type": "string",
+                "enum": [
+                  "set",
+                  "insert",
+                  "delete"
+                ]
+              },
+              "position": {
+                "type": "object",
+                "description": "For a new item: {\"after\": <id of the item before it> | null}."
+              },
+              "reason": {
+                "type": "string",
+                "description": "Why, in one sentence for the person."
+              },
+              "depends_on": {
+                "type": "array",
+                "items": {},
+                "description": "Changes that have to be kept first (id, number or ref)."
+              },
+              "ref": {
+                "type": "string",
+                "description": "A name for this change, for depends_on in the same call."
+              },
+              "uri": {
+                "type": "string",
+                "description": "Another thing of this app, when it is not the proposal's."
+              },
+              "split": {
+                "type": "boolean",
+                "description": "false keeps a long text as one change instead of one per sentence."
+              }
+            }
+          }
+        }
+      }
+    },
+    "x-common": "proposals",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "module": "data"
+  },
+  {
+    "name": "proposal_ready",
+    "description": "Hand the proposal to the person, with one sentence on what it does.\nEntregar la propuesta para que se decida.",
+    "inputSchema": {
+      "type": "object",
+      "required": [
+        "proposal"
+      ],
+      "properties": {
+        "proposal": {
+          "type": "string",
+          "description": "The proposal's id."
+        },
+        "summary": {
+          "type": "string"
+        }
+      }
+    },
+    "x-common": "proposals",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "module": "data"
+  },
+  {
+    "name": "proposal_list",
+    "description": "List the proposals waiting for a decision, or those of one thing.\nVer las propuestas pendientes.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "uri": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string",
+          "description": "open, ready, closed, withdrawn (several with commas)."
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        }
+      }
+    },
+    "x-common": "proposals",
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "module": "data"
+  },
+  {
+    "name": "proposal_get",
+    "description": "Read a proposal with its changes, checked against the data as it is now.\nLeer una propuesta con sus cambios.",
+    "inputSchema": {
+      "type": "object",
+      "required": [
+        "proposal"
+      ],
+      "properties": {
+        "proposal": {
+          "type": "string",
+          "description": "The proposal's id."
+        }
+      }
+    },
+    "x-common": "proposals",
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "module": "data"
+  },
+  {
+    "name": "proposal_decide",
+    "description": "Keep or discard changes when the person says which ones. Keeping writes them.\nConservar o descartar cambios.",
+    "inputSchema": {
+      "type": "object",
+      "required": [
+        "proposal"
+      ],
+      "properties": {
+        "proposal": {
+          "type": "string",
+          "description": "The proposal's id."
+        },
+        "keep": {
+          "description": "Change ids or their numbers, or \"all\".",
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "integer"
+                  }
+                ]
+              }
+            },
+            {
+              "type": "string",
+              "enum": [
+                "all"
+              ]
+            }
+          ]
+        },
+        "discard": {
+          "description": "Change ids or their numbers, or \"all\".",
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "integer"
+                  }
+                ]
+              }
+            },
+            {
+              "type": "string",
+              "enum": [
+                "all"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "x-common": "proposals",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "module": "data"
+  },
+  {
+    "name": "proposal_undo",
+    "description": "Take back a decision: the last one, or that of the given changes.\nDeshacer una decisión.",
+    "inputSchema": {
+      "type": "object",
+      "required": [
+        "proposal"
+      ],
+      "properties": {
+        "proposal": {
+          "type": "string",
+          "description": "The proposal's id."
+        },
+        "changes": {
+          "description": "Change ids or their numbers, or \"all\".",
+          "anyOf": [
+            {
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "integer"
+                  }
+                ]
+              }
+            },
+            {
+              "type": "string",
+              "enum": [
+                "all"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "x-common": "proposals",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "module": "data"
+  },
+  {
+    "name": "proposal_document",
+    "description": "Read a thing as its changes address it: its tables (lists whose rows have an id, with path and columns) and, if it is short, the whole document. With path, the rows of that table or the value there. Call it before proposal_add to know the places. uri is hoard://nightingale/dataset/<id>.\nLeer una cosa con sus sitios y sus tablas.",
+    "inputSchema": {
+      "type": "object",
+      "required": [
+        "uri"
+      ],
+      "properties": {
+        "uri": {
+          "type": "string",
+          "description": "The thing."
+        },
+        "path": {
+          "type": "string",
+          "description": "A table (\"rows\") or any place (\"slides/01KB/title\"). Empty: the outline."
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "First row."
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000,
+          "description": "Rows, 200 by default."
+        }
+      }
+    },
+    "x-common": "proposals",
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
     },
     "module": "data"
   },

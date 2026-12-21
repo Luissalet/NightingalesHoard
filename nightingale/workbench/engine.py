@@ -321,6 +321,10 @@ class Engine:
         with self._lock:
             return [r[0] for r in self._conn.execute(f"DESCRIBE {q(table_name)}").fetchall()]
 
+    def column_types(self, table_name: str) -> dict[str, str]:
+        with self._lock:
+            return {r[0]: r[1] for r in self._conn.execute(f"DESCRIBE {q(table_name)}").fetchall()}
+
     def row_count(self, table_name: str) -> int:
         with self._lock:
             return int(self._conn.execute(f"SELECT COUNT(*) FROM {q(table_name)}").fetchone()[0])
@@ -449,7 +453,7 @@ class Engine:
     def apply_step(self, prev_table: str, new_table: str, op: str, params: dict,
                     resolve_dataset_table) -> tuple[str, int, list[dict]]:
         columns = self.table_columns(prev_table)
-        ctx = StepContext(prev_table=prev_table, columns=columns, resolve_dataset_table=resolve_dataset_table)
+        ctx = StepContext(prev_table=prev_table, columns=columns, resolve_dataset_table=resolve_dataset_table, types=self.column_types(prev_table))
         select_sql = build_step_sql(op, ctx, params)
         row_count, out_columns = self.materialize(new_table, select_sql)
         return select_sql, row_count, out_columns
@@ -458,7 +462,7 @@ class Engine:
                       n: int = 20) -> dict:
         columns = self.table_columns(prev_table)
         prev_count = self.row_count(prev_table)
-        ctx = StepContext(prev_table=prev_table, columns=columns, resolve_dataset_table=resolve_dataset_table)
+        ctx = StepContext(prev_table=prev_table, columns=columns, resolve_dataset_table=resolve_dataset_table, types=self.column_types(prev_table))
         select_sql = build_step_sql(op, ctx, params)
         with self._lock:
             try:

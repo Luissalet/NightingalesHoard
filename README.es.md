@@ -29,12 +29,23 @@ La app incluye dos módulos activables, Datos y Cálculo. Ambos están desactiva
 ### Limpieza y transformación
 - 22 tipos de paso: filtrar, seleccionar, quitar, renombrar, convertir tipo, rellenar nulos, quitar duplicados, derivar, dividir columna, operaciones de texto, reemplazar, intervalos (por número o con límites explícitos), partes de fecha, agrupar (editor visual de agregaciones), pivotar, despivotar, unir, concatenar, ordenar, muestrear, ventana (lag/lead, sumas y medias móviles) y SQL directo.
 - Todo paso se puede previsualizar antes de aplicarlo; aplicar crea una versión nueva.
-- Deshacer, rehacer y un panel de receta desde el que se abren las versiones guardadas. Aplicar un paso después de deshacer sustituye el historial de rehacer. La receta se exporta como script SQL ejecutable.
+- La receta es una lista que se edita: cambia, mueve o quita cualquier paso y los siguientes se calculan otra vez. Si alguno deja de valer, no cambia nada. Deshacer, rehacer, abrir una versión guardada o exportar la receta como un script SQL ejecutable.
+- Se escribe en las celdas como en una hoja: valores, bloques pegados, filas nuevas y filas eliminadas. Los números admiten coma decimal y las fechas, día/mes/año. Las ediciones seguidas son un solo paso, que se conserva al actualizar la fuente si la celda sigue teniendo allí el mismo valor.
+- Fórmulas en la barra de encima de la cuadrícula. Mientras se escribe una fórmula, un filtro u otro paso, la cuadrícula enseña el antes y el después de cada celda, las filas que se irían y las columnas nuevas.
+- Cuadrícula con orden, búsqueda, ancho de columnas, selección de un rango con recuento, suma y media, y copiar y pegar. Ordenar y buscar no añaden pasos.
 - Uniones con pares de columnas exactos y comprobación de coincidencias antes de aplicar.
 - Comparación de dos versiones por perfil de columnas o por filas (solo en A / solo en B, contando filas repetidas).
 - Frecuencias por columna con recuentos y porcentajes exactos, paginadas.
 - Rejilla de datos formateada según el tipo de columna y el idioma de la interfaz, con el valor original a un paso con el ratón.
 - Exportación de una versión a CSV, JSON, Parquet o XLSX, o de varios conjuntos como hojas de un XLSX nuevo con totales opcionales. En un XLSX importado, los cambios de celdas se guardan en una copia del libro original con las mismas dimensiones de hoja, también si se actualizan varias hojas. Si `data_export` devuelve un token de deshacer, pásalo a `data_export_undo` mientras los archivos exportados sigan coincidiendo con esa revisión.
+
+### Tablas de otras apps
+- Abre la lista que hay dentro de una cosa de cualquier app de la familia (las diapositivas de una presentación, los movimientos de un mes) con `table_open`, desde **Buscar o hacer** en esa app o soltándola aquí. El conjunto recuerda dónde vive.
+- Trabaja con ella como con cualquier otra y pulsa **Devolver cambios**: su app recibe una propuesta con las celdas, las filas nuevas y las filas quitadas, y allí se conserva o se descarta cada una. **Traer lo nuevo** vuelve a leer la tabla y repite la receta.
+- Las columnas que no existen en el original y los valores anidados se quedan aquí. Una tabla cuyos pasos ya no dejan una fila por id no puede volver.
+
+### Propuestas
+- Un agente puede trabajar en modo propuesta (`X-Hoard-Mode: propose`): lo que cambiaría en las celdas (`data_cells`), los pasos (`data_transform`) o las fórmulas (`data_recipe` con `edit`) se guarda aparte. Los cambios se ven en su celda y en la fórmula, con **Conservar** y **Descartar** uno a uno (A, X, J, K, Z).
 
 ### Reglas de calidad
 - Nueve tipos de regla: no nulo, único, valores aceptados, rango, expresión regular, número de filas, frescura, integridad referencial y SQL personalizado.

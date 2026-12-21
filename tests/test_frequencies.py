@@ -54,8 +54,8 @@ def test_http_agent_full_page_and_static_catalog(client):
     catalog = json.loads(catalog_path.read_text(encoding='utf-8'))
     frozen_data = [
         {key: value for key, value in tool.items() if key != 'module'}
-        for tool in catalog if tool['module'] == 'data'
+        for tool in catalog if tool['module'] == 'data' and 'x-common' not in tool
     ]
     live_data = tool_catalog()
     assert frozen_data == live_data
-    assert len(catalog) == len(live_data) + 20  # Calculation tools shipped alongside Data.
+    assert len(catalog) == len(live_data) + 20 + 8  # Calculation tools and the common proposal_* tools shipped alongside Data.

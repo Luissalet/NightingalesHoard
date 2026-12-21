@@ -9,10 +9,10 @@ from pathlib import Path
 
 from fastapi import FastAPI
 
-from . import __version__, applang, knowledge_status
+from . import __version__, applang, branch, family_materials, knowledge_status
 from .api import ROUTERS
 from .config import Config
-from .hoard_link import fam_open, family
+from .hoard_link import fam_open, fam_proposals, family
 from .hoard_link.copilot import install_copilot
 from .hoard_link.guard import install_guard
 from .hoard_link.service import health_router, install_error_handlers, install_pwa, install_spa
@@ -36,10 +36,12 @@ def create_app(config: Config | None = None, services: Services | None = None) -
         try:
             yield
         finally:
+            app.state.proposals.close()
             await asyncio.to_thread(svc.stop)
 
     app = FastAPI(title="Nightingale's Hoard", version=__version__, lifespan=lifespan, docs_url=None, redoc_url=None)
     app.state.config = config
+    app.state.proposals = branch.build(app, config.data_dir)
 
     install_guard(app, port_getter=lambda: config.port, allowed_env="NIGHTINGALE_ALLOWED_HOSTS", allowed_hosts=config.allowed_hosts)
     install_error_handlers(app)  # one {"error", "code"} envelope: HTTP errors, validation, AppError, 500
@@ -52,6 +54,8 @@ def create_app(config: Config | None = None, services: Services | None = None) -
     # Family links: hoard:// addresses in stories and dashboard panels become «app · title» links. Mounted in the data
     # module, so the page reaches them at /data/api/family/open and /data/api/family/uri-links.js.
     fam_open.install_fastapi(app)
+    fam_proposals.install_fastapi(app, app.state.proposals)
+    family_materials.install(app)
     install_pwa(app, name="Nightingale's Hoard", short_name="Nightingale", theme="#7a1f4a", background="#fff6fa", cache="nightingale-hoard",
                 lang="en", static_dir=STATIC_DIR, version=__version__)
     # The Faustus panel on every page (relay, launcher, injection). Explicit because family.configure runs in the

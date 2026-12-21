@@ -15,7 +15,7 @@ the exported recipe script.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from difflib import get_close_matches
 from typing import Any, Callable
 
@@ -68,6 +68,7 @@ class StepContext:
     prev_table: str
     columns: list[str]
     resolve_dataset_table: Callable[[str], str]  # dataset name -> its current version's table name
+    types: dict[str, str] = field(default_factory=dict)  # column -> SQL type, when the engine knows them
 
 
 # ---------------------------------------------------------------------------
@@ -184,6 +185,60 @@ def _derive(ctx: StepContext, p: dict) -> str:
         parts = [f"({expr}) AS {q(name)}" if c == name else q(c) for c in ctx.columns]
         return f"SELECT {', '.join(parts)} FROM {q(ctx.prev_table)}"
     return f"SELECT *, ({expr}) AS {q(name)} FROM {q(ctx.prev_table)}"
+
+
+def _edit(ctx: StepContext, p: dict) -> str:
+    """Values written by hand. A row goes by its position (from 1) or, with ``key``, by the value of that column; a cell with
+    ``was`` is only written while it still holds that text, so a refreshed source is not overwritten blindly."""
+    key, cells, inserts, deletes = p.get("key"), p.get("cells") or [], p.get("insert") or [], p.get("delete") or []
+    named = [*(c.get("column") for c in cells), *(c for i in inserts for c in (i.get("values") or {})), *([key] if key else [])]
+    missing = sorted({str(c) for c in named if c not in ctx.columns})
+    if missing:
+        _unknown_columns(ctx.columns, missing)
+
+    def row(value: Any) -> str:
+        if key:
+            return f"CAST({q(key)} AS VARCHAR) = {lit(str(value))}"
+        try:
+            return f"__rn = {int(value)}"
+        except (TypeError, ValueError) as error:
+            raise StepError(f"{value!r} is not a row number") from error
+
+    def value_sql(column: str, value: Any) -> str:
+        kind = ctx.types.get(column, "")
+        if value is None:
+            return "NULL"
+        if kind == "VARCHAR":
+            return lit(value if isinstance(value, str) else str(value))
+        if isinstance(value, float) and kind.endswith(("INT", "INTEGER")):
+            return f"CAST({lit(value)} AS DOUBLE)"               # a decimal in a column of whole numbers widens it
+        return lit(value)
+
+    by_column: dict[str, list[str]] = {}
+    for cell in cells:
+        column = cell["column"]
+        test = row(cell.get("row"))
+        if "was" in cell:
+            test += f" AND CAST({q(column)} AS VARCHAR) IS NOT DISTINCT FROM {lit(cell['was'])}"
+        by_column.setdefault(column, []).append(f"WHEN {test} THEN {value_sql(column, cell.get('value'))}")
+    parts = [f"CASE {' '.join(by_column[c])} ELSE {q(c)} END AS {q(c)}" if c in by_column else q(c) for c in ctx.columns]
+    names = ", ".join(q(c) for c in ctx.columns)
+    base = f"(SELECT *, row_number() OVER () AS __rn FROM {q(ctx.prev_table)})"
+    where = f" WHERE NOT ({' OR '.join(row(d) for d in deletes)})" if deletes else ""
+    if not inserts:
+        return f"SELECT {', '.join(parts)} FROM {base}{where}"
+    unions = []
+    for i, new in enumerate(inserts):
+        values = new.get("values") or {}
+        if "after" not in new:
+            place = f"1e15 + {i}"
+        elif new["after"] is None:
+            place = f"0.5 + {i} * 1e-6"
+        else:
+            place = f"COALESCE((SELECT MIN(__rn) FROM {base} WHERE {row(new['after'])}), 1e15) + 0.5 + {i} * 1e-6"
+        cast = ", ".join(f"CAST({value_sql(c, values.get(c))} AS {ctx.types[c]})" if c in ctx.types else value_sql(c, values.get(c)) for c in ctx.columns)
+        unions.append(f"SELECT {cast}, {place}")
+    return f"SELECT {names} FROM (SELECT {', '.join(parts)}, CAST(__rn AS DOUBLE) AS __ord FROM {base}{where} UNION ALL {' UNION ALL '.join(unions)}) ORDER BY __ord"
 
 
 def _split_column(ctx: StepContext, p: dict) -> str:
@@ -462,6 +517,7 @@ STEP_BUILDERS: dict[str, Callable[[StepContext, dict], str]] = {
     "sample": _sample,
     "window": _window,
     "sql": _sql_step,
+    "edit": _edit,
 }
 
 STEP_KINDS = tuple(STEP_BUILDERS)
@@ -492,6 +548,11 @@ STEP_PARAM_GUIDANCE: dict[str, dict[str, Any]] = {
     "sample": {"required_any": ["n", "frac"], "optional": ["seed"], "defaults": {"seed": 42}, "example": {"n": 100, "seed": 42}},
     "window": {"required": ["fn", "order_by"], "conditional_required": {"fn=lag|lead|rolling_mean|rolling_sum": ["column"]}, "optional": ["column", "offset", "window_size", "partition_by", "new_column"], "defaults": {"offset": 1, "window_size": 3, "partition_by": []}, "choices": {"fn": ["lag", "lead", "rolling_mean", "rolling_sum", "row_number", "rank"]}, "shapes": {"order_by": "array<string>", "partition_by": "array<string>", "column": "string (required for lag, lead, rolling_mean, rolling_sum)"}, "example": {"fn": "lag", "column": "amount", "order_by": ["date"]}},
     "sql": {"required": ["sql"], "optional": [], "example": {"sql": "SELECT * FROM __prev__ WHERE amount > 0"}},
+    "edit": {"required_any": ["cells", "insert", "delete"], "optional": ["key"],
+             "shapes": {"cells": "array<{row: row number from 1, or the value of key, column: string, value: any, was?: string (written only while the cell still holds it)}>",
+                        "insert": "array<{values: object, after?: row (omit for the end, null for the start)}>", "delete": "array<row>"},
+             "operation_notes": {"prefer": "data_cells checks the values and joins consecutive edits in one step."},
+             "example": {"cells": [{"row": 3, "column": "amount", "value": 12.5}]}},
 }
 
 

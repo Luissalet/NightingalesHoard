@@ -5,11 +5,14 @@ import tempfile
 
 from fastapi.testclient import TestClient
 from nightingale.agent_tools import tool_catalog
+from nightingale.hoard_link.fam_proposals import Proposals
 from laplaces_hoard.api import create_app
 
 
 def main():
-    catalog = [{**tool, "module": "data"} for tool in tool_catalog()]
+    shelf = Proposals(".", app="nightingale")
+    shelf.kind("dataset", load=lambda *_: None, apply=lambda *_: None)
+    catalog = [{**tool, "module": "data"} for tool in [*tool_catalog(), *shelf.catalog()]]
     names = {tool["name"] for tool in catalog}
     with tempfile.TemporaryDirectory(prefix="nightingale-catalog-") as temp:
         with TestClient(create_app(Path(temp)), base_url="http://127.0.0.1:8812") as client:

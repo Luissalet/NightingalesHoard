@@ -185,11 +185,15 @@ CREATE TABLE IF NOT EXISTS published_figures (
 """
 
 
+#: migration 5: the name of a step, which stays when its table is built again (empty: ``v<id>`` of the version).
+_STEP_ID = "ALTER TABLE versions ADD COLUMN step_id TEXT NOT NULL DEFAULT '';"
+
+
 def connect(data_dir: Path) -> sqlkit.Database:
     """Open (and migrate) the metadata database in ``data_dir``. Databases made before the shared layer have no
     ``schema_version`` table: the one migration is idempotent (``CREATE ... IF NOT EXISTS``), so they open unchanged."""
     return sqlkit.Database(Path(data_dir) / "nightingale-meta.sqlite",
-                           migrations=[_SCHEMA, _ACTIONS_SCHEMA, _STORY_SCHEMA, _HANDOFF_SCHEMA], foreign_keys=True)
+                           migrations=[_SCHEMA, _ACTIONS_SCHEMA, _STORY_SCHEMA, _HANDOFF_SCHEMA, _STEP_ID], foreign_keys=True)
 
 
 def now_iso() -> str:
@@ -219,6 +223,9 @@ class Meta:
             "INSERT INTO sources (name, kind, path, options_json, incremental_key, created_at) VALUES (?,?,?,?,?,?)",
             (name, kind, path, json.dumps(options), incremental_key, now_iso()),
         ).lastrowid
+
+    def set_source_options(self, source_id: int, options: dict) -> None:
+        self.db.execute("UPDATE sources SET options_json=? WHERE id=?", (json.dumps(options), source_id))
 
     def touch_source(self, source_id: int) -> None:
         self.db.execute("UPDATE sources SET last_refreshed_at=? WHERE id=?", (now_iso(), source_id))
@@ -253,12 +260,12 @@ class Meta:
 
     # ---- versions ----
     def add_version(self, dataset_id: int, version: int, parent_version: int | None, op: str,
-                     params: dict, sql: str, table_name: str, row_count: int, columns: list[dict]) -> int:
+                     params: dict, sql: str, table_name: str, row_count: int, columns: list[dict], step_id: str = "") -> int:
         return self.db.execute(
             "INSERT INTO versions (dataset_id, version, parent_version, op, params_json, sql, table_name, "
-            "row_count, columns_json, created_at) VALUES (?,?,?,?,?,?,?,?,?,?)",
+            "row_count, columns_json, created_at, step_id) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
             (dataset_id, version, parent_version, op, json.dumps(params), sql, table_name, row_count,
-             json.dumps(columns), now_iso()),
+             json.dumps(columns), now_iso(), step_id),
         ).lastrowid
 
     def get_version(self, dataset_id: int, version: int) -> Optional[sqlite3.Row]:

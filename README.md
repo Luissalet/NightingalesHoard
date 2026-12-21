@@ -29,11 +29,21 @@ The app bundles two switchable modules, Data and Calculation. Both are off on a 
 ### Clean and transform
 - 22 step kinds: filter, select, drop, rename, cast, fill nulls, drop duplicates, derive, split column, text operations, replace, bin (bin count or explicit intervals), date parts, group (visual aggregation editor), pivot, unpivot, join, union, sort, sample, window (lag/lead, rolling sums and means) and raw SQL.
 - Every step can be previewed before it is applied; applying creates a new version.
-- Undo, redo and a recipe panel where saved versions can be opened. Applying a step after undo replaces the redo history. The recipe exports as a runnable SQL script.
+- The recipe is a list you can edit: change, move or remove any step and the later ones are worked out again. If one no longer applies, nothing changes. Undo, redo, open a saved version, or export the recipe as a runnable SQL script.
+- Write in the cells as in a sheet: values, pasted blocks, new rows and deleted rows. Numbers take a decimal comma and dates day/month/year. Consecutive edits are one step, kept when the source is refreshed if the cell still holds the same value there.
+- Formulas in the bar over the grid. While a formula, a filter or any other step is being written, the grid shows each cell before and after, the rows that would go and the new columns.
 - Joins with exact column pairs and a match check before applying.
 - Compare two versions by column profile, or by rows (only A / only B, with repeated rows counted).
 - Column frequencies with exact counts and percentages, paged.
-- Data grid formatted by column type and interface language, with the raw value one hover away.
+- Data grid with sorting, search, column widths, range selection with count, sum and mean, and copy and paste. Sorting and searching do not add steps.
+
+### Tables of other apps
+- Open the list inside a thing of any app of the family (the slides of a deck, the entries of a month) with `table_open`, from **Search or do** in that app, or by dropping it here. The dataset remembers where it lives.
+- Work on it like on any other, then **Send changes back**: its app receives a proposal with exactly the cells, new rows and removed rows, and there each one is kept or discarded. **Bring what is new** reads the table again and replays the recipe.
+- Columns that do not exist in the original, and nested values, stay here. A table whose steps no longer leave one row per id cannot go back.
+
+### Proposals
+- An agent can work in propose mode (`X-Hoard-Mode: propose`): what it would change in cells (`data_cells`), steps (`data_transform`) or formulas (`data_recipe` with `edit`) is kept apart. The changes are shown in their cells and in the formula, with **Keep** and **Discard** one by one (A, X, J, K, Z).
 - Export a version as CSV, JSON, Parquet or XLSX, or several datasets as sheets of a new XLSX with optional totals. For imported XLSX files, export changed cells into a copy of the original workbook with the same sheet dimensions, including updates across several sheets. If `data_export` returns an undo token, pass it to `data_export_undo` while the exported files still match that revision.
 
 ### Quality rules

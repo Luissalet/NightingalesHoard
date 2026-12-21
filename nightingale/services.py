@@ -46,7 +46,7 @@ from .lab import pipeline as lab_pipeline
 from .lab import registry as lab_registry
 from .lab import report as lab_report_mod
 from .lab import tuning as lab_tuning
-from . import hoard_source
+from . import hoard_source, recipes, tables
 from .workbench import ask as ask_engine
 from .workbench.charts import ChartSpec, render_png, run_chart, to_vega_lite
 from .workbench.engine import DataError, Engine, MAX_CELL_CHARS, q, slugify_name
@@ -586,7 +586,7 @@ class Services:
                 p = Path(path)
                 # capture the recorded recipe (every step up to the current tip) before wiping history --
                 # `fresh`, re-read under the lock, so a step applied while this call was queued isn't lost
-                old_steps = [{"op": v["op"], "params": _json.loads(v["params_json"])}
+                old_steps = [{"op": v["op"], "params": _json.loads(v["params_json"]), "id": recipes.step_id(v)}
                               for v in self.meta.list_versions(fresh["id"])
                               if v["op"] != "ingest" and v["version"] <= fresh["current_version"]]
                 if kind in ("csv", "tsv", "txt"):
@@ -595,6 +595,9 @@ class Services:
                     result = self.engine.ingest_parquet(p)
                 elif kind in ("json", "ndjson", "jsonl"):
                     result = self.engine.ingest_json(p, options)
+                elif kind == "table":
+                    result, options = tables.read_again(self, options)
+                    self.meta.set_source_options(source_row["id"], options)
                 elif kind == "hoard":
                     fetched = hoard_source.fetch(hoard_source.resolve_spec(None, options.get("app"), options.get("tool"), options.get("args"),
                                                                             options.get("list_path"), options))
@@ -645,7 +648,7 @@ class Services:
                     except (DataError, StepError):
                         break  # a step no longer applies to the refreshed shape: stop replay here, keep what worked
                     self.meta.add_version(fresh["id"], new_version, current_version, step["op"],
-                                            step["params"], select_sql, new_table_v, rc, cols)
+                                            step["params"], select_sql, new_table_v, rc, cols, step_id=step["id"])
                     self.meta.set_current_version(fresh["id"], new_version)
                     current_version = new_version
                     replayed += 1
@@ -1000,7 +1003,7 @@ class Services:
         import json as _json
 
         steps = [{"version": v["version"], "op": v["op"], "params": _json.loads(v["params_json"]),
-                   "row_count": v["row_count"], "created_at": v["created_at"]}
+                   "row_count": v["row_count"], "created_at": v["created_at"], "step_id": recipes.step_id(v)}
                   for v in versions if v["version"] <= dataset_row["current_version"]]
         if action == "show":
             return {"dataset": dataset_row["name"], "current_version": dataset_row["current_version"], "steps": steps}
