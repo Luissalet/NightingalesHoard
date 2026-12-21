@@ -99,18 +99,35 @@ The app bundles two switchable modules, Data and Calculation. Both are off on a 
 
 Requires Python 3.11+ and Node 22.13+ for building the browser interfaces. Build Data from the repository root. To rebuild the included Calculation interface, use `fusion/calculation-ui`.
 
-```bash
+Windows:
+
+```powershell
+git clone https://github.com/Luissalet/NightingalesHoard.git
+cd NightingalesHoard
 python -m venv venv
-venv/bin/pip install -r requirements.txt      # Windows: venv\Scripts\pip install -r requirements.txt
-venv/bin/pip install -r requirements-lab.txt  # optional Lab extras
+venv\Scripts\python -m pip install -r requirements.txt
 npm install
 npm run build
-# Optional, to rebuild the included Calculation interface
-cd fusion/calculation-ui
+venv\Scripts\python -m nightingale --demo   # http://127.0.0.1:5189
+```
+
+Linux and macOS:
+
+```sh
+git clone https://github.com/Luissalet/NightingalesHoard.git
+cd NightingalesHoard
+python3 -m venv venv
+venv/bin/python -m pip install -r requirements.txt
 npm install
 npm run build
-cd ../..
-venv/bin/python -m nightingale --demo         # Windows: venv\Scripts\python -m nightingale --demo
+venv/bin/python -m nightingale --demo   # http://127.0.0.1:5189
+```
+
+The Lab extras (about 2 GB) are installed separately, with `pip install -r requirements-lab.txt` in the same environment. The Calculation interface comes built. To rebuild it:
+
+```sh
+npm --prefix fusion/calculation-ui install
+npm --prefix fusion/calculation-ui run build
 ```
 
 Open the URL printed at startup (normally `http://127.0.0.1:5189`). In Functions, enable Data (`/data/`) or Calculation (`/calculation/`). The module interfaces offer Spanish and English in Settings. `--demo` uses `data-demo/` by default and loads fictional samples when a module is enabled. Omit the flag to use the normal data folder.

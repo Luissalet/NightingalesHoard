@@ -99,18 +99,35 @@ La app incluye dos módulos activables, Datos y Cálculo. Ambos están desactiva
 
 Requiere Python 3.11+ y Node 22.13+ para compilar las interfaces web. Compila Datos desde la raíz del repositorio. Para volver a compilar la interfaz de Cálculo incluida, usa `fusion/calculation-ui`.
 
-```bash
+Windows:
+
+```powershell
+git clone https://github.com/Luissalet/NightingalesHoard.git
+cd NightingalesHoard
 python -m venv venv
-venv/bin/pip install -r requirements.txt      # Windows: venv\Scripts\pip install -r requirements.txt
-venv/bin/pip install -r requirements-lab.txt  # extras opcionales de Lab
+venv\Scripts\python -m pip install -r requirements.txt
 npm install
 npm run build
-# Opcional, para volver a compilar la interfaz de Cálculo incluida
-cd fusion/calculation-ui
+venv\Scripts\python -m nightingale --demo   # http://127.0.0.1:5189
+```
+
+Linux y macOS:
+
+```sh
+git clone https://github.com/Luissalet/NightingalesHoard.git
+cd NightingalesHoard
+python3 -m venv venv
+venv/bin/python -m pip install -r requirements.txt
 npm install
 npm run build
-cd ../..
-venv/bin/python -m nightingale --demo         # Windows: venv\Scripts\python -m nightingale --demo
+venv/bin/python -m nightingale --demo   # http://127.0.0.1:5189
+```
+
+Los extras de Lab (unos 2 GB) se instalan aparte, con `pip install -r requirements-lab.txt` en el mismo entorno. La interfaz de Cálculo ya va compilada. Para volver a compilarla:
+
+```sh
+npm --prefix fusion/calculation-ui install
+npm --prefix fusion/calculation-ui run build
 ```
 
 Abre la URL que aparece al arrancar (normalmente `http://127.0.0.1:5189`). En Funciones, activa Datos (`/data/`) o Cálculo (`/calculation/`). Los ajustes de los módulos permiten elegir español o inglés. `--demo` usa `data-demo/` por defecto y carga ejemplos inventados al activar un módulo. Omite la opción para usar la carpeta de datos habitual.
