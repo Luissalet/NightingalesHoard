@@ -141,6 +141,6 @@ def test_open_relays_the_hub(client, ontology, monkeypatch):
     assert ontology.count() == 0                 # opening asks the ontology nothing
 
 
-def test_the_dataset_view_places_related_after_the_recipe():
-    page = (ROOT / "client/src/pages/DatasetsPage.jsx").read_text(encoding="utf-8")
-    assert page.index("<RecipePanel") < page.index("{showsRelated(ontology) && <FamilyRelated")
+def test_the_dataset_view_has_related_next_to_the_recipe():
+    page = (Path(__file__).parents[1] / "client" / "src" / "pages" / "TablePage.jsx").read_text(encoding="utf-8")
+    assert page.index('["recipe",') < page.index('["related",') and "<FamilyRelated key=" in page
