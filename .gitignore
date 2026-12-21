@@ -25,3 +25,11 @@ requirements.in
 .impeccable/
 OBJETIVOS.md
 PENDIENTES.md
+
+# Local notes, run output and databases: never published
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+.agora/
