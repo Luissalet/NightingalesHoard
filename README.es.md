@@ -130,6 +130,13 @@ npm --prefix fusion/calculation-ui install
 npm --prefix fusion/calculation-ui run build
 ```
 
+Los extras de Lab (unos 2 GB) se instalan aparte, con `pip install -r requirements-lab.txt` en el mismo entorno. La interfaz de Cálculo ya va compilada. Para volver a compilarla:
+
+```sh
+npm --prefix fusion/calculation-ui install
+npm --prefix fusion/calculation-ui run build
+```
+
 Abre la URL que aparece al arrancar (normalmente `http://127.0.0.1:5189`). En Funciones, activa Datos (`/data/`) o Cálculo (`/calculation/`). Los ajustes de los módulos permiten elegir español o inglés. `--demo` usa `data-demo/` por defecto y carga ejemplos inventados al activar un módulo. Omite la opción para usar la carpeta de datos habitual.
 
 - `python scripts/launch.py` abre la app en el navegador y la arranca si hace falta. `python -m nightingale` solo abre el navegador con `--browser`.
