@@ -197,14 +197,16 @@ def _split_column(ctx: StepContext, p: dict) -> str:
     return f"SELECT *, {extras} FROM {q(ctx.prev_table)}"
 
 
+_WORDS = r"[\p{L}\p{M}]+|[^\p{L}\p{M}]+"
+_STARTS_WITH_A_LETTER = r"^\p{L}"
 _TEXT_OPS = {
     "trim": lambda c: f"TRIM({c})",
     "upper": lambda c: f"UPPER({c})",
     "lower": lambda c: f"LOWER({c})",
     "title": lambda c: (
         f"array_to_string(list_transform(regexp_extract_all({c}, "
-        f"{lit(r'[\p{L}\p{M}]+|[^\p{L}\p{M}]+')}), "
-        f"lambda token: CASE WHEN regexp_matches(token, {lit(r'^\p{L}')}) "
+        f"{lit(_WORDS)}), "
+        f"lambda token: CASE WHEN regexp_matches(token, {lit(_STARTS_WITH_A_LETTER)}) "
         "THEN upper(substr(token, 1, 1)) || lower(substr(token, 2)) ELSE token END), '')"
     ),
     "strip_accents": lambda c: f"strip_accents({c})",
