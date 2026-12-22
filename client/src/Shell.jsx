@@ -29,7 +29,7 @@ export default function Shell({ page, route, pages, children }) {
         <nav className="ng-modules" aria-label={es ? "Funciones" : "Modules"}>
           <a aria-current="true" href="/data/">{es ? "Datos" : "Data"}</a>
           {(!modules || modules.some((m) => m.id === "calculation" && m.enabled)) && <a href="/calculation/">{es ? "Cálculo" : "Calculation"}</a>}
-          <a href="/">{es ? "Funciones" : "Functions"}</a>
+          <a href="/functions">{es ? "Funciones" : "Functions"}</a>
         </nav>
         <span className="h-crece" />
         <button type="button" className="ng-find" onClick={() => window.hoardGestures?.palette?.({})}><Icon d="M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM20 20l-4.6-4.6" size={15} /><span className="h-crece">{es ? "Buscar o hacer" : "Search or do"}</span><kbd className="h-tecl">Ctrl K</kbd></button>

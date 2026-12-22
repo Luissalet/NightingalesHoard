@@ -14,7 +14,7 @@ DuckDB almacena los datos del banco de trabajo y SQLite guarda los metadatos (fu
 
 Cada transformación aplicada crea una versión materializada. Deshacer vuelve a una versión anterior. Para las fuentes compatibles, actualizar reconstruye el historial a partir de los datos nuevos y reproduce los pasos hasta la versión seleccionada. Se detiene en el primer paso que ya no se puede aplicar.
 
-La app incluye dos módulos activables, Datos y Cálculo. Ambos están desactivados en una instalación nueva y guardan su estado. Activa el que necesites desde Funciones. Cálculo funciona por separado y abre su propio catálogo DuckDB en la primera operación con un conjunto de datos. Para consultar el banco de trabajo de Datos, hay que activarlo.
+La app incluye dos módulos activables, Datos y Cálculo. Ambos están desactivados en una instalación nueva y guardan su estado. Activa el que necesites desde Funciones; desde entonces la app abre en él, y Datos, en la tabla que cambió la última. Cálculo funciona por separado y abre su propio catálogo DuckDB en la primera operación con un conjunto de datos. Para consultar el banco de trabajo de Datos, hay que activarlo.
 
 ## Qué hace
 

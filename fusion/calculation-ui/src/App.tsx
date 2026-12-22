@@ -40,7 +40,7 @@ export default function App() {
         <button className="h-btn h-btn-0 h-btn-i menu-btn" onClick={() => setSidebarOpen((s) => !s)} aria-label={lang === "es" ? "Secciones" : "Sections"} aria-expanded={sidebarOpen}><Menu size={18} /></button>
         <a className="ng-brand" href="/calculation/"><i className="h-canal" /><b>Nightingale</b></a>
         <nav className="ng-modules" aria-label={lang === "es" ? "Funciones" : "Modules"}>
-          <a href="/data/">{lang === "es" ? "Datos" : "Data"}</a><a href="/calculation/" aria-current="true">{lang === "es" ? "Cálculo" : "Calculation"}</a><a href="/">{lang === "es" ? "Funciones" : "Functions"}</a>
+          <a href="/data/">{lang === "es" ? "Datos" : "Data"}</a><a href="/calculation/" aria-current="true">{lang === "es" ? "Cálculo" : "Calculation"}</a><a href="/functions">{lang === "es" ? "Funciones" : "Functions"}</a>
         </nav>
       </header>
       <aside className="h-lateral h-panel" id="sections">

@@ -118,6 +118,14 @@ export default function App() {
     return () => clearInterval(timer);
   }, [refreshDatasets]);
 
+  // Opened without saying which table: the one that changed last. Said once in the address, so it does not jump when another changes.
+  useEffect(() => {
+    if (route.page !== "datasets" || route.param || !datasets.length) return;
+    const last = datasets.reduce((a, b) => ((b.updated_at || "") > (a.updated_at || "") ? b : a));
+    const query = window.location.hash.split("?")[1];
+    window.location.replace(`#/datasets/${encodeURIComponent(last.name)}${query ? `?${query}` : ""}`);
+  }, [route.page, route.param, datasets]);
+
   useCopilotRefresh(refreshDatasets); // the agent may have ingested, cleaned or deleted datasets
 
   const notify = useCallback((message, action) => setToast({ message, action }), []);

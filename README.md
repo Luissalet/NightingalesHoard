@@ -14,7 +14,7 @@ DuckDB stores workbench data and SQLite stores metadata (sources, versions, qual
 
 Each applied transform creates a materialised version. Undo switches to an earlier version. For supported sources, refresh rebuilds the version history from the fresh data and replays the steps up to the selected version. It stops at the first step that no longer applies.
 
-The app bundles two switchable modules, Data and Calculation. Both are off on a fresh install and their settings persist. Enable the module you need from Functions. Calculation can run independently, with its own DuckDB catalogue opened on the first dataset operation. Queries targeting the Data workbench require Data to be enabled.
+The app bundles two switchable modules, Data and Calculation. Both are off on a fresh install and their settings persist. Enable the module you need from Functions; from then on the app opens on it, and Data on the table that changed last. Calculation can run independently, with its own DuckDB catalogue opened on the first dataset operation. Queries targeting the Data workbench require Data to be enabled.
 
 ## What it does
 

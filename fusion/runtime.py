@@ -364,7 +364,16 @@ def create_runtime(*, name, product, root, data_dir, specs, factory, port):
         return JSONResponse(body, status_code=response.status_code)
 
     @app.get("/")
-    async def index():
+    async def index(resume: str = ""):
+        """The work comes first: the module that is on. The page of the modules opens here only when nothing is on, or when
+        an address waits for its module."""
+        on = next((key for key in ("data", "calculation") if module_for(key).app is not None), None)
+        if on and not resume:
+            return RedirectResponse(f"/{on}/", status_code=307)
+        return FileResponse(root / "web" / "index.html")
+
+    @app.get("/functions")
+    async def functions():
         return FileResponse(root / "web" / "index.html")
 
     from nightingale.hoard_link.copilot import install_copilot

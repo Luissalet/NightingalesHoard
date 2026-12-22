@@ -26,6 +26,19 @@ def test_an_address_of_a_module_that_is_off_is_kept_for_after_turning_it_on(tmp_
         assert client.get("/data/datasets/ventas?version=2", follow_redirects=False).status_code == 200
 
 
+def test_the_app_opens_at_its_work_and_functions_has_its_own_address(tmp_path):
+    app = create_app(Config(data_dir=tmp_path))
+    with TestClient(app, base_url="http://127.0.0.1:5189") as client:
+        where = lambda: client.get("/", follow_redirects=False)
+        assert where().status_code == 200                                    # nothing on: the modules
+        assert client.put("/api/modules/calculation", json={"enabled": True}).status_code == 200
+        assert where().headers["location"] == "/calculation/"
+        assert client.put("/api/modules/data", json={"enabled": True}).status_code == 200
+        assert where().headers["location"] == "/data/"
+        assert 'id="modules"' in client.get("/functions", follow_redirects=False).text
+        assert client.get("/?resume=%2Fdata%2F", follow_redirects=False).status_code == 200
+
+
 def test_the_controls_page_opens_the_kept_address_only_inside_this_server():
     script = (WEB / "app.js").read_text(encoding="utf-8")
     assert "get('resume')" in script and "location.replace(resume.target)" in script
