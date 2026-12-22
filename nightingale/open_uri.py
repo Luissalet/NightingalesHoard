@@ -116,7 +116,7 @@ def resolve(services: Any, uri: Any, locator: Any = None) -> dict[str, Any]:
         path = f"#/datasets/{_enc(row['name'])}"
         if loc.startswith("revision:"):
             version_id = loc.removeprefix("revision:")
-            version = meta.db.one("SELECT id FROM versions WHERE dataset_id=? AND id=?", (row["id"], version_id))
+            version = meta.get_revision(version_id, row["id"])
             if version is None:
                 raise OpenError(404, "not_found", "this dataset revision is no longer available")
             path += f"?revision={version['id']}"

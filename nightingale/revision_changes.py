@@ -16,7 +16,7 @@ def changes(services, dataset, revision_id, offset=0):
     offset = max(0, offset)
     with services._dataset_lock(ds["id"]):
         db = services.meta.db
-        after = db.one("SELECT * FROM versions WHERE dataset_id=? AND id=?", (ds["id"], revision_id))
+        after = services.meta.get_revision(revision_id, ds["id"])
         if after is None:
             raise NotFoundError("This dataset revision is no longer available")
         key = json.loads(after["params_json"]).get("row_key") if after["op"] == "ingest" else None

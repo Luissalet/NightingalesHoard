@@ -102,7 +102,7 @@ def _restore_selection(services, figure):
         return
     except Exception:
         pass
-    version = services.meta.db.one("SELECT * FROM versions WHERE id=?", (int(figure["source"]["revision"]),))
+    version = services.meta.get_revision(int(figure["source"]["revision"]))
     if version is None:
         raise NotFoundError("the source revision of this figure no longer exists")
     spec = ChartSpec.from_dict(figure["spec"])

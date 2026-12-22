@@ -82,7 +82,7 @@ def figure_status(services, figure):
     replaced = services.meta.db.one(
         "SELECT id FROM published_figures WHERE json_extract(payload_json, '$.replaces.uri')=? ORDER BY rowid DESC LIMIT 1",
         (figure["ref"]["uri"],))
-    version = services.meta.db.one("SELECT * FROM versions WHERE id=?", (int(figure["source"]["revision"]),))
+    version = services.meta.get_revision(int(figure["source"]["revision"]))
     return {**figure_state(services, figure), "table": _table_revision(services, version), "sent": _sent(services, figure),
             "replaced_by": f"hoard://nightingale/figure/{replaced['id']}" if replaced else None}
 

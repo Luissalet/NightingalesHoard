@@ -83,8 +83,7 @@ def set_steps(services, name: str, steps: Sequence[Mapping[str, Any]], source: s
                 for _step, temp, *_rest in built:
                     services.engine.drop_table(temp)
                 raise
-            for dropped in services.meta.delete_versions_after(fresh["id"], number):
-                services.engine.drop_table(dropped["table_name"])
+            services.retire(services.meta.delete_versions_after(fresh["id"], number))
             names: dict[str, str] = {}
             parent = number
             for step, temp, sql, rows, columns in built:

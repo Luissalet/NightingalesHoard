@@ -303,7 +303,7 @@ class Services:
             with self._dataset_lock(dataset_row["id"]):
                 if self.meta.get_dataset_by_id(dataset_row["id"]) is None:
                     return {"ok": True, "deleted": name, "dependents": deps, "_log_summary": f"deleted {name!r}"}
-                for v in self.meta.list_versions(dataset_row["id"]):
+                for v in [*self.meta.list_versions(dataset_row["id"]), *self.meta.list_kept_versions(dataset_row["id"])]:
                     self.engine.drop_table(v["table_name"])
                 self.engine.drop_view(name)
                 self.meta.delete_dataset(dataset_row["id"])
@@ -550,8 +550,7 @@ class Services:
                 self.engine.drop_table(result.table_name)
                 raise NotFoundError(f"dataset {dataset_row['name']!r} no longer exists")
             current = self._version_row(fresh)
-            for dropped in self.meta.delete_versions_after(fresh["id"], current["version"]):
-                self.engine.drop_table(dropped["table_name"])
+            self.retire(self.meta.delete_versions_after(fresh["id"], current["version"]))
             new_version = max(r["version"] for r in self.meta.list_versions(fresh["id"])) + 1
             table = f"ds_{fresh['id']}_v{new_version}"
             self.engine.rename_table(result.table_name, table)
@@ -567,6 +566,33 @@ class Services:
         summary["new_version"] = new_version
         summary["_log_summary"] = f"re-ingested {row['name']!r} from {extra['from']}: v{new_version}, {result.row_count} rows"
         return summary
+
+    def retire(self, versions) -> None:
+        """Drop the tables of versions that are no longer part of a history. The ones another app holds figures of (handed
+        over, or the source of a published figure) are kept aside, so that the rows it cites still open."""
+        published = self.meta.published_revisions() if versions else set()
+        for v in versions:
+            if v["handed_at"] or str(v["id"]) in published:
+                kept = f"ds_{v['dataset_id']}_r{v['id']}"
+                try:
+                    self.engine.materialize(kept, f'SELECT * FROM "{v["table_name"]}"')
+                except DataError:           # its table is already gone: nothing to keep
+                    log.warning("the table of revision %s could not be kept", v["id"])
+                else:
+                    for old in self.meta.keep_version(v, kept):
+                        self.engine.drop_table(old["table_name"])
+            self.engine.drop_table(v["table_name"])
+
+    def revision(self, dataset_name: str, revision_id: int, limit: int = 200) -> dict:
+        """The rows of one version by its id, also when the history has been rebuilt since (then ``retired_at`` says when)."""
+        dataset_row = self._dataset_row(dataset_name)
+        with self._dataset_lock(dataset_row["id"]):
+            v = self.meta.get_revision(revision_id, dataset_row["id"])
+            if v is None:
+                raise NotFoundError("This dataset revision is no longer available")
+            result = self.engine.query(f'SELECT * FROM "{v["table_name"]}"', limit=limit)
+        retired = {"retired_at": v["retired_at"]} if "retired_at" in v.keys() else {}
+        return {**result, "dataset": dataset_row["name"], "version": v["version"], "row_count_total": v["row_count"], **retired}
 
     def refresh(self, dataset_name: str, source: str = "ui", check_quality: bool = True) -> dict:
         dataset_row = self._dataset_row(dataset_name)
@@ -625,9 +651,7 @@ class Services:
                     raise DataError(f"source kind {kind!r} cannot be refreshed directly; re-ingest it manually")
 
                 # wipe the old version history (dropping its tables) and rebuild from the fresh raw data
-                old_versions = self.meta.delete_all_versions(fresh["id"])
-                for v in old_versions:
-                    self.engine.drop_table(v["table_name"])
+                self.retire(self.meta.delete_all_versions(fresh["id"]))
                 new_table = f"ds_{fresh['id']}_v0"
                 row_count, columns = result.row_count, result.columns
                 self.engine.rename_table(result.table_name, new_table)
@@ -939,9 +963,7 @@ class Services:
                 new_version = max(r["version"] for r in self.meta.list_versions(fresh["id"])) + 1
                 new_table = f"ds_{fresh['id']}_v{new_version}"
                 # a new step branching off a version that is not the tip discards the redo stack it replaces
-                dropped = self.meta.delete_versions_after(fresh["id"], v["version"])
-                for d in dropped:
-                    self.engine.drop_table(d["table_name"])
+                self.retire(self.meta.delete_versions_after(fresh["id"], v["version"]))
                 select_sql, row_count, columns = self.engine.apply_step(
                     v["table_name"], new_table, op, params, self._resolve_table_by_name
                 )
@@ -2496,9 +2518,7 @@ class Services:
                 if fresh is None:
                     raise NotFoundError(f"dataset {dataset_row['name']!r} no longer exists")
                 v0 = self._version_row(fresh, 0)
-                dropped = self.meta.delete_versions_after(fresh["id"], 0)
-                for d in dropped:
-                    self.engine.drop_table(d["table_name"])
+                self.retire(self.meta.delete_versions_after(fresh["id"], 0))
                 current_table = v0["table_name"]
                 current_version = 0
                 for step in steps:

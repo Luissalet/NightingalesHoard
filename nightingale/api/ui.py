@@ -192,13 +192,7 @@ def dataset_revision_changes(request: Request, name: str, revision_id: int, offs
 @router.get("/datasets/{name}/revision/{revision_id}")
 @api_errors
 def dataset_revision(request: Request, name: str, revision_id: int):
-    svc = services(request)
-    dataset = svc._dataset_row(name)
-    with svc._dataset_lock(dataset["id"]):
-        row = svc.meta.db.one("SELECT version FROM versions WHERE dataset_id=? AND id=?", (dataset["id"], revision_id))
-        if row is None:
-            raise LookupError("This dataset revision is no longer available")
-        return svc.preview(name, row["version"], 200)
+    return services(request).revision(name, revision_id)
 
 
 @router.get("/datasets/{name}/preview")

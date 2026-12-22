@@ -73,6 +73,7 @@ def build(services, chart_id: Optional[int] = None, dataset: Optional[str] = Non
     buffer = io.StringIO()
     csv.writer(buffer, lineterminator="\n").writerows([names, *rows])
     source = services.meta.get_source(dataset_row["source_id"]) if dataset_row["source_id"] else None
+    services.meta.mark_handed(version["id"])           # what the other station cites is kept when the source is refreshed
     ref = f"hoard://nightingale/chart/{chart_id}" if chart else f"hoard://nightingale/dataset/{dataset_row['name']}"
     uri = ref if chart else dataset_uri(dataset_row['id'])
     return {
@@ -81,7 +82,7 @@ def build(services, chart_id: Optional[int] = None, dataset: Optional[str] = Non
         "csv": buffer.getvalue(), "chart": chart,
         "provenance": {
             "app": "nightingale", "ref": ref, "uri": uri, "dataset": dataset_row["name"], "version": version["version"],
-            "version_created_at": version["created_at"], "query": query, "fingerprint": fingerprint(names, rows),
+            "revision": str(version["id"]), "version_created_at": version["created_at"], "query": query, "fingerprint": fingerprint(names, rows),
             "source": {"kind": source["kind"], "path": source["path"]} if source else None,
         },
         "_log_summary": f"handed {len(rows)} row(s) of {dataset_row['name']!r} v{version['version']}",

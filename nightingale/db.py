@@ -189,11 +189,39 @@ CREATE TABLE IF NOT EXISTS published_figures (
 _STEP_ID = "ALTER TABLE versions ADD COLUMN step_id TEXT NOT NULL DEFAULT '';"
 
 
+#: migration 6: the versions another app holds figures of, kept when the history they belonged to is rebuilt. The id is the
+#: one the version had, which is the revision the other app wrote down.
+_KEPT_SCHEMA = """
+ALTER TABLE versions ADD COLUMN handed_at TEXT;
+
+CREATE TABLE IF NOT EXISTS kept_versions (
+    id INTEGER PRIMARY KEY,
+    dataset_id INTEGER NOT NULL REFERENCES datasets(id) ON DELETE CASCADE,
+    version INTEGER NOT NULL,
+    parent_version INTEGER,
+    op TEXT NOT NULL,
+    params_json TEXT NOT NULL DEFAULT '{}',
+    sql TEXT NOT NULL DEFAULT '',
+    table_name TEXT NOT NULL,
+    row_count INTEGER NOT NULL DEFAULT 0,
+    columns_json TEXT NOT NULL DEFAULT '[]',
+    created_at TEXT NOT NULL,
+    step_id TEXT NOT NULL DEFAULT '',
+    handed_at TEXT,
+    retired_at TEXT NOT NULL
+);
+"""
+
+#: how many of them each dataset keeps; the oldest go first
+KEPT_VERSIONS = 5
+
+
 def connect(data_dir: Path) -> sqlkit.Database:
     """Open (and migrate) the metadata database in ``data_dir``. Databases made before the shared layer have no
     ``schema_version`` table: the one migration is idempotent (``CREATE ... IF NOT EXISTS``), so they open unchanged."""
     return sqlkit.Database(Path(data_dir) / "nightingale-meta.sqlite",
-                           migrations=[_SCHEMA, _ACTIONS_SCHEMA, _STORY_SCHEMA, _HANDOFF_SCHEMA, _STEP_ID], foreign_keys=True)
+                           migrations=[_SCHEMA, _ACTIONS_SCHEMA, _STORY_SCHEMA, _HANDOFF_SCHEMA, _STEP_ID, _KEPT_SCHEMA],
+                           foreign_keys=True)
 
 
 def now_iso() -> str:
@@ -277,6 +305,41 @@ class Meta:
         return self.db.query(
             "SELECT * FROM versions WHERE dataset_id=? ORDER BY version", (dataset_id,)
         )
+
+    def get_revision(self, revision_id: Any, dataset_id: Optional[int] = None) -> Optional[sqlite3.Row]:
+        """The version with this id, also when its history was rebuilt and it was kept (then it has ``retired_at``)."""
+        for table in ("versions", "kept_versions"):
+            row = self.db.one(f"SELECT * FROM {table} WHERE id=? AND (? IS NULL OR dataset_id=?)",
+                              (revision_id, dataset_id, dataset_id))
+            if row is not None:
+                return row
+        return None
+
+    def mark_handed(self, revision_id: int) -> None:
+        """Another app holds figures of this version: it is kept when the history is rebuilt."""
+        self.db.execute("UPDATE versions SET handed_at=COALESCE(handed_at, ?) WHERE id=?", (now_iso(), revision_id))
+
+    def published_revisions(self) -> set[str]:
+        """The versions a published figure was made from."""
+        return {str(row["revision"]) for row in self.db.query(
+            "SELECT DISTINCT json_extract(payload_json, '$.source.revision') AS revision FROM published_figures")}
+
+    def keep_version(self, row: sqlite3.Row, table_name: str) -> list[sqlite3.Row]:
+        """Keep a version whose history is being rebuilt, now in ``table_name``. Returns the ones it pushes out."""
+        with self.db.tx():
+            self.db.execute(
+                "INSERT OR REPLACE INTO kept_versions (id, dataset_id, version, parent_version, op, params_json, sql, table_name, "
+                "row_count, columns_json, created_at, step_id, handed_at, retired_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                (row["id"], row["dataset_id"], row["version"], row["parent_version"], row["op"], row["params_json"], row["sql"],
+                 table_name, row["row_count"], row["columns_json"], row["created_at"], row["step_id"], row["handed_at"], now_iso()))
+            old = self.db.query("SELECT * FROM kept_versions WHERE dataset_id=? ORDER BY id DESC LIMIT -1 OFFSET ?",
+                                (row["dataset_id"], KEPT_VERSIONS))
+            for gone in old:
+                self.db.execute("DELETE FROM kept_versions WHERE id=?", (gone["id"],))
+            return old
+
+    def list_kept_versions(self, dataset_id: int) -> list[sqlite3.Row]:
+        return self.db.query("SELECT * FROM kept_versions WHERE dataset_id=? ORDER BY id", (dataset_id,))
 
     def delete_all_versions(self, dataset_id: int) -> list[sqlite3.Row]:
         """Remove (and return) every version of a dataset — used by refresh, which rebuilds

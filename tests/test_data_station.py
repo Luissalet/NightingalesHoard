@@ -109,6 +109,51 @@ def test_handoff_of_a_table_pins_the_version_and_changes_its_fingerprint_with_th
     assert second["provenance"]["fingerprint"] != handoff.build(services, dataset="returns", columns=["station"])["provenance"]["fingerprint"]
 
 
+def _stock(path, rows):
+    path.write_text("sku,stock\n" + "".join(f"{sku},{stock}\n" for sku, stock in rows), encoding="utf-8")
+
+
+def test_the_rows_another_station_cites_still_open_after_a_refresh(client, tmp_path):
+    services, path = client.services, tmp_path / "stock.csv"
+    _stock(path, [("a", 1), ("b", 2)])
+    services.ingest_file(str(path), "stock")
+    services.transform_apply("stock", "filter", {"expr": "stock > 1"}, source="agent")
+    prov = handoff.build(services, dataset="stock")["provenance"]
+    address = f"{prov['uri']}#revision:{prov['revision']}"
+    _stock(path, [("c", 7), ("d", 0)])
+    services.refresh("stock")
+    assert [list(r.values()) for r in services.preview("stock")["rows"]] == [["c", 7]]
+    assert open_uri.resolve(services, address)["path"] == f"#/datasets/stock?revision={prov['revision']}"
+    cited = client.get(f"/api/datasets/stock/revision/{prov['revision']}").json()
+    assert [list(r.values()) for r in cited["rows"]] == [["b", 2]] and cited["version"] == 1 and cited["retired_at"]
+    assert client.get(f"/api/datasets/stock/revision/{prov['revision']}/changes").json() == {"status": "no_previous_revision"}
+    # a second refresh does not take it away, and what nobody was given is not kept
+    services.refresh("stock")
+    assert client.get(f"/api/datasets/stock/revision/{prov['revision']}").status_code == 200
+    dataset = services.meta.get_dataset("stock")["id"]
+    assert [str(v["id"]) for v in services.meta.list_kept_versions(dataset)] == [prov["revision"]]
+
+
+def test_a_dataset_keeps_only_the_last_versions_it_handed_over_and_none_when_it_is_deleted(services, tmp_path, monkeypatch):
+    from nightingale import db
+
+    monkeypatch.setattr(db, "KEPT_VERSIONS", 2)
+    path = tmp_path / "stock.csv"
+    given = []
+    for n in range(4):
+        _stock(path, [("a", n)])
+        services.refresh("stock") if n else services.ingest_file(str(path), "stock")
+        given.append(handoff.build(services, dataset="stock")["provenance"]["revision"])
+    dataset = services.meta.get_dataset("stock")["id"]
+    kept = services.meta.list_kept_versions(dataset)
+    assert [str(v["id"]) for v in kept] == given[1:3]
+    tables = lambda: {r["name"] for r in services.engine.query(  # noqa: E731
+        "SELECT table_name AS name FROM duckdb_tables()", limit=100)["rows"]}
+    assert {v["table_name"] for v in kept} == {t for t in tables() if "_r" in t}
+    services.dataset_delete("stock", force=True)
+    assert not {t for t in tables() if t.startswith("ds_")}
+
+
 def test_handoff_refuses_ambiguous_or_unknown_input(services):
     import pytest
 
