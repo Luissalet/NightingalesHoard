@@ -20,7 +20,7 @@ El Registro de Datos ofrece un editor SQL con vista previa y recuperación de co
 
 `dataset_from_revision` recibe un archivo tabular de Atlas. Cada recibo conserva la clave, las unidades y una referencia que abre la versión exacta. `family_delivery_get` recupera el recibo por su identificador de petición. `dataset_revision_changes` compara con la revisión recibida anterior por la clave declarada y devuelve recuentos y cambios por página.
 
-`data_figure_send` envía una figura publicada con referencias recuperables y guarda el resultado confirmado de su destino.
+`data_figure_send` envía una figura publicada con referencias recuperables y guarda el resultado confirmado de su destino. Una figura renovada, enviada a Writer, cambia la que hay en su capítulo en vez de crear otro.
 
 `data_figure` publica un gráfico, recupera su figura y consulta las filas conservadas. La figura sigue disponible tras refrescar la tabla. `action=publish_memory` publica la ficha con su derivación desde la revisión de origen. Los localizadores `query` y `rows` abren el cálculo y su selección guardada. `action=get` añade `status` (`current`, `unaffected`, `outdated` o `missing`, con las filas añadidas y retiradas en su selección, los destinos a los que se envió y la figura que la sustituye). `action=refresh` publica la misma figura con la versión actual y conserva la anterior.
 
