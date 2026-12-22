@@ -71,6 +71,7 @@ export default function LabPage({ route }) {
           <DatasetSelect datasets={datasets} value={dataset} onChange={changeDataset} testId="lab-dataset-select" />
         )}
       </div>
+      <p className="help -mt-2">{t("lab_tagline")}</p>
 
       <nav className="seg self-start flex-wrap" role="tablist" aria-label={t("lab_title")} data-testid="lab-tabs">
         {TABS.map((tb) => (

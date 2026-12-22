@@ -88,6 +88,7 @@ export default function ReconcilePage() {
     <div className="flex flex-col gap-6">
       <div>
         <h1 className="text-lg font-semibold">{t("rc_title")}</h1>
+        <p className="help mt-1">{t("rc_intro")}</p>
       </div>
       <div className="panel flex flex-wrap items-end gap-3" data-testid="rc-pick">
         <div><label className="label" htmlFor="rc-left">{t("rc_left")}</label>
@@ -146,9 +147,9 @@ export default function ReconcilePage() {
           <div className="grid gap-4" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))" }}>
             {[["left", result.left, ["paired", "only_left", "ambiguous", "missing_key"]], ["right", result.right, ["paired", "only_right", "ambiguous", "missing_key"]]].map(([side, s, keys2]) => (
               <div key={side} className="panel flex flex-col gap-1">
-                <h2 className="font-semibold">{t("rc_" + side)} · <span className="mono">{s.dataset}</span>, {s.rows} {t("rc_rows")}</h2>
+                <h2 className="font-semibold">{t("rc_" + side)} · <span className="mono">{s.dataset}</span> · {s.rows} {t("rc_rows")}</h2>
                 {keys2.map((k) => <div key={k} className="flex justify-between text-[13px]"><span>{t("rc_b_" + k)}</span><span className={"num " + (k !== "paired" && s[k] ? "font-semibold" : "")}>{s[k]}</span></div>)}
-                {s.duplicate_keys > 0 && <p className="help">{t("rc_dups")}: {s.duplicate_keys}, {t("rc_extra")}: {s.extra_copies}</p>}
+                {s.duplicate_keys > 0 && <p className="help">{t("rc_dups")}: {s.duplicate_keys} · {t("rc_extra")}: {s.extra_copies}</p>}
               </div>
             ))}
           </div>

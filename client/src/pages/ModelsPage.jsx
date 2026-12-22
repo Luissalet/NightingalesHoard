@@ -2,9 +2,8 @@ import React, { useEffect, useState } from "react";
 import { familyTarget } from "../components/FamilyArrival.jsx";
 import { api } from "../api.js";
 import { useApp } from "../App.jsx";
-import { EmptyState, Say, say } from "../components/ui.jsx";
+import { EmptyState } from "../components/ui.jsx";
 import { useCopilotActive, useCopilotRefresh } from "../copilot-hooks.js";
-import { w } from "../words.js";
 
 const TABS = ["supervised", "clustering", "pca", "anomaly", "forecast"];
 
@@ -19,7 +18,7 @@ function ColumnPicker({ label, columns, value, onChange, multi }) {
             <option key={c} value={c}>{c}</option>
           ))}
         </select>
-        <div className="help"><Say es="Ctrl y clic para elegir varias; ninguna, todas las demás." en="Ctrl/Cmd-click to select several; leave empty to use all other columns." /></div>
+        <div className="help">Ctrl/Cmd-click to select several; leave empty to use all other columns.</div>
       </div>
     );
   }
@@ -149,7 +148,7 @@ export default function ModelsPage({ param }) {
             <ColumnPicker label={t("models_target")} columns={columnNames} value={target} onChange={setTarget} />
             <ColumnPicker label={t("models_features")} columns={columnNames.filter((c) => c !== target)} value={features} onChange={setFeatures} multi />
             <div>
-              <label className="label"><Say es="Algoritmo" en="Algorithm (optional)" /></label>
+              <label className="label">Algorithm (optional)</label>
               <select className="field" value={algorithm} onChange={(e) => setAlgorithm(e.target.value)}>
                 <option value="">auto</option>
                 <option value="linear">linear</option>
@@ -164,7 +163,7 @@ export default function ModelsPage({ param }) {
           <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
             <ColumnPicker label={t("models_features")} columns={columnNames} value={features} onChange={setFeatures} multi />
             <div>
-              <label className="label">{w("k (optional; auto by silhouette)")}</label>
+              <label className="label">k (optional; auto by silhouette)</label>
               <input className="field" type="number" value={k} onChange={(e) => setK(e.target.value)} />
             </div>
           </div>
@@ -178,21 +177,21 @@ export default function ModelsPage({ param }) {
           <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
             <ColumnPicker label={t("models_features")} columns={columnNames} value={features} onChange={setFeatures} multi />
             <div>
-              <label className="label"><Say es="Parte de atípicos (0 a 0,5)" en="Contamination (0-0.5)" /></label>
+              <label className="label">Contamination (0-0.5)</label>
               <input className="field" type="number" step="0.01" min="0" max="0.5" value={contamination} onChange={(e) => setContamination(e.target.value)} />
             </div>
           </div>
         )}
         {tab === "forecast" && (
           <div className="grid grid-cols-1 gap-2 md:grid-cols-3">
-            <ColumnPicker label={say("Columna con la fecha", "Date column")} columns={columnNames} value={dateCol} onChange={setDateCol} />
-            <ColumnPicker label={say("Columna con el valor", "Value column")} columns={columnNames} value={valueCol} onChange={setValueCol} />
+            <ColumnPicker label="Date column" columns={columnNames} value={dateCol} onChange={setDateCol} />
+            <ColumnPicker label="Value column" columns={columnNames} value={valueCol} onChange={setValueCol} />
             <div>
-              <label className="label"><Say es="Periodos por delante" en="Horizon (periods)" /></label>
+              <label className="label">Horizon (periods)</label>
               <input className="field" type="number" value={horizon} onChange={(e) => setHorizon(e.target.value)} />
             </div>
             <div>
-              <label className="label"><Say es="Agrupar por" en="Resample to" /></label>
+              <label className="label">Resample to</label>
               <select className="field" value={freq} onChange={(e) => setFreq(e.target.value)}>
                 <option value="auto">auto</option>
                 <option value="day">day</option>
@@ -200,23 +199,23 @@ export default function ModelsPage({ param }) {
                 <option value="month">month</option>
                 <option value="quarter">quarter</option>
               </select>
-              <div className="help">{w("auto picks a grain from how far the dates span and how densely they fill it.")}</div>
+              <div className="help">auto picks a grain from how far the dates span and how densely they fill it.</div>
             </div>
           </div>
         )}
         {tab !== "pca" && (
           <div className="grid grid-cols-1 gap-2 md:grid-cols-3">
             <div>
-              <label className="label"><Say es="Guardar el resultado en" en="Write results to" /></label>
+              <label className="label">Write results to</label>
               <select className="field" value={writeTo} onChange={(e) => setWriteTo(e.target.value)} data-testid="model-write-to">
-                <option value="new_dataset"><Say es="Una tabla nueva" en="New dataset" /></option>
-                {tab !== "forecast" && <option value="new_version"><Say es="Una versión nueva de la tabla" en="New version of source dataset" /></option>}
-                <option value="none"><Say es="Ningún sitio, solo verlo" en="Don't save (just show the result)" /></option>
+                <option value="new_dataset">New dataset</option>
+                {tab !== "forecast" && <option value="new_version">New version of source dataset</option>}
+                <option value="none">Don't save (just show the result)</option>
               </select>
               <div className="help">
                 {writeTo === "new_version"
-                  ? say("Añade las columnas del resultado a la tabla, en una versión nueva.", "Adds the result columns to the table, in a new version.")
-                  : say("Las columnas de la tabla y las del resultado.", "The table's columns and the result's.")}
+                  ? "Writes onto the source dataset as a new version, adding the result columns to it — nothing else about the source changes."
+                  : "New dataset creates a separate dataset with the source columns plus the result columns."}
               </div>
             </div>
           </div>
@@ -236,7 +235,7 @@ export default function ModelsPage({ param }) {
             <div className="row min-w-0 flex-wrap" key={m.id} {...familyTarget(m.id, m.name)}>
               <span className="chip">{m.kind}</span>
               <span className="font-medium">{m.name}</span>
-              <span className="help ml-auto shrink-0">{Object.entries(m.metrics || {}).slice(0, 2).map(([k2, v2]) => `${k2}: ${typeof v2 === "number" ? v2 : ""}`).join(", ")}</span>
+              <span className="help ml-auto shrink-0">{Object.entries(m.metrics || {}).slice(0, 2).map(([k2, v2]) => `${k2}: ${typeof v2 === "number" ? v2 : ""}`).join(" · ")}</span>
             </div>
           ))}
         </div>
@@ -258,7 +257,7 @@ function ModelResult({ tab, result }) {
         </div>
         {result.feature_importance?.length > 0 && (
           <div>
-            <div className="help mb-1"><Say es="Peso de cada columna" en="Feature importance" /></div>
+            <div className="help mb-1">Feature importance</div>
             {result.feature_importance.slice(0, 10).map((f) => (
               <div key={f.feature} className="flex items-center gap-2 text-[12px]">
                 <span className="w-32 truncate">{f.feature}</span>
@@ -276,7 +275,7 @@ function ModelResult({ tab, result }) {
   if (tab === "clustering") {
     return (
       <div className="panel-white flex flex-col gap-2" data-testid="model-result">
-        <div><Say es="Grupos" en="Chosen k" />: <b className="num">{result.k}</b></div>
+        <div>Chosen k: <b className="num">{result.k}</b></div>
         <div className="help">Silhouette by k: {result.silhouette?.map((s) => `k=${s.k}:${s.silhouette ?? "—"}`).join("  ")}</div>
       </div>
     );
@@ -284,29 +283,29 @@ function ModelResult({ tab, result }) {
   if (tab === "pca") {
     return (
       <div className="panel-white" data-testid="model-result">
-        <div><Say es="Varianza explicada" en="Explained variance ratio" />: <span className="num">{result.explained_variance_ratio?.join(", ")}</span></div>
+        <div>Explained variance ratio: <span className="num">{result.explained_variance_ratio?.join(", ")}</span></div>
       </div>
     );
   }
   if (tab === "anomaly") {
     return (
       <div className="panel-white" data-testid="model-result">
-        <div><b className="num">{result.n_anomalies}</b> {w("anomalies found (contamination")} {result.contamination})</div>
+        <div><b className="num">{result.n_anomalies}</b> anomalies found (contamination {result.contamination})</div>
       </div>
     );
   }
   return (
     <div className="panel-white" data-testid="model-result">
-      <div><Say es="Método" en="Method" />: <span className="chip">{result.method}</span> <Say es="periodo" en="seasonal period" /> {result.seasonal_period} ·
+      <div>Method: <span className="chip">{result.method}</span> · seasonal period {result.seasonal_period} ·
            resampled to <span className="chip">{result.resampled_to}</span></div>
       {result.why && <div className="help mt-1">{result.why}</div>}
       <div className="mt-2 overflow-auto">
         <table className="w-full border-collapse text-[12.5px]">
           <thead>
             <tr>
-              <th className="border-b p-1 text-left" style={{ borderColor: "var(--line)" }}><Say es="Fecha" en="Date" /></th>
-              <th className="border-b p-1 text-left" style={{ borderColor: "var(--line)" }}><Say es="Pronóstico" en="Forecast" /></th>
-              <th className="border-b p-1 text-left" style={{ borderColor: "var(--line)" }}><Say es="Intervalo" en="Range" /></th>
+              <th className="border-b p-1 text-left" style={{ borderColor: "var(--line)" }}>Date</th>
+              <th className="border-b p-1 text-left" style={{ borderColor: "var(--line)" }}>Forecast</th>
+              <th className="border-b p-1 text-left" style={{ borderColor: "var(--line)" }}>Range</th>
             </tr>
           </thead>
           <tbody>

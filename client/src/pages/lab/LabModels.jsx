@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { useCopilotActive, useCopilotRefresh } from "../../copilot-hooks.js";
 import { api } from "../../api.js";
 import { useApp } from "../../App.jsx";
-import { EmptyState, Say, say } from "../../components/ui.jsx";
+import { EmptyState } from "../../components/ui.jsx";
 import VegaChart from "../../components/VegaChart.jsx";
 import { formatNumber } from "../../format.js";
 import { SectionCard, ColumnSelect, SimpleTable, BarRows, InstallHint } from "./labShared.jsx";
@@ -103,7 +103,7 @@ export default function LabModels({ dataset, datasets }) {
                   if (key === "dataset_id") return datasetById.get(row.dataset_id) || `#${row.dataset_id}`;
                   if (key === "metrics") {
                     return Object.entries(row.metrics || {}).filter(([, v]) => typeof v === "number").slice(0, 3)
-                      .map(([k, v]) => `${k}: ${formatNumber(v, lang, { maximumFractionDigits: 3 })}`).join(", ");
+                      .map(([k, v]) => `${k}: ${formatNumber(v, lang, { maximumFractionDigits: 3 })}`).join(" · ");
                   }
                   if (key === "created_at") return row.created_at ? new Date(row.created_at * 1000 || row.created_at).toLocaleString(lang === "es" ? "es-ES" : "en-US") : "—";
                   if (key === "actions") {
@@ -139,7 +139,7 @@ export default function LabModels({ dataset, datasets }) {
                   columns={[{ key: "id", label: "ID" }, { key: "backend", label: t("lab_models_registry_backend") }, { key: "metrics", label: t("lab_models_registry_metrics") }]}
                   keyField="id"
                   rows={compared}
-                  renderCell={(row, key) => (key === "metrics" ? Object.entries(row.metrics || {}).filter(([, v]) => typeof v === "number").map(([k, v]) => `${k}: ${formatNumber(v, lang, { maximumFractionDigits: 3 })}`).join(", ") : row[key])}
+                  renderCell={(row, key) => (key === "metrics" ? Object.entries(row.metrics || {}).filter(([, v]) => typeof v === "number").map(([k, v]) => `${k}: ${formatNumber(v, lang, { maximumFractionDigits: 3 })}`).join(" · ") : row[key])}
                 />
               )}
             </>
@@ -280,7 +280,7 @@ function TunePanel({ dataset, backends, onTuned }) {
       <div className="grid grid-cols-1 gap-2 md:grid-cols-4">
         <div>
           <label className="label">{t("lab_models_target")}</label>
-          <input className="field" value={target} onChange={(e) => setTarget(e.target.value)} placeholder={say("columna objetivo", "target column")} data-testid="lab-tune-target" />
+          <input className="field" value={target} onChange={(e) => setTarget(e.target.value)} placeholder="target column" data-testid="lab-tune-target" />
         </div>
         <div>
           <label className="label">{t("lab_models_backends_title")}</label>
@@ -376,7 +376,7 @@ function ExplainPanel({ registry, datasets }) {
           </select>
         </div>
         <div>
-          <label className="label"><Say es="Tamaño de la muestra" en="Sample size" /></label>
+          <label className="label">Sample size</label>
           <input className="field" type="number" value={sampleSize} onChange={(e) => setSampleSize(e.target.value)} />
         </div>
         <div>

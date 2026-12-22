@@ -74,7 +74,7 @@ export function ToolpathPanel({ name, process, reload, setError, t, fmt }) {
       </div>
       {rd && (
         <div className="flex flex-col gap-2" data-testid="fq-tp-reading">
-          <h3 className="font-medium text-[13px]">{t("fqp_tp_reading")}{rd.slicer ? ` · ${rd.slicer}` : ""}, <span className="help">sha256 {rd.sha256.slice(0, 12)}…</span></h3>
+          <h3 className="font-medium text-[13px]">{t("fqp_tp_reading")}{rd.slicer ? ` · ${rd.slicer}` : ""} · <span className="help">sha256 {rd.sha256.slice(0, 12)}…</span></h3>
           <div className="flex flex-wrap gap-x-5 gap-y-1 text-[13px]">
             {rd.time_h != null && <span>{t("fqp_rd_time")}: <span className="num">{fmt(rd.time_h, 3)}</span></span>}
             {rd.format === "gcode" && <span>{t("fqp_rd_filament")}: <span className="num">{fmt(rd.filament_cm3, 3)}</span></span>}
@@ -85,11 +85,11 @@ export function ToolpathPanel({ name, process, reload, setError, t, fmt }) {
             <span>{t("fqp_rd_path")}: <span className="num">{fmt(rd.path_length_m, 3)}</span></span>
           </div>
           {rd.features_cm3 && (
-            <p className="help">{t("fqp_rd_features")}: {Object.entries(rd.features_cm3).map(([k, v]) => `${k} ${fmt(v, 4)}`).join(", ")}</p>
+            <p className="help">{t("fqp_rd_features")}: {Object.entries(rd.features_cm3).map(([k, v]) => `${k} ${fmt(v, 4)}`).join(" · ")}</p>
           )}
           {rd.warnings?.length > 0 && <ul className="list-disc pl-5 text-[13px]">{rd.warnings.map((w, i) => <li key={i}>{w}</li>)}</ul>}
           {pre.parameters && (
-            <p className="help" data-testid="fq-tp-fills">{t("fqp_tp_fills")}: {Object.entries(pre.parameters).map(([k, v]) => `${k} = ${fmt(v.value, 4)}`).join(", ")}</p>
+            <p className="help" data-testid="fq-tp-fills">{t("fqp_tp_fills")}: {Object.entries(pre.parameters).map(([k, v]) => `${k} = ${fmt(v.value, 4)}`).join(" · ")}</p>
           )}
         </div>
       )}
@@ -122,7 +122,7 @@ export function InspectPanel({ name, quote, reload, setError, t }) {
       </div>
       {insp && (
         <div className="flex flex-col gap-2" data-testid="fq-in-result">
-          <p className="text-[13px]">{t("fqp_in_verdict")}: <strong>{insp.verdict}</strong> · {t("fqp_in_model")} {insp.model_id} · {insp.target}, <span className="help">{insp.at}</span></p>
+          <p className="text-[13px]">{t("fqp_in_verdict")}: <strong>{insp.verdict}</strong> · {t("fqp_in_model")} {insp.model_id} · {insp.target} · <span className="help">{insp.at}</span></p>
           {insp.warnings.length > 0 && (
             <table className="w-full text-[13px]">
               <thead><tr><th className="px-2 text-left font-medium">{t("fqp_in_sev")}</th><th className="px-2 text-left font-medium">{t("fqp_in_code")}</th><th className="px-2 text-left font-medium">{t("fqp_in_msg")}</th><th className="px-2 text-left font-medium">{t("fqp_in_affects")}</th><th className="px-2 text-left font-medium">{t("fqp_in_fix")}</th></tr></thead>
@@ -188,7 +188,7 @@ export function CalibratePanel({ name, quote, reload, setError, t, fmt }) {
             <span>{t("fqp_ca_mape")}: <span className="num">{fmt(e.before.mape_pct, 1)} %</span> → <strong className="num" data-testid="fq-ca-after">{fmt(e.after.mape_pct, 1)} %</strong></span>
             <Chip tone="ok">{t("fqp_ca_improve")}: {fmt(e.improvement_pct, 0)} %</Chip>
             {out.cross_validation && <span>{t("fqp_ca_cv")}: <span className="num">{fmt(out.cross_validation.mape_pct, 1)} %</span></span>}
-            <span className="help">{out.jobs} · {out.observations}, {out.dof} gl</span>
+            <span className="help">{out.jobs} · {out.observations} · {out.dof} gl</span>
             {out.applied && <Chip tone="ok">{t("fqp_ca_applied")}</Chip>}
           </div>
           <table className="w-full text-[13px]">
@@ -207,7 +207,7 @@ export function CalibratePanel({ name, quote, reload, setError, t, fmt }) {
             <thead><tr><th className="px-2 text-left font-medium">{t("fqp_ca_job")}</th><th className="px-2 text-right font-medium">{t("fqp_ca_before")} %</th><th className="px-2 text-right font-medium">{t("fqp_ca_after")} %</th></tr></thead>
             <tbody>{e.per_job.map((j) => <tr key={j.job}><td className="px-2">{j.job}</td><td className="px-2 text-right num">{fmt(j.before_pct, 1)}</td><td className="px-2 text-right num">{fmt(j.after_pct, 1)}</td></tr>)}</tbody>
           </table>
-          <p className="help">{Object.entries(e.per_target_before_pct).map(([k, v]) => `${k}: ${fmt(v, 1)} % → ${fmt(e.per_target_after_pct[k], 1)} %`).join(", ")}</p>
+          <p className="help">{Object.entries(e.per_target_before_pct).map(([k, v]) => `${k}: ${fmt(v, 1)} % → ${fmt(e.per_target_after_pct[k], 1)} %`).join(" · ")}</p>
           {out.warnings.length > 0 && <ul className="list-disc pl-5 text-[13px]">{out.warnings.map((w, i) => <li key={i}>{w}</li>)}</ul>}
           <p className="help">{out.method}</p>
           <p className="help">{out.caveat}</p>

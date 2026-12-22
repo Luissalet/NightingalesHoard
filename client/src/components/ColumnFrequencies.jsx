@@ -2,7 +2,6 @@ import React, { useEffect, useId, useRef, useState } from "react";
 import { api } from "../api.js";
 import { formatNumber } from "../format.js";
 import { useCopilotForm } from "../copilot-hooks.js";
-import { w } from "../words.js";
 
 export default function ColumnFrequencies({ dataset, version, columns, lang }) {
   const es = lang === "es", id = useId();
@@ -40,7 +39,7 @@ export default function ColumnFrequencies({ dataset, version, columns, lang }) {
     <summary className="font-semibold cursor-pointer">{es ? "Frecuencias por columna" : "Column frequencies"}</summary>
     <p className="help mt-3 mb-3">{es ? "Recuentos de todos los valores de la versión guardada, incluidos los nulos. Consultar no transforma los datos." : "Counts of all values in the saved version, including nulls. Reading does not transform the data."}</p>
     <form className="flex flex-wrap items-end gap-3" onSubmit={event => { event.preventDefault(); void load(); }}>
-      <label className="block min-w-0 flex-1" htmlFor={id}><span className="label">{es ? "Columna" : w("Column")}</span>
+      <label className="block min-w-0 flex-1" htmlFor={id}><span className="label">{es ? "Columna" : "Column"}</span>
         <select id={id} className="field w-full" value={column} onChange={event => { clear(); setColumn(event.target.value); }}>
           {columns.map(item => <option key={item.name} value={item.name}>{item.name}</option>)}
         </select>
@@ -51,7 +50,7 @@ export default function ColumnFrequencies({ dataset, version, columns, lang }) {
     {loading && <p className="help my-3" role="status">{es ? "Leyendo frecuencias…" : "Reading frequencies…"}</p>}
     {error && <p role="alert" className="help my-3" style={{ color: "var(--danger-ink)" }}>{error} <button type="button" className="btn" disabled={loading} onClick={() => load(failedOffset)}>{es ? "Reintentar" : "Retry"}</button></p>}
     {result && <>
-      <p className="help my-3 break-words" role="status">{result.column} · v{result.version}, {es ? `${number(result.rows.length)} de ${number(result.value_count)} valores · ${number(result.row_count)} filas` : `${number(result.rows.length)} of ${number(result.value_count)} values · ${number(result.row_count)} rows`}</p>
+      <p className="help my-3 break-words" role="status">{result.column} · v{result.version} · {es ? `${number(result.rows.length)} de ${number(result.value_count)} valores · ${number(result.row_count)} filas` : `${number(result.rows.length)} of ${number(result.value_count)} values · ${number(result.row_count)} rows`}</p>
       {result.rows.length ? <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={es ? "Tabla de frecuencias" : "Frequency table"}>
         <table className="table w-full" style={{ tableLayout: "fixed" }}><caption className="help text-left mb-2">{es ? "Orden: recuento descendente, valor ascendente. % sobre todas las filas, no sobre esta página." : "Order: count descending, value ascending. % of all rows, not this page."}</caption>
           <thead><tr><th style={{ width: "55%" }}>{es ? "Valor" : "Value"}</th><th>{es ? "Recuento" : "Count"}</th><th>%</th></tr></thead>

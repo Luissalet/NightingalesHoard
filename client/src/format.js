@@ -5,7 +5,7 @@
 export function formatNumber(value, lang, opts = {}) {
   if (typeof value !== "number" || Number.isNaN(value)) return value === null || value === undefined ? "—" : String(value);
   const locale = lang === "es" ? "es-ES" : "en-US";
-  return new Intl.NumberFormat(locale, { maximumFractionDigits: 2, useGrouping: "always", ...opts }).format(value);
+  return new Intl.NumberFormat(locale, { maximumFractionDigits: 2, ...opts }).format(value);
 }
 
 /** A d3-format locale definition for vega-embed's `formatLocale` option,
@@ -94,7 +94,6 @@ export function formatCellValue(value, columnType, lang) {
 export function displaySource(path) {
   if (!path) return "";
   const str = String(path);
-  if (str === "(pasted text)") return document.documentElement.lang === "es" ? "texto pegado" : "pasted text";
   try {
     if (/^[a-z][a-z0-9+.-]*:\/\//i.test(str)) {
       const u = new URL(str);

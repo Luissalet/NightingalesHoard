@@ -6,7 +6,6 @@ import { Chip } from "../../components/ui.jsx";
 import { formatNumber } from "../../format.js";
 import { SectionCard, ColumnSelect, SimpleTable } from "./labShared.jsx";
 import { driftBarSpec, lineSpec, barSpec } from "./vegaSpecs.js";
-import { w } from "../../words.js";
 
 export default function LabCompare({ datasets }) {
   const { t } = useApp();
@@ -168,7 +167,7 @@ function CurvesPanel({ datasets }) {
             ))}
           </div>
           {result.systematic_bias && (
-            <div className="help">{t("lab_compare_bias")}: {result.systematic_bias.group_a} vs {result.systematic_bias.group_b}, {w("mean")} {formatNumber(result.systematic_bias.mean_bias, lang, { maximumFractionDigits: 4 })}</div>
+            <div className="help">{t("lab_compare_bias")}: {result.systematic_bias.group_a} vs {result.systematic_bias.group_b} — mean {formatNumber(result.systematic_bias.mean_bias, lang, { maximumFractionDigits: 4 })}</div>
           )}
         </div>
       )}

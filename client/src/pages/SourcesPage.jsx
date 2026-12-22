@@ -1,125 +1,269 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { familyTarget } from "../components/FamilyArrival.jsx";
 import { api } from "../api.js";
 import { useApp } from "../App.jsx";
+import { EmptyState } from "../components/ui.jsx";
 import LinkedText from "../components/LinkedText.jsx";
-import { displaySource, formatNumber } from "../format.js";
+import { displaySource } from "../format.js";
 import { useCopilotRefresh } from "../copilot-hooks.js";
-import { w } from "../words.js";
 
 const KINDS = ["file", "folder", "url", "paste", "hoard"];
-const NAMES = { csv: "CSV", tsv: "TSV", txt: ["Texto", "Text"], parquet: "Parquet", json: "JSON", ndjson: "JSON", jsonl: "JSON", xlsx: "Excel", xls: "Excel", xlsm: "Excel", sqlite: "SQLite", db: "SQLite", folder: ["Carpeta", "Folder"],
-  paste_csv: ["Pegado", "Pasted"], paste_json: ["Pegado", "Pasted"], url_csv: ["Dirección web", "Web address"], url_json: ["Dirección web", "Web address"], hoard: ["Otra app", "Another app"], table: ["Tabla de otra app", "Table of another app"], family_revision: ["Otra app", "Another app"] };
 
-/** Where data comes in, and what every table was read from. */
 export default function SourcesPage() {
-  const { t, act, lang, datasets, notify } = useApp();
-  const es = lang === "es";
-  const [sources, setSources] = useState(null);
+  const { t, act, lang } = useApp();
+  const [sources, setSources] = useState([]);
   const [received, setReceived] = useState([]);
   const [kind, setKind] = useState("file");
-  const [form, setForm] = useState({ path: "", name: "", url: "", text: "", glob: "*.csv", fmt: "csv", options: "", preset: "", app: "", tool: "", args: "", list: "" });
+  const [path, setPath] = useState("");
+  const [name, setName] = useState("");
+  const [url, setUrl] = useState("");
+  const [text, setText] = useState("");
+  const [glob, setGlob] = useState("*.csv");
+  const [fmt, setFmt] = useState("csv");
+  const [optionsRaw, setOptionsRaw] = useState("");
   const [busy, setBusy] = useState(false);
   const [presets, setPresets] = useState([]);
-  const [over, setOver] = useState(false);
-  const picker = useRef(null);
-  const set = (key) => (e) => setForm({ ...form, [key]: e.target.value });
+  const [preset, setPreset] = useState("");
+  const [hoardApp, setHoardApp] = useState("");
+  const [hoardTool, setHoardTool] = useState("");
+  const [hoardArgs, setHoardArgs] = useState("");
+  const [listPath, setListPath] = useState("");
+  const [imported, setImported] = useState(null);
 
   const load = async () => {
-    const [got, revisions] = await Promise.all([api.sources(), api.receivedRevisions().catch(() => null)]);
-    setSources(got.sources);
+    const [{ sources }, revisions] = await Promise.all([
+      api.sources(),
+      api.receivedRevisions().catch(() => null),
+    ]);
+    setSources(sources);
     if (revisions) setReceived(revisions.receipts);
   };
-  useEffect(() => { load().catch(() => setSources([])); }, []);
+  useEffect(() => {
+    load();
+  }, []);
   useCopilotRefresh(() => load().catch(() => {})); // the agent may have ingested a source
-  useEffect(() => { api.hoardPresets(lang).then((r) => setPresets(r.presets || [])).catch(() => setPresets([])); }, [lang]);
+  useEffect(() => {
+    api.hoardPresets(lang).then((r) => setPresets(r.presets || [])).catch(() => setPresets([]));
+  }, [lang]);
 
-  const opened = async (work) => {
-    setBusy(true);
-    try {
-      const got = await act(work);
-      const first = got.datasets?.[0] || got;
-      await load();
-      setForm((f) => ({ ...f, path: "", name: "", url: "", text: "", preset: "" }));
-      notify(`${first.name}, ${formatNumber(first.row_count, lang)} ${es ? "filas" : "rows"}${got.truncated ? (es ? ", solo una parte" : ", only a part") : ""}`);
-      if (first.name) location.hash = `#/datasets/${encodeURIComponent(first.name)}`;
-    } catch { /* the notice says why; the form keeps what was typed */ } finally { setBusy(false); }
-  };
-  const readJson = (text, what) => { if (!text.trim()) return undefined; try { return JSON.parse(text); } catch { throw new Error(es ? `${what}: no es un JSON válido` : `${what}: not valid JSON`); } };
-  const submit = (event) => {
-    event.preventDefault();
-    opened(async () => {
-      const body = { kind, name: form.name.trim() || undefined, options: readJson(form.options, es ? "Opciones" : "Options") || {} };
-      if (kind === "hoard") {
-        if (form.preset) body.preset = form.preset;
-        else Object.assign(body, { app: form.app.trim(), tool: form.tool.trim(), args: readJson(form.args, es ? "Argumentos" : "Arguments"), list_path: form.list.trim() || undefined });
+  const submit = async (e) => {
+    e.preventDefault();
+    let options = {};
+    if (optionsRaw.trim()) {
+      try {
+        options = JSON.parse(optionsRaw);
+      } catch {
+        act(() => Promise.reject(new Error("Options must be valid JSON")));
+        return;
       }
-      if (kind === "file" || kind === "folder") body.path = form.path;
-      if (kind === "folder") body.glob = form.glob;
-      if (kind === "url") Object.assign(body, { url: form.url, fmt: form.fmt });
-      if (kind === "paste") Object.assign(body, { text: form.text, fmt: form.fmt });
-      return api.ingest(body);
-    });
+    }
+    const body = { kind, name: name || undefined, options };
+    if (kind === "hoard") {
+      if (preset) body.preset = preset;
+      else {
+        body.app = hoardApp.trim();
+        body.tool = hoardTool.trim();
+        if (hoardArgs.trim()) {
+          try {
+            body.args = JSON.parse(hoardArgs);
+          } catch {
+            act(() => Promise.reject(new Error("Arguments must be valid JSON")));
+            return;
+          }
+        }
+        if (listPath.trim()) body.list_path = listPath.trim();
+      }
+    }
+    if (kind === "file" || kind === "folder") body.path = path;
+    if (kind === "folder") body.glob = glob;
+    if (kind === "url") {
+      body.url = url;
+      body.fmt = fmt;
+    }
+    if (kind === "paste") {
+      body.text = text;
+      body.fmt = fmt;
+    }
+    setBusy(true);
+    setImported(null);
+    try {
+      const result = await act(() => api.ingest(body), lang === "es" ? "Datos importados" : "Data imported");
+      setImported(result);
+      setPath("");
+      setName("");
+      setUrl("");
+      setText("");
+      setPreset("");
+      await load();
+    } catch {
+      /* the toast already shows the reason; the form keeps what was typed */
+    } finally {
+      setBusy(false);
+    }
   };
-  const send = (files) => { const file = files?.[0]; if (file) opened(() => api.sourceUpload(file, form.name.trim())); };
-  const line = (id, label, input) => <label className="ng-line" htmlFor={id}><span>{label}</span>{input}</label>;
-  const kindName = (k) => { const n = NAMES[k] || k; return Array.isArray(n) ? n[es ? 0 : 1] : n; };
 
   return (
-    <div className="ng-sources" data-over={over || undefined} onDragOver={(e) => { if (e.dataTransfer.types.includes("Files")) { e.preventDefault(); setOver(true); } }} onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOver(false); }}
-      onDrop={(e) => { if (!e.dataTransfer.files.length) return; e.preventDefault(); setOver(false); send(e.dataTransfer.files); }}>
-      <form onSubmit={submit} className="ng-in" data-testid="ingest-form">
-        <div className="h-tabs" role="tablist" aria-label={t("sources_kind")}>
-          {KINDS.map((k) => <button key={k} type="button" role="tab" aria-selected={kind === k} onClick={() => setKind(k)}>{t(`sources_${k}`)}</button>)}
+    <div className="flex flex-col gap-6">
+      <div>
+        <h1 className="text-lg font-semibold">{t("sources_title")}</h1>
+        <p className="help mt-1">CSV/TSV (incl. Spanish formats), XLSX/XLS, Parquet, JSON/NDJSON, SQLite, a folder glob, a URL, or pasted text.</p>
+      </div>
+
+      <form onSubmit={submit} className="panel flex flex-col gap-3" data-testid="ingest-form">
+        <div className="seg" role="tablist" aria-label={t("sources_kind")}>
+          {KINDS.map((k) => (
+            <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)}>
+              {t(`sources_${k}`)}
+            </button>
+          ))}
         </div>
-        {kind === "file" && <>
-          <div className="ng-drop"><button type="button" className="h-btn h-btn-1" disabled={busy} onClick={() => picker.current.click()}>{es ? "Elegir archivo" : "Choose file"}</button><span>{es ? "o suéltalo aquí" : "or drop it here"}</span>
-            <input ref={picker} type="file" hidden accept=".csv,.tsv,.txt,.xlsx,.xlsm,.xls,.parquet,.json,.ndjson,.jsonl,.sqlite,.db" onChange={(e) => { send(e.target.files); e.target.value = ""; }} data-testid="source-file" /></div>
-          {line("src-path", t("sources_path"), <input id="src-path" className="field" value={form.path} onChange={set("path")} placeholder={es ? "D:\\datos\\gastos.xlsx" : "D:\\data\\expenses.xlsx"} />)}
-        </>}
-        {kind === "folder" && <>{line("src-path", t("sources_path"), <input id="src-path" className="field" value={form.path} onChange={set("path")} required />)}{line("src-glob", es ? "Archivos" : "Files", <input id="src-glob" className="field" value={form.glob} onChange={set("glob")} placeholder="*.csv" />)}</>}
-        {kind === "url" && line("src-url", t("sources_url"), <input id="src-url" className="field" type="url" value={form.url} onChange={set("url")} placeholder="https://…/datos.csv" required />)}
-        {kind === "paste" && <textarea id="src-text" className="field mono" aria-label={t("sources_paste")} rows={8} value={form.text} onChange={set("text")} placeholder={es ? "fecha,importe\n2026-12-01,42" : "date,amount\n2026-12-01,42"} required spellCheck={false} />}
-        {(kind === "url" || kind === "paste") && line("src-fmt", es ? "Formato" : "Format", <select id="src-fmt" className="field" value={form.fmt} onChange={set("fmt")}><option value="csv">CSV</option><option value="json">JSON</option></select>)}
-        {kind === "hoard" && <div className="ng-fields" data-testid="hoard-source" style={{ gridTemplateColumns: "1fr" }}>
-          <div role="radiogroup" aria-label={t("sources_hoard_preset")}>
-            {presets.map((p) => <label key={p.id} className="ng-choice" title={p.description}><input type="radio" name="hoard-preset" value={p.id} checked={form.preset === p.id} onChange={set("preset")} /><span className="h-crece">{p.title}</span><small>{p.app}{p.verified ? "" : `, ${t("sources_hoard_unverified").toLowerCase()}`}</small></label>)}
-            <label className="ng-choice"><input type="radio" name="hoard-preset" value="" checked={form.preset === ""} onChange={set("preset")} /><span className="h-crece">{t("sources_hoard_custom")}</span></label>
+
+        {(kind === "file" || kind === "folder") && (
+          <div>
+            <label className="label" htmlFor="src-path">{t("sources_path")}</label>
+            <input id="src-path" className="field" value={path} onChange={(e) => setPath(e.target.value)}
+                   placeholder="/absolute/path/to/file-or-folder" required />
           </div>
-          {form.preset === "" && <>
-            {line("src-hoard-app", t("sources_hoard_app"), <input id="src-hoard-app" className="field" value={form.app} onChange={set("app")} placeholder="ledger" required />)}
-            {line("src-hoard-tool", t("sources_hoard_tool"), <input id="src-hoard-tool" className="field" value={form.tool} onChange={set("tool")} placeholder="list_entries" required />)}
-            {line("src-hoard-args", t("sources_hoard_args"), <input id="src-hoard-args" className="field mono" value={form.args} onChange={set("args")} placeholder='{"limit": 200}' />)}
-            {line("src-hoard-list", t("sources_hoard_list_path"), <input id="src-hoard-list" className="field" value={form.list} onChange={set("list")} placeholder={es ? "se detecta sola" : "found by itself"} />)}
-          </>}
-        </div>}
-        {line("src-name", t("sources_name"), <input id="src-name" className="field" value={form.name} onChange={set("name")} placeholder={es ? "el de la fuente" : "the source's"} />)}
-        <details><summary>{es ? "Opciones de lectura" : "Reading options"}</summary><textarea className="field mono" aria-label={es ? "Opciones de lectura" : "Reading options"} rows={3} value={form.options} onChange={set("options")} placeholder='{"delimiter": ";", "encoding": "latin-1"}' spellCheck={false} /></details>
-        <div className="h-pie"><button type="submit" className={`h-btn${kind === "file" ? "" : " h-btn-1"}`} disabled={busy || (kind === "file" && !form.path)} data-testid="ingest-submit">{busy ? t("common_loading") : t("sources_ingest")}</button></div>
+        )}
+        {kind === "folder" && (
+          <div>
+            <label className="label" htmlFor="src-glob">Glob pattern</label>
+            <input id="src-glob" className="field" value={glob} onChange={(e) => setGlob(e.target.value)} placeholder="*.csv" />
+          </div>
+        )}
+        {kind === "url" && (
+          <div>
+            <label className="label" htmlFor="src-url">{t("sources_url")}</label>
+            <input id="src-url" className="field" value={url} onChange={(e) => setUrl(e.target.value)}
+                   placeholder="https://example.com/data.csv" required />
+          </div>
+        )}
+        {kind === "paste" && (
+          <div>
+            <label className="label" htmlFor="src-text">{t("sources_paste")}</label>
+            <textarea id="src-text" className="field" rows={6} value={text} onChange={(e) => setText(e.target.value)}
+                      placeholder="a,b\n1,2" required />
+          </div>
+        )}
+        {(kind === "url" || kind === "paste") && (
+          <div>
+            <label className="label" htmlFor="src-fmt">Format</label>
+            <select id="src-fmt" className="field" value={fmt} onChange={(e) => setFmt(e.target.value)}>
+              <option value="csv">CSV</option>
+              <option value="json">JSON</option>
+            </select>
+          </div>
+        )}
+        {kind === "hoard" && (
+          <div className="flex flex-col gap-3" data-testid="hoard-source">
+            <p className="help">{t("sources_hoard_help")}</p>
+            <div role="radiogroup" aria-label={t("sources_hoard_preset")} className="flex flex-col gap-2">
+              {presets.map((p) => (
+                <label key={p.id} className="row" style={{ cursor: "pointer", alignItems: "flex-start" }}>
+                  <input type="radio" name="hoard-preset" value={p.id} checked={preset === p.id}
+                         onChange={() => setPreset(p.id)} />
+                  <span className="flex flex-col">
+                    <span className="font-medium">
+                      {p.title} <span className="chip">{p.app}.{p.tool}</span>
+                      {!p.verified && <span className="chip">{t("sources_hoard_unverified")}</span>}
+                    </span>
+                    <span className="help">{p.description}</span>
+                  </span>
+                </label>
+              ))}
+              <label className="row" style={{ cursor: "pointer" }}>
+                <input type="radio" name="hoard-preset" value="" checked={preset === ""} onChange={() => setPreset("")} />
+                <span className="font-medium">{t("sources_hoard_custom")}</span>
+              </label>
+            </div>
+            {preset === "" && (
+              <div className="flex flex-col gap-3">
+                <div>
+                  <label className="label" htmlFor="src-hoard-app">{t("sources_hoard_app")}</label>
+                  <input id="src-hoard-app" className="field" value={hoardApp} onChange={(e) => setHoardApp(e.target.value)}
+                         placeholder="ledger" required />
+                </div>
+                <div>
+                  <label className="label" htmlFor="src-hoard-tool">{t("sources_hoard_tool")}</label>
+                  <input id="src-hoard-tool" className="field" value={hoardTool} onChange={(e) => setHoardTool(e.target.value)}
+                         placeholder="list_entries" required />
+                </div>
+                <div>
+                  <label className="label" htmlFor="src-hoard-args">{t("sources_hoard_args")}</label>
+                  <textarea id="src-hoard-args" className="field" rows={2} value={hoardArgs} onChange={(e) => setHoardArgs(e.target.value)}
+                            placeholder='{"limit": 200}' />
+                </div>
+                <div>
+                  <label className="label" htmlFor="src-hoard-list">{t("sources_hoard_list_path")}</label>
+                  <input id="src-hoard-list" className="field" value={listPath} onChange={(e) => setListPath(e.target.value)}
+                         placeholder="items" />
+                  <p className="help mt-1">{lang === "es"
+                    ? "Déjalo en blanco para detectar la tabla y los nombres de sus columnas."
+                    : "Leave blank to detect the table and its column names."}</p>
+                </div>
+              </div>
+            )}
+            <p className="help">{t("sources_hoard_rerun")}</p>
+          </div>
+        )}
+        <div>
+          <label className="label" htmlFor="src-name">{t("sources_name")}</label>
+          <input id="src-name" className="field" value={name} onChange={(e) => setName(e.target.value)} placeholder="(derived from source if empty)" />
+        </div>
+        <details>
+          <summary className="help cursor-pointer">Advanced options (JSON)</summary>
+          <textarea className="field mt-2" rows={3} value={optionsRaw} onChange={(e) => setOptionsRaw(e.target.value)}
+                    placeholder='{"delimiter": ";", "encoding": "latin-1"}' />
+        </details>
+        <div>
+          <button type="submit" className="btn btn-primary" disabled={busy} data-testid="ingest-submit">
+            {busy ? t("common_loading") : t("sources_ingest")}
+          </button>
+        </div>
       </form>
 
-      <section className="ng-out">
-        {received.length > 0 && <>
-          <h2>{es ? "Revisiones recibidas" : "Received revisions"}</h2>
+      {received.length > 0 && (
+        <section className="panel flex min-w-0 flex-col gap-2">
+          <h2 className="font-semibold">{lang === "es" ? "Revisiones recibidas" : "Received revisions"}</h2>
           {received.map(({ request_id, details, result }) => (
-            <div className="row" key={request_id}><a className="btn-link" href={`#/open?${new URLSearchParams({ uri: result.uri, locator: result.locator || "" })}`}>{details.dataset}</a>
-              <span className="help">v{details.version}, {formatNumber(details.row_count, lang)} {es ? "filas" : "rows"}</span><LinkedText lang={lang} text={details.source.uri} /></div>))}
-        </>}
-        {sources?.length === 0 && <p className="ng-empty">{t("sources_empty")}</p>}
-        {sources?.length > 0 && <table className="h-tabla"><thead><tr><th>{es ? "Fuente" : "Source"}</th><th>{es ? "Sale de" : "From"}</th><th>{es ? "Tipo" : "Kind"}</th><th>{es ? "Leída" : "Read"}</th></tr></thead>
-          <tbody>{[...sources].reverse().map((s) => {
-            const mine = datasets.find((d) => d.source_id === s.id);
-            return <tr key={s.id} {...familyTarget(s.id, s.name)}><td>{mine ? <a className="btn-link" href={`#/datasets/${encodeURIComponent(mine.name)}`}>{mine.name}</a> : <span className="help">{s.name}</span>}</td>
-              <td title={s.path}>{s.path.startsWith("hoard://") ? <LinkedText lang={lang} text={s.path} /> : displaySource(s.path)}</td><td>{kindName(s.kind)}</td><td className="num">{when(s.last_refreshed_at || s.created_at, lang)}</td></tr>;
-          })}</tbody></table>}
-      </section>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 break-words" key={request_id}>
+              <a className="btn-link" href={`#/open?${new URLSearchParams({ uri: result.uri, locator: result.locator || "" })}`}>{details.dataset}</a>
+              <span className="help">v{details.version} · {details.row_count} {lang === "es" ? "filas" : "rows"}</span>
+              <LinkedText lang={lang} text={details.source.uri} />
+            </div>
+          ))}
+        </section>
+      )}
+
+      {imported?.name && (
+        <div className="panel flex flex-wrap items-center gap-2" role="status">
+          <a className="btn btn-sm" href={`#/datasets/${encodeURIComponent(imported.name)}`}>
+            {lang === "es" ? "Abrir conjunto de datos" : "Open dataset"}
+          </a>
+          {imported.provenance?.uri && <LinkedText text={imported.provenance.uri} lang={lang} />}
+          {imported.truncated && <span className="help">{lang === "es" ? "Se ha importado una parte de la tabla." : "Part of the table was imported."}</span>}
+        </div>
+      )}
+
+      <div>
+        <h2 className="mb-2 text-[13px] font-semibold uppercase tracking-wide" style={{ color: "var(--supporting-ink)" }}>
+          {t("sources_title")}
+        </h2>
+        {sources.length === 0 ? (
+          <EmptyState>{t("sources_empty")}</EmptyState>
+        ) : (
+          <div className="panel-white divide-y" style={{ borderColor: "var(--line)" }}>
+            {sources.map((s) => (
+              <div className="row min-w-0 flex-wrap" key={s.id} {...familyTarget(s.id, s.name)}>
+                <span className="chip">{s.kind}</span>
+                <span className="font-medium break-all">{s.name}</span>
+                <span className="help truncate" title={s.path}>{displaySource(s.path)}</span>
+                {s.last_refreshed_at && <span className="help ml-auto shrink-0">refreshed {s.last_refreshed_at}</span>}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   );
-}
-
-export function when(iso, lang) {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return "";
-  const today = new Date().toDateString() === date.toDateString();
-  return new Intl.DateTimeFormat(lang === "es" ? "es-ES" : "en-GB", today ? { hour: "2-digit", minute: "2-digit" } : { weekday: "short", day: "numeric", month: "short", ...(date.getFullYear() === new Date().getFullYear() ? {} : { year: "numeric" }) }).format(date).replace(",", "");
 }

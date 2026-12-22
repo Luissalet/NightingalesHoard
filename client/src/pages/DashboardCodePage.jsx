@@ -10,7 +10,6 @@ import { widgetMarkdown } from "../widgetMarkdown.js";
 import { formatNumber } from "../format.js";
 import { useCopilotActive, useCopilotForm, useCopilotRefresh } from "../copilot-hooks.js";
 import { settleLoad } from "../draft-merge.js";
-import { w } from "../words.js";
 
 const NEW_DASHBOARD_TEMPLATE = `version: 1
 name: New dashboard
@@ -117,7 +116,7 @@ function FilterControl({ filter, value, onChange }) {
   if (filter.type === "select") {
     return (
       <select className="field" style={{ width: "auto" }} value={value ?? "all"} onChange={(e) => onChange(e.target.value)}>
-        <option value="all">{filter.name}{w(": all")}</option>
+        <option value="all">{filter.name}: all</option>
         {(filter.options || []).map((opt) => <option key={String(opt)} value={opt}>{String(opt)}</option>)}
       </select>
     );
@@ -445,14 +444,14 @@ export default function DashboardCodePage({ param, route }) {
             </div>
             {openTerm && (
               <div className="help" role="status" data-testid="dac-open-term">
-                {t("dac_open_term")}: <span className="mono">{openTerm.model} · {openTerm.role}, {openTerm.name}</span>
+                {t("dac_open_term")}: <span className="mono">{openTerm.model} · {openTerm.role} · {openTerm.name}</span>
               </div>
             )}
             <textarea ref={semanticEditor} className="field font-mono" style={{ minHeight: 420, fontFamily: "monospace", fontSize: 12 }}
                       value={semanticText} onChange={(e) => setSemanticText(e.target.value)} spellCheck={false}
                       data-testid="dac-semantic-editor"
                       {...(openTerm && semanticText && termRange(semanticText, openTerm.model, openTerm.role, openTerm.name)
-                        ? familyTarget(openTerm.name, openTerm.model === openTerm.name ? openTerm.name : openTerm.model + ", " + openTerm.name) : {})} />
+                        ? familyTarget(openTerm.name, openTerm.model === openTerm.name ? openTerm.name : openTerm.model + " · " + openTerm.name) : {})} />
           </div>
           <div className="panel flex flex-col gap-2">
             <div className="text-[13px] font-semibold">{t("dac_issues")}</div>
@@ -527,7 +526,7 @@ export default function DashboardCodePage({ param, route }) {
                   )}
                 </div>
                 {rendered.warnings && rendered.warnings.length > 0 && (
-                  <div className="help">{rendered.warnings.join(", ")}</div>
+                  <div className="help">{rendered.warnings.join(" · ")}</div>
                 )}
                 {tabs.length > 1 && (
                   <div className="flex gap-1">

@@ -231,6 +231,7 @@ export default function ProcessPage() {
     <div className="flex flex-col gap-6">
       <div>
         <h1 className="text-lg font-semibold">{t("pr_title")}</h1>
+        <p className="help mt-1">{t("pr_intro")}</p>
       </div>
       {error && <div className="panel font-semibold" role="alert" data-testid="pr-error">{error}</div>}
 
@@ -265,8 +266,8 @@ export default function ProcessPage() {
         <>
           <div className="panel flex flex-col gap-2" data-testid="pr-summary">
             <p className="text-[13px]">
-              <b className="num">{res.cases}</b> {t("pr_cases")} · <b className="num">{res.events}</b> {t("pr_events")} · <b className="num">{res.activities_count}</b> {t("pr_activities")}: <b className="num">{res.variants_count}</b> {t("pr_variants_lc")}
-              {", "}{t("pr_tt")}: <N v={res.throughput.median} lang={lang} /> h ({t("pr_median")}), <N v={res.throughput.mean} lang={lang} /> h ({t("pr_mean")}), <N v={res.throughput.p90} lang={lang} /> h (p90)
+              <b className="num">{res.cases}</b> {t("pr_cases")} · <b className="num">{res.events}</b> {t("pr_events")} · <b className="num">{res.activities_count}</b> {t("pr_activities")} · <b className="num">{res.variants_count}</b> {t("pr_variants_lc")}
+              {" · "}{t("pr_tt")}: <N v={res.throughput.median} lang={lang} /> h ({t("pr_median")}), <N v={res.throughput.mean} lang={lang} /> h ({t("pr_mean")}), <N v={res.throughput.p90} lang={lang} /> h (p90)
             </p>
             {res.bottleneck_verdict && <p className="text-[13px]"><Chip tone="warn">{t("pr_bottleneck")}</Chip> {res.bottleneck_verdict}</p>}
             {res.warnings.map((w, i) => <p key={i} className="help">{w}</p>)}
@@ -294,7 +295,7 @@ export default function ProcessPage() {
               <div className="panel" data-testid="pr-rework">
                 <h2 className="font-semibold mb-1">{t("pr_rework")}</h2>
                 {res.rework.loops.length === 0 ? <p className="help">{t("pr_no_rework")}</p> : (
-                  <ul className="text-[13px] list-disc pl-5">{res.rework.loops.map((l) => <li key={l.type + l.activities.join()}>{l.activities.join(" → ")}, {l.cases} {t("pr_cases")} ({pct(l.share_of_cases, lang)}) · {l.occurrences}×</li>)}</ul>
+                  <ul className="text-[13px] list-disc pl-5">{res.rework.loops.map((l) => <li key={l.type + l.activities.join()}>{l.activities.join(" → ")} · {l.cases} {t("pr_cases")} ({pct(l.share_of_cases, lang)}) · {l.occurrences}×</li>)}</ul>
                 )}
               </div>
             </div>
@@ -414,7 +415,7 @@ export default function ProcessPage() {
                   </div>
                   <div className="panel overflow-x-auto" data-testid="pr-model">
                     <h2 className="font-semibold mb-1">{t("pr_model")}</h2>
-                    <p className="help mb-2">{t("pr_arrivals")}: {reh.model.arrivals}, {reh.model.cases_used} {t("pr_cases")}</p>
+                    <p className="help mb-2">{t("pr_arrivals")}: {reh.model.arrivals} · {reh.model.cases_used} {t("pr_cases")}</p>
                     <table className="pr-t w-full text-[13px]"><thead><tr><th className="text-left">{t("pr_activity")}</th><th className="text-right">{t("pr_servers")}</th><th className="text-right">{t("pr_dur_mean")}</th><th className="text-left">{t("pr_basis")}</th></tr></thead>
                       <tbody>{reh.model.activities.map((a) => <tr key={a.activity}><td>{a.activity}</td><td className="text-right">{a.servers ?? "∞"}</td><td className="text-right"><N v={a.duration_mean_hours} lang={lang} /></td><td className="help">{a.capacity_basis}</td></tr>)}</tbody></table>
                     {reh.scenario_model && <p className="mt-2 text-[13px]">{t("pr_model_saved")}: <a className="mono" href="#/scenarios">{reh.scenario_model}</a></p>}

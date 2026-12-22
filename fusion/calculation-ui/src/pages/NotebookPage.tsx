@@ -8,10 +8,6 @@ import { CiteBadge, ConfirmDelete, ErrorBlock, Latex, VerifiedBadge, copyCite, f
 const ENGINES = ["calc", "math", "units", "dates"] as const;
 type Engine = (typeof ENGINES)[number];
 
-/** What each engine is for, in words; the short name is the one the tools use. */
-const ENGINE_NAME: Record<string, [string, string]> = { calc: ["Cuentas", "Arithmetic"], math: ["Álgebra", "Algebra"], units: ["Unidades", "Units"], dates: ["Fechas", "Dates"] };
-const engineName = (e: string) => ENGINE_NAME[e]?.[document.documentElement.lang === "en" ? 1 : 0] ?? e;
-
 const PLACEHOLDER_KEY: Record<Engine, DictKey> = {
   calc: "notebook_placeholder_calc",
   math: "notebook_placeholder_math",
@@ -81,10 +77,11 @@ export function NotebookPage({ t }: { t: T }) {
           <div className="pill-select">
             {ENGINES.map((e) => (
               <button key={e} className={engine === e ? "active" : ""} onClick={() => setEngine(e)}>
-                {engineName(e)}
+                {e}
               </button>
             ))}
           </div>
+          <span className="faint">{t("notebook_hint")}</span>
         </div>
         <div className="row">
           <input
@@ -155,7 +152,7 @@ function CellCard({ cell, onDelete, onUpdated, onEditingChange, t }: {
     <div className="cell" data-copilot-kind="cell" data-copilot-id={String(cell.id)}>
       <div className="cell-header">
         <div className="row">
-          <span className="badge badge-muted">{engineName(cell.engine)}</span>
+          <span className="badge badge-muted">{cell.engine}</span>
           <code>{cell.input}</code>
         </div>
         <div className="row" style={{ gap: 4 }}>
@@ -172,7 +169,7 @@ function CellCard({ cell, onDelete, onUpdated, onEditingChange, t }: {
         {cell.unavailable && <ErrorBlock message={t("cell_unavailable")} />}
         <select aria-label={t("cell_engine")} name="engine" disabled={saving}
           value={engine} onChange={event => setEngine(event.target.value)}>
-          {ENGINES.map(value => <option key={value} value={value}>{engineName(value)}</option>)}
+          {ENGINES.map(value => <option key={value} value={value}>{value}</option>)}
         </select>
         <input aria-label={t("cell_input")} name="input" className="mono" disabled={saving}
           value={input} onChange={event => setInput(event.target.value)} />
@@ -230,7 +227,7 @@ function CellResult({ result, t }: { result: Record<string, unknown>; t: T }) {
   else if (latex) main = <Latex tex={latex} display />;
   else if (exact !== undefined) main = <span>{exact}</span>;
   else if (typeof result.result === "string") main = <span>{result.result}</span>;
-  else if (result.date) main = <span>{String(result.date)}, {String(result.weekday ?? "")}</span>;
+  else if (result.date) main = <span>{String(result.date)} · {String(result.weekday ?? "")}</span>;
   else main = <span>{JSON.stringify(result)}</span>;
 
   return (

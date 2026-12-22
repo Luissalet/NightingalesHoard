@@ -7,9 +7,9 @@ import {buildSync} from 'esbuild';
 import React from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 
-const compiled=buildSync({entryPoints:[fileURLToPath(new URL('./src/components/StepToolbar.jsx',import.meta.url))],bundle:true,write:false,platform:'node',format:'cjs',external:['react','react-dom'],define:{'import.meta.env.BASE_URL':'"/data/"'}}).outputFiles[0].text;
+const compiled=buildSync({entryPoints:[fileURLToPath(new URL('./src/components/StepToolbar.jsx',import.meta.url))],bundle:true,write:false,platform:'node',format:'cjs',external:['react'],define:{'import.meta.env.BASE_URL':'"/data/"'}}).outputFiles[0].text;
 const module={exports:{}};
-vm.runInNewContext(compiled,{navigator:{language:'en'},module,exports:module.exports,require:createRequire(import.meta.url)});
+vm.runInNewContext(compiled,{module,exports:module.exports,require:createRequire(import.meta.url)});
 const {STEP_FIELDS,buildParams,paramsToValues,StepFieldsGrid}=module.exports;
 const plain=value=>JSON.parse(JSON.stringify(value));
 

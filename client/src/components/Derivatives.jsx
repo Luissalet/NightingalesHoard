@@ -40,40 +40,6 @@ function SentTo({ sent, lang }) {
     </React.Fragment>)}</p>;
 }
 
-/** The chapters that still hold an earlier version of this figure, and the button that puts this one in its place. */
-function StaleChapters({ figure, lang }) {
-  const es = lang === "es";
-  const [chapters, setChapters] = useState(figure.status.chapters || []);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(null);
-  const old = chapters.filter((item) => !item.current);
-  if (figure.status.replaced_by || !old.length) return null;
-
-  async function update() {
-    setBusy(true);
-    setError(null);
-    try {
-      const result = await api.figureChapters(figure.id);
-      const failed = result.chapters.find((item) => item.status === "failed" || item.status === "pending");
-      if (failed) setError(failed.detail || failed.code || failed.status);
-      setChapters((items) => items.map((item) => ({ ...item, current: item.current || result.chapters.some((row) => row.uri === item.uri && row.status === "done") })));
-    } catch (problem) {
-      setError(problem.message);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return <div className="flex min-w-0 flex-wrap items-center gap-2" data-testid="stale-chapters">
-    <span className="break-words">{es ? "Con la versión anterior:" : "With the earlier version:"} {old.map((item, index) => <React.Fragment key={item.uri}>
-      {index > 0 && ", "}«{item.title}» <LinkedText lang={lang} text={item.uri} /></React.Fragment>)}</span>
-    <button type="button" className="btn btn-sm btn-primary" disabled={busy} onClick={update}>
-      {busy ? (es ? "Actualizando…" : "Updating…") : old.length === 1 ? (es ? "Actualizar el capítulo" : "Update the chapter") : (es ? "Actualizar los capítulos" : "Update the chapters")}
-    </button>
-    {error && <span role="alert" className="help">{error}</span>}
-  </div>;
-}
-
 export function FigureStatus({ figure, lang }) {
   const es = lang === "es";
   const [busy, setBusy] = useState(false);
@@ -107,7 +73,6 @@ export function FigureStatus({ figure, lang }) {
       {figure.replaces && <a className="btn btn-sm" href={path(figure.replaces.uri)}>{es ? "Ver la figura anterior" : "Open the earlier figure"}</a>}
     </div>
     <SentTo sent={status.sent} lang={lang} />
-    <StaleChapters figure={figure} lang={lang} />
     {error && <p role="alert" className="help">{error}</p>}
   </div>;
 }

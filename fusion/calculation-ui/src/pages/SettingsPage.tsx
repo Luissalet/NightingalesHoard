@@ -172,7 +172,7 @@ function ModelsPanel({ t }: { t: (k: DictKey) => string }) {
                 </span>
               </div>
               {res.state === "resolved" && (
-                <div className="faint mono" style={{ fontSize: 12 }}>{res.provider}, {res.model ?? "?"}</div>
+                <div className="faint mono" style={{ fontSize: 12 }}>{res.provider} · {res.model ?? "?"}</div>
               )}
               <div className="faint" style={{ fontSize: 12 }} title={res.reason}>{res.reason}</div>
             </div>

@@ -74,7 +74,7 @@ export function DataPage({ t }: { t: T }) {
                 <Database size={13} /> <strong>{d.name}</strong>
               </span>
               <span className="faint">
-                {fmtNum(d.row_count)} {t(d.row_count === 1 ? "data_row_one" : "data_rows")}, {d.columns.length} {t("data_columns")}
+                {fmtNum(d.row_count)} {t(d.row_count === 1 ? "data_row_one" : "data_rows")} · {d.columns.length} {t("data_columns")}
                 {d.linked ? ` · ${t("data_linked")}` : ""}
               </span>
             </button>
@@ -411,7 +411,7 @@ function DatasetPanel({ detail, t }: { detail: DatasetDetail; t: T }) {
           {result && (
             <span className="faint">
               {t("data_rows_of").replace("{n}", fmtNum(result.row_count)).replace("{total}", fmtNum(total))}
-              {", "}{fmtNum(result.elapsed_ms, 3)} ms
+              {" · "}{fmtNum(result.elapsed_ms, 3)} ms
             </span>
           )}
           {result && <CiteBadge id={result.id} onClick={copyCite} title={t("common_copy_cite")} />}
@@ -479,7 +479,7 @@ function ProfileShape({ p }: { p: ColumnProfile | undefined }) {
   if (p.histogram && p.histogram.length) {
     const max = Math.max(...p.histogram, 1);
     return (
-      <div className="spark" title={p.histogram.join(", ")}>
+      <div className="spark" title={p.histogram.join(" · ")}>
         {p.histogram.map((n, i) => (
           <span key={i} style={{ height: `${Math.max(4, (n / max) * 100)}%` }} />
         ))}

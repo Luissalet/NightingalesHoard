@@ -70,15 +70,6 @@ export const api = {
   sources: () => get("/api/sources"),
   receivedRevisions: () => get("/api/family/revisions"),
   ingest: (body) => post("/api/sources/ingest", body),
-  sourceUpload: async (file, name) => {
-    const form = new FormData();
-    form.append("file", file);
-    if (name) form.append("name", name);
-    const r = await fetch(`${import.meta.env.BASE_URL}api/sources/upload`, { method: "POST", body: form });
-    const data = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(data.error || `Error ${r.status}`);
-    return data;
-  },
   hoardPresets: (lang) => get("/api/sources/hoard-presets", { lang }),
 
   datasets: () => get("/api/datasets"),
@@ -98,13 +89,6 @@ export const api = {
     get(`/api/datasets/${encodeURIComponent(name)}/revision/${encodeURIComponent(revision)}/changes`, { offset }),
   datasetRevision: (name, revision) => get(`/api/datasets/${encodeURIComponent(name)}/revision/${encodeURIComponent(revision)}`),
   preview: (name, version, limit) => get(`/api/datasets/${encodeURIComponent(name)}/preview`, { version, limit }),
-  rows: (name, params) => get(`/api/datasets/${encodeURIComponent(name)}/rows`, params),
-  editCells: (name, body) => post(`/api/datasets/${encodeURIComponent(name)}/cells`, body),
-  setSteps: (name, steps, expected) => put(`/api/datasets/${encodeURIComponent(name)}/steps`, { steps, expected: expected || "" }),
-  trace: (name, body) => post(`/api/datasets/${encodeURIComponent(name)}/trace`, body),
-  tableOpen: (uri, path) => post("/api/tables/open", { uri, path }),
-  tableLink: (name) => get(`/api/datasets/${encodeURIComponent(name)}/link`),
-  tableReturn: (name, summary) => post(`/api/datasets/${encodeURIComponent(name)}/return`, { summary }),
   lineage: (name) => get(`/api/datasets/${encodeURIComponent(name)}/lineage`),
   recipe: (name, action) => get(`/api/datasets/${encodeURIComponent(name)}/recipe`, { action }),
   transform: (name, op, params, preview) => post(`/api/datasets/${encodeURIComponent(name)}/transform`, { op, params, preview }),
@@ -211,15 +195,12 @@ export const api = {
   datasetDerivatives: (name) => get(`/api/datasets/${encodeURIComponent(name)}/derivatives`),
   figures: () => get("/api/figures"),
   figureProjects: () => get("/api/family/figure-projects"),
-  figureTargets: (destination, q) => get(`/api/family/figure-targets?${new URLSearchParams({ destination, q })}`),
-  figureChapters: (id) => post(`/api/figures/${encodeURIComponent(id)}/chapters`),
   sendFigure: (body) => post("/api/figures/send", body),
   publishFigureToMemory: (id) => post(`/api/figures/${encodeURIComponent(id)}/memory`),
   figureDeliveries: (id) => get(`/api/figures/${encodeURIComponent(id)}/deliveries`),
   figure: (id) => get(`/api/figures/${encodeURIComponent(id)}`),
   figureRows: (id, offset) => get(`/api/figures/${encodeURIComponent(id)}/rows`, { offset }),
   openUri: (uri, locator) => get("/api/open", { uri, locator }),
-  chartPreview: (body) => post("/api/charts/preview", body),
   chartGet: (id, image, lang) => get(`/api/charts/${id}`, { image, lang }),
   chartDelete: (id) => del(`/api/charts/${id}`),
 

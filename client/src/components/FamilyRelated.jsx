@@ -1,4 +1,5 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { enhanceFamilyLinks } from "../familyLinks.js";
 import { useApp } from "../App.jsx";
 
@@ -8,10 +9,11 @@ let loading;
 
 export const showsRelated = (ontology) => ontology.state !== "off" && ontology.state !== "loading";
 
-export default function FamilyRelated({ dataset, lang, id }) {
+export default function FamilyRelated({ dataset, lang, id, jumpTarget }) {
   const { t } = useApp();
   const element = useRef(null);
   const linksRoot = useRef(null);
+  const [count, setCount] = useState(0);
 
   useEffect(() => {
     const host = element.current;
@@ -21,8 +23,10 @@ export default function FamilyRelated({ dataset, lang, id }) {
     let disposed = false;
     const state = ({ detail: { state } }) => {
       clearTimeout(pending);
-      // The bundled family element exposes the state event; the reason is read from the element that emitted it.
+      // The bundled family element exposes the state event. Until the shared update supplies the reason and
+      // count on that event, read its current response from the element that emitted it.
       const response = host._data;
+      setCount(state === "ready" ? response?.items?.length || 0 : 0);
       if (state === "loading") {
         pending = setTimeout(() => {
           const status = host.shadowRoot?.querySelector(".live");
@@ -64,8 +68,20 @@ export default function FamilyRelated({ dataset, lang, id }) {
     };
   }, [lang, t]);
 
+  const jump = () => {
+    const head = element.current?.shadowRoot?.querySelector(".head");
+    if (head) {
+      head.focus({ preventScroll: true });
+      head.scrollIntoView({ block: "center" });
+    }
+  };
+
   return (
     <div className="family-related min-w-0 pb-[72px]" data-testid="dataset-related">
+      {count > 0 && jumpTarget.current && createPortal(
+        <button className="btn btn-sm" type="button" onClick={jump}>{t("related_jump").replace("{count}", String(count))}</button>,
+        jumpTarget.current,
+      )}
       <span ref={linksRoot} lang={lang} />
       <hoard-related
         ref={element}

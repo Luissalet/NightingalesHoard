@@ -2,7 +2,6 @@ import React, { useEffect, useMemo, useState } from "react";
 import { familyTarget } from "../components/FamilyArrival.jsx";
 import { api } from "../api.js";
 import { useApp } from "../App.jsx";
-import { when } from "./SourcesPage.jsx";
 import { EmptyState, Chip } from "../components/ui.jsx";
 import WorkbookExplain from "./WorkbookExplain.jsx";
 import { useCopilotActive, useCopilotRefresh } from "../copilot-hooks.js";
@@ -115,6 +114,7 @@ export default function WorkbooksPage({ param }) {
     <div className="flex flex-col gap-6">
       <div>
         <h1 className="text-lg font-semibold">{t("wb_title")}</h1>
+        <p className="help mt-1">{t("wb_intro")}</p>
       </div>
 
       <div className="panel flex flex-col gap-3" data-testid="wb-compile">
@@ -143,7 +143,7 @@ export default function WorkbooksPage({ param }) {
               <Chip>{w.results} {t("wb_results")}</Chip>
               {w.last_check?.compared > 0 && <Chip tone={w.last_check.agree === w.last_check.compared ? "ok" : "danger"}>
                 {w.last_check.kind}: {w.last_check.agree}/{w.last_check.compared}</Chip>}
-              <span className="help ml-auto">{when(w.created, document.documentElement.lang)}</span>
+              <span className="help ml-auto">{w.created}</span>
             </div>
           ))}
         </div>
@@ -188,7 +188,7 @@ export default function WorkbooksPage({ param }) {
                   ))}
                 </tbody>
               </table>
-              {result && Object.keys(result.inputs).length > 0 && <p className="help">{t("wb_changed")}: {Object.entries(result.inputs).map(([k, v]) => `${k} = ${JSON.stringify(v)}`).join(", ")}</p>}
+              {result && Object.keys(result.inputs).length > 0 && <p className="help">{t("wb_changed")}: {Object.entries(result.inputs).map(([k, v]) => `${k} = ${JSON.stringify(v)}`).join(" · ")}</p>}
             </div>
 
             {trace && (
@@ -218,7 +218,7 @@ export default function WorkbooksPage({ param }) {
               {check && <p>{t("wb_check_result")}: {check.agree}/{check.compared}{check.difference_count > 0 && ` — ${check.difference_count} ${t("wb_differences")}`}</p>}
               {check?.differences?.length > 0 && <pre className="mono text-[11px] overflow-auto">{JSON.stringify(check.differences, null, 1)}</pre>}
               {verify && (verify.status === "agree" || verify.status === "differences"
-                ? <p>{verify.engine === "excel" ? "Excel" : "LibreOffice"} · {verify.cases} {t("wb_cases")}, {t("wb_verify_result")}: {verify.agree}/{verify.compared}</p>
+                ? <p>{verify.engine === "excel" ? "Excel" : "LibreOffice"} · {verify.cases} {t("wb_cases")} · {t("wb_verify_result")}: {verify.agree}/{verify.compared}</p>
                 : <p className="help">{verify.reason}</p>)}
               {verify?.report?.filter((r) => r.differences?.length || r.error).map((r) => (
                 <pre key={r.case} className="mono text-[11px] overflow-auto">{JSON.stringify(r, null, 1)}</pre>
@@ -235,7 +235,7 @@ export default function WorkbooksPage({ param }) {
               </div>
             )}
             <WorkbookExplain id={selected} params={params} results={result?.results || s.results} />
-            <p className="help">{t("wb_functions")}: {s.functions.join(", ")}, {s.tables} {t("wb_table_cells")}</p>
+            <p className="help">{t("wb_functions")}: {s.functions.join(", ")} · {s.tables} {t("wb_table_cells")}</p>
           </div>
         </div>
       )}

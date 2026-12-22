@@ -42,7 +42,7 @@ export function TermBadge({ hint, lang, t }) {
   const label = termLabel(hint, lang);
   const definition = hint.definition || t("onto_no_definition");
   const extra = [hint.unit && `${t("onto_unit")}: ${hint.unit}`, `${t("onto_match")}: ${t(`onto_match_${hint.match}`)}`]
-    .filter(Boolean).join(", ");
+    .filter(Boolean).join(" · ");
   const show = () => {
     const box = ref.current?.getBoundingClientRect();
     if (!box) return;
@@ -75,7 +75,7 @@ export function TermBadge({ hint, lang, t }) {
       </span>
       {tip && createPortal(
         <div className="term-tip" aria-hidden="true" data-testid="term-tip" style={{ left: tip.left, top: tip.top, width: tip.width }}>
-          <div className="font-semibold">{label}{label !== hint.term ? <span className="help">, {hint.term}</span> : null}</div>
+          <div className="font-semibold">{label}{label !== hint.term ? <span className="help"> · {hint.term}</span> : null}</div>
           <div className="mt-1">{definition}</div>
           <div className="help mt-1">{extra}</div>
         </div>,

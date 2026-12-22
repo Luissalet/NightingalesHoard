@@ -140,6 +140,7 @@ function TwinTab({ param }) {
       {error && <div className="panel font-semibold" role="alert" data-testid="ex-error">{error}</div>}
       <div className="panel flex flex-col gap-3" data-testid="ex-twin-fit">
         <h2 className="font-semibold">{t("ex_tw_fit")}</h2>
+        <p className="help">{t("ex_tw_help")}</p>
         <datalist id="ex-cols">{cols.map((c) => <option key={c} value={c} />)}</datalist>
         <div className="flex flex-wrap items-end gap-3">
           <DatasetPick id="ex-tw-ds" value={f.dataset} onChange={(v) => set("dataset", v)} names={names} t={t} />
@@ -157,7 +158,7 @@ function TwinTab({ param }) {
       {rep && (
         <div className="flex flex-col gap-4" data-testid="ex-twin-report">
           <Warnings items={rep.warnings} />
-          <p className="help">{rep.model.toUpperCase()} · {t("ex_rows")}: {rep.sampling.rows_used}/{rep.sampling.rows_total} · {t("ex_fit_rows")} {rep.split.fit_rows} · {t("ex_val_rows")} {rep.split.validation_rows}, {rep.nrmse_definition}</p>
+          <p className="help">{rep.model.toUpperCase()} · {t("ex_rows")}: {rep.sampling.rows_used}/{rep.sampling.rows_total} · {t("ex_fit_rows")} {rep.split.fit_rows} · {t("ex_val_rows")} {rep.split.validation_rows} · {rep.nrmse_definition}</p>
           <div className="grid gap-4" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(340px, 1fr))" }}>
             <div className="panel overflow-x-auto">
               <h3 className="font-medium mb-1">{t("ex_validation")}</h3>
@@ -170,7 +171,7 @@ function TwinTab({ param }) {
                 ))}</tbody>
               </table>
               <p className="mt-2 text-[13px]"><Chip tone={rep.residual_check.ok ? "ok" : "warn"}>{rep.residual_check.ok ? t("sc_ok") : t("sc_check")}</Chip> {t("ex_resid_check")}</p>
-              {rep.structure.lag_order && <p className="help">{t("ex_lag")}: {rep.structure.lag_order}, {rep.stable ? t("ex_stable") : t("ex_unstable")}</p>}
+              {rep.structure.lag_order && <p className="help">{t("ex_lag")}: {rep.structure.lag_order} · {rep.stable ? t("ex_stable") : t("ex_unstable")}</p>}
             </div>
             <div className="panel overflow-x-auto">
               <h3 className="font-medium mb-1">{t("ex_gains")}</h3>
@@ -179,7 +180,7 @@ function TwinTab({ param }) {
                 <tbody>{rep.gains.map((g) => <tr key={g.input + g.output}><td>{g.input} → {g.output}</td><td className="text-right"><Num v={g.gain} lang={lang} /></td><td className="text-right"><Range lo={g.ci_low} hi={g.ci_high} lang={lang} /></td></tr>)}</tbody>
               </table>
               <details className="mt-2"><summary className="help cursor-pointer">{t("ex_params")}</summary>
-                <table className="w-full text-[13px]"><tbody>{rep.parameters.map((p) => <tr key={p.output + p.term}><td>{p.output}, {p.term}</td><td className="text-right"><Num v={p.estimate} lang={lang} /></td><td className="text-right"><Range lo={p.ci_low} hi={p.ci_high} lang={lang} /></td></tr>)}</tbody></table>
+                <table className="w-full text-[13px]"><tbody>{rep.parameters.map((p) => <tr key={p.output + p.term}><td>{p.output} · {p.term}</td><td className="text-right"><Num v={p.estimate} lang={lang} /></td><td className="text-right"><Range lo={p.ci_low} hi={p.ci_high} lang={lang} /></td></tr>)}</tbody></table>
               </details>
             </div>
           </div>
@@ -348,9 +349,9 @@ function DesignTab() {
           <h2 className="font-semibold">{t("ex_plan")} — {plan.n_runs} {t("ex_runs_lc")}{plan.info.resolution ? ` · ${t("ex_resolution")} ${plan.info.resolution}` : ""}</h2>
           <Warnings items={plan.warnings} />
           {plan.info.interpretation && <p className="help">{plan.info.interpretation}</p>}
-          {plan.info.generators?.length > 0 && <p className="help mono">{plan.info.generators.join(", ")}, {(plan.info.defining_relation || []).join(", ")}</p>}
-          {aliasRows.length > 0 && <p className="help">{t("ex_aliases")}: {aliasRows.map((r) => `${r.effect} = ${r.aliased_with.join(" + ")}`).join(", ")}</p>}
-          <p className="help">{t("ex_orthogonal")}: <Num v={plan.properties.max_abs_correlation_between_factors} lang={lang} />, {Object.entries(plan.properties.estimable).map(([k, v]) => <span key={k}><Chip tone={v ? "ok" : "warn"}>{t("ex_est_" + k)}</Chip> </span>)}</p>
+          {plan.info.generators?.length > 0 && <p className="help mono">{plan.info.generators.join(", ")} · {(plan.info.defining_relation || []).join(", ")}</p>}
+          {aliasRows.length > 0 && <p className="help">{t("ex_aliases")}: {aliasRows.map((r) => `${r.effect} = ${r.aliased_with.join(" + ")}`).join(" · ")}</p>}
+          <p className="help">{t("ex_orthogonal")}: <Num v={plan.properties.max_abs_correlation_between_factors} lang={lang} /> · {Object.entries(plan.properties.estimable).map(([k, v]) => <span key={k}><Chip tone={v ? "ok" : "warn"}>{t("ex_est_" + k)}</Chip> </span>)}</p>
           <div className="overflow-x-auto" style={{ maxHeight: 320 }}>
             <table className="w-full text-[13px]"><thead><tr><th>#</th><th>{t("ex_type")}</th>{plan.factors.map((f) => <th key={f.name} className="text-right">{f.name}</th>)}</tr></thead>
               <tbody>{plan.runs.slice(0, 80).map((r) => <tr key={r.run}><td>{r.run}</td><td>{r.type}</td>{plan.factors.map((f) => <td key={f.name} className="text-right"><Num v={r[f.name]} lang={lang} /></td>)}</tr>)}</tbody></table>
@@ -362,7 +363,7 @@ function DesignTab() {
 
       {analysis && (
         <div className="flex flex-col gap-4" data-testid="ex-analysis">
-          <h2 className="font-semibold">{t("ex_analysis")} — {analysis.response} · R² <Num v={analysis.fit.r2} lang={lang} />, {t("ex_resid_df")} {analysis.fit.residual_df}</h2>
+          <h2 className="font-semibold">{t("ex_analysis")} — {analysis.response} · R² <Num v={analysis.fit.r2} lang={lang} /> · {t("ex_resid_df")} {analysis.fit.residual_df}</h2>
           <Warnings items={analysis.warnings} />
           <div className="grid gap-4" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(340px, 1fr))" }}>
             <div className="panel">{effectSpec && <VegaChart spec={effectSpec} height={Math.max(120, analysis.terms.length * 22)} />}<p className="help">{analysis.coding}</p></div>
@@ -395,6 +396,7 @@ function DesignTab() {
 
       <div className="panel flex flex-col gap-3" data-testid="ex-choose">
         <h2 className="font-semibold">{t("ex_choose")}</h2>
+        <p className="help">{t("ex_choose_help")}</p>
         <textarea className="field mono" rows={12} aria-label={t("ex_choose")} value={hyp} onChange={(e) => setHyp(e.target.value)} />
         <button className="btn btn-primary self-start" onClick={doChoose} disabled={!!busy}>{busy === "choose" ? t("sc_working") : t("ex_choose_btn")}</button>
         {choice && (
@@ -457,6 +459,7 @@ function EffectTab() {
       {error && <div className="panel font-semibold" role="alert" data-testid="ex-error">{error}</div>}
       <div className="panel flex flex-col gap-3" data-testid="ex-effect-form">
         <h2 className="font-semibold">{t("ex_effect_title")}</h2>
+        <p className="help">{t("ex_effect_help")}</p>
         <datalist id="ex-ef-cols">{cols.map((c) => <option key={c} value={c} />)}</datalist>
         <div className="flex flex-wrap items-end gap-3">
           <Field label={t("ex_ef_method")} id="ex-ef-method"><select id="ex-ef-method" className="field" value={f.method} onChange={(e2) => set("method", e2.target.value)}><option value="did">{t("ex_ef_did")}</option><option value="its">{t("ex_ef_its")}</option><option value="adjust">{t("ex_ef_adjust")}</option></select></Field>
@@ -544,6 +547,7 @@ export default function ExperimentsPage({ param }) {
     <div className="flex flex-col gap-4" data-testid="experiments-page">
       <div>
         <h1 className="text-lg font-semibold">{t("ex_title")}</h1>
+        <p className="help mt-1">{t("ex_intro")}</p>
       </div>
       <nav className="seg self-start flex-wrap" role="tablist" aria-label={t("ex_title")} data-testid="ex-tabs">
         {TABS.map(([id, key]) => <button key={id} type="button" aria-pressed={tab === id} onClick={() => setTab(id)} data-testid={`ex-tab-${id}`}>{t(key)}</button>)}

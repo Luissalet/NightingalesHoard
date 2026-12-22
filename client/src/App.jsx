@@ -1,7 +1,8 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { api, setApiLang } from "./api.js";
 import { detectLang, makeT, setLang as persistLang } from "./i18n.js";
-import { Toast, ErrorBanner } from "./components/ui.jsx";
+import { Toast, Icon, ErrorBanner } from "./components/ui.jsx";
+import { formatNumber } from "./format.js";
 import { useCopilotRefresh } from "./copilot-hooks.js";
 import SourcesPage from "./pages/SourcesPage.jsx";
 import DatasetsPage from "./pages/DatasetsPage.jsx";
@@ -23,7 +24,6 @@ import SettingsPage from "./pages/SettingsPage.jsx";
 import LabPage from "./pages/lab/LabPage.jsx";
 import OpenPage from "./pages/OpenPage.jsx";
 import FamilyArrival from "./components/FamilyArrival.jsx";
-import Shell from "./Shell.jsx";
 
 import FiguresPage from "./pages/FiguresPage.jsx";
 
@@ -31,14 +31,14 @@ function decodeSegment(segment) {
   try { return decodeURIComponent(segment || ""); } catch { return segment; }
 }
 
-export const PAGES = [
+const PAGES = [
   { path: "sources", labelKey: "nav_sources", icon: "M3 7l9-4 9 4-9 4-9-4zm0 5l9 4 9-4M3 17l9 4 9-4", component: SourcesPage },
-  { path: "datasets", labelKey: "nav_datasets", icon: "M4 5h16v4H4zM4 11h16v8H4zM8 15h8", component: DatasetsPage, own: true },
+  { path: "datasets", labelKey: "nav_datasets", icon: "M4 5h16v4H4zM4 11h16v8H4zM8 15h8", component: DatasetsPage },
   { path: "quality", labelKey: "nav_quality", icon: "M9 12l2 2 4-4m5 2a9 9 0 11-18 0 9 9 0 0118 0z", component: QualityPage },
-  { path: "charts", labelKey: "nav_charts", icon: "M4 20V10m5 10V4m5 16v-8m5 8V7", component: ChartsPage, own: true },
+  { path: "charts", labelKey: "nav_charts", icon: "M4 20V10m5 10V4m5 16v-8m5 8V7", component: ChartsPage },
   { path: "figures", labelKey: "nav_charts", icon: "", component: FiguresPage, hidden: true },
-  { path: "story", labelKey: "nav_story", icon: "M4 5h16M4 10h10M4 15h13M4 20h7", component: StoryPage, own: true },
-  { path: "dashboards", labelKey: "nav_dashboards", icon: "M4 4h7v7H4zM13 4h7v4h-7zM13 11h7v9h-7zM4 14h7v6H4z", component: DashboardsPage, own: true },
+  { path: "story", labelKey: "nav_story", icon: "M4 5h16M4 10h10M4 15h13M4 20h7", component: StoryPage },
+  { path: "dashboards", labelKey: "nav_dashboards", icon: "M4 4h7v7H4zM13 4h7v4h-7zM13 11h7v9h-7zM4 14h7v6H4z", component: DashboardsPage },
   { path: "dashboards-code", labelKey: "nav_dashboards_code", icon: "M8 4l-5 8 5 8M16 4l5 8-5 8M13 3l-2 18", component: DashboardCodePage, hidden: true },
   { path: "workbooks", labelKey: "nav_workbooks", icon: "M4 4h16v16H4zM4 9h16M4 14h16M9 4v16M14 4v16", component: WorkbooksPage },
   { path: "reconcile", labelKey: "nav_reconcile", icon: "M4 7h11m0 0l-3-3m3 3l-3 3M20 17H9m0 0l3-3m-3 3l3 3", component: ReconcilePage },
@@ -118,26 +118,18 @@ export default function App() {
     return () => clearInterval(timer);
   }, [refreshDatasets]);
 
-  // Opened without saying which table: the one that changed last. Said once in the address, so it does not jump when another changes.
-  useEffect(() => {
-    if (route.page !== "datasets" || route.param || !datasets.length) return;
-    const last = datasets.reduce((a, b) => ((b.updated_at || "") > (a.updated_at || "") ? b : a));
-    const query = window.location.hash.split("?")[1];
-    window.location.replace(`#/datasets/${encodeURIComponent(last.name)}${query ? `?${query}` : ""}`);
-  }, [route.page, route.param, datasets]);
-
   useCopilotRefresh(refreshDatasets); // the agent may have ingested, cleaned or deleted datasets
 
-  const notify = useCallback((message, action) => setToast({ message, action }), []);
+  const notify = useCallback((message) => setToast(message), []);
   const act = useCallback(
     async (fn, okMessage) => {
       try {
         const result = await fn();
-        if (okMessage) setToast({ message: okMessage });
+        if (okMessage) setToast(okMessage);
         await refreshDatasets();
         return result;
       } catch (e) {
-        setToast({ message: e.message });
+        setToast(e.message);
         throw e;
       }
     },
@@ -145,22 +137,43 @@ export default function App() {
   );
   const value = useMemo(() => ({ t, lang, setLang, datasets, refreshDatasets, notify, act }), [t, lang, setLang, datasets, refreshDatasets, notify, act]);
 
-  const closeToast = useCallback(() => setToast(null), []);
   const page = PAGES.find((p) => p.path === route.page) || PAGES[1];
   const Component = page.component;
 
   return (
     <AppContext.Provider value={value}>
-      <Shell page={page} route={route} pages={PAGES}>
-        {page.own ? <Component param={route.param} route={route} /> : (
-          <main className="h-centro">
-            <ErrorBanner message={error ? `${lang === "es" ? "Nightingale no responde" : "Nightingale does not answer"}: ${error}` : null} onRetry={refreshDatasets} />
-            <div className="h-rueda ng-page"><Component param={route.param} route={route} /></div>
-          </main>
-        )}
-        <FamilyArrival route={route} t={t} />
-      </Shell>
-      <Toast message={toast?.message} action={toast?.action} onClose={closeToast} />
+      <div className="min-h-dvh md:grid md:grid-cols-[220px_minmax(0,1fr)]">
+        <aside className="sticky top-0 z-10 border-b md:h-dvh md:border-b-0 md:border-r" style={{ background: "var(--sidebar)", borderColor: "var(--line)" }}>
+          <div className="flex items-center gap-2 px-4 py-3 md:px-5 md:py-5">
+            <img src={`${import.meta.env.BASE_URL}icon-192.png`} alt="" width="32" height="32" className="h-8 w-8 rounded-md" />
+            <div className="leading-tight">
+              <div className="text-[15px] font-semibold">Nightingale's Hoard</div>
+            </div>
+          </div>
+          <nav aria-label={t("nav_sections")} className="flex gap-1 overflow-x-auto px-3 pb-2 md:flex-col md:px-3">
+            {PAGES.filter((p) => !p.hidden).map((p) => (
+              <a key={p.path} href={`#/${p.path}`} className="nav-link shrink-0" aria-current={p.path === page.path ? "page" : undefined}>
+                <Icon d={p.icon} />
+                {t(p.labelKey)}
+              </a>
+            ))}
+          </nav>
+          {datasets.length > 0 && (
+            <div className="hidden px-5 pt-4 md:block">
+              <div className="help text-[11px]">{t("nav_datasets")}</div>
+              <div className="text-[13px]">
+                <span className="num font-semibold">{datasets.length}</span> · <span className="num">{formatNumber(datasets.reduce((s, d) => s + (d.row_count || 0), 0), lang)}</span> {t("common_rows")}
+              </div>
+            </div>
+          )}
+        </aside>
+        <main className="min-w-0 px-4 py-4 md:px-8 md:py-7">
+          <ErrorBanner message={error ? `Could not reach Nightingale's Hoard: ${error}` : null} onRetry={refreshDatasets} />
+          <Component param={route.param} route={route} />
+          <FamilyArrival route={route} t={t} />
+        </main>
+      </div>
+      <Toast message={toast} onClose={() => setToast(null)} />
     </AppContext.Provider>
   );
 }

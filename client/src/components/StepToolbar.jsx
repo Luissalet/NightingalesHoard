@@ -1,8 +1,8 @@
-import React, { useId } from "react";
-import { useApp } from "../App.jsx";
-import AggregationFields, { ColumnList, GroupColumnsField, SortField, parseGroupColumns } from "./AggregationFields.jsx";
+import React, { useEffect, useId, useMemo, useRef, useState } from "react";
+import { api } from "../api.js";
+import AggregationFields, { GroupColumnsField, parseGroupColumns } from "./AggregationFields.jsx";
 import JoinKeyPairs from "./JoinKeyPairs.jsx";
-import { w } from "../words.js";
+import JoinCoverage from "./JoinCoverage.jsx";
 
 /** Field specs per step op: keeps the toolbar a real form (not a raw JSON box)
  * for the common cases, while still covering every op type from the brief. */
@@ -75,7 +75,7 @@ const STEP_FIELDS = {
     { name: "how", label: "Join type", labelKey: "join_kind", emptyLabelKey: "join_default_left", type: "select", options: ["left", "inner", "right", "full"] },
   ],
   union: [
-    { name: "other_dataset", label: "Other dataset", type: "dataset" },
+    { name: "other_dataset", label: "Other dataset", type: "text" },
     { name: "distinct", label: "Remove duplicate rows", type: "bool" },
   ],
   sort: [{ name: "by", label: 'Sort by (JSON, e.g. [{"column":"amount","desc":true}])', type: "json" }],
@@ -128,7 +128,7 @@ export function buildParams(op, values) {
       try {
         params[f.name] = JSON.parse(raw);
       } catch {
-        throw new Error(w("{}: must be valid JSON", w(f.label)));
+        throw new Error(`${f.label}: must be valid JSON`);
       }
     } else params[f.name] = raw;
   }
@@ -152,45 +152,22 @@ export function paramsToValues(op, params) {
   return values;
 }
 
-const ES = {
-  "filter.expr": "Condición", "select.columns": "Columnas que se quedan", "drop.columns": "Columnas que se quitan", "rename.mapping": "Nombres, uno por línea (antes:ahora)",
-  column: "Columna", "cast.to": "Pasa a", "cast.spanish_number": "Leer 1.234,56 como número", "cast.date_format": "Formato de la fecha", "fill_null.strategy": "Con", "fill_null.value": "Valor",
-  "drop_duplicates.subset": "Columnas que cuentan (vacío: todas)", "derive.name": "Nombre", "derive.expr": "Fórmula", "split_column.delimiter": "Separador", "split_column.into": "Columnas nuevas, separadas por comas",
-  "text.op": "Arreglo", new_column: "Columna nueva (vacío: la misma)", "replace.pattern": "Buscar", "replace.replacement": "Cambiar por", "replace.regex": "Es una expresión regular", "bin.bins": "Número de tramos",
-  "date_parts.parts": "Partes, separadas por comas", "pivot.on": "Cada valor de", "pivot.value": "Con el dato de", "pivot.fn": "Cálculo", "pivot.group_by": "Una fila por", "unpivot.on": "Columnas que pasan a filas",
-  "unpivot.name_col": "Columna con el nombre", "unpivot.value_col": "Columna con el valor", "union.other_dataset": "Tabla", "union.distinct": "Quitar repetidas", "sort.by": "Orden", "sample.n": "Filas", "sample.seed": "Semilla",
-  "window.fn": "Cálculo", "window.order_by": "En el orden de", "window.partition_by": "Por separado para cada", "sql.sql": "SELECT sobre __prev__",
-};
-const ES_OPTIONS = { integer: "número entero", double: "número", decimal: "número exacto", varchar: "texto", date: "fecha", timestamp: "fecha y hora", boolean: "sí o no", value: "un valor", mean: "la media", median: "la mediana", mode: "el más repetido", forward: "el de la fila anterior",
-  trim: "quitar espacios de los lados", upper: "mayúsculas", lower: "minúsculas", title: "inicial en mayúscula", strip_accents: "quitar acentos", collapse_spaces: "quitar espacios de más", sum: "suma", avg: "media", count: "número de filas", min: "mínimo", max: "máximo",
-  lag: "valor de la fila anterior", lead: "valor de la fila siguiente", rolling_mean: "media móvil", rolling_sum: "suma móvil", row_number: "número de fila", rank: "puesto", left: "todas las de esta tabla", inner: "solo las que casan", right: "todas las de la otra", full: "todas" };
-const EN_OPTIONS = { varchar: "text", double: "number", decimal: "exact number", mode: "most frequent", forward: "previous row" };
-const COLUMN_LISTS = new Set(["select.columns", "drop.columns", "drop_duplicates.subset", "pivot.group_by", "unpivot.on", "window.order_by", "window.partition_by"]);
-const opOf = new WeakMap(Object.entries(STEP_FIELDS).flatMap(([op, fields]) => fields.map((f) => [f, op])));
-export const fieldLabel = (f, lang, t) => (f.labelKey ? t(f.labelKey) : (lang === "es" && (ES[`${opOf.get(f)}.${f.name}`] || ES[f.name])) || f.label);
-export const optionLabel = (o, lang) => (lang === "es" ? ES_OPTIONS : EN_OPTIONS)[o] || String(o).replaceAll("_", " ");
-
 /** The op-specific field grid shared by the dataset Recipe's step toolbar and
  * the Lab pipeline node editor, so both edit the exact same step shapes. */
 export function StepFieldsGrid({ fields, values, setField, columnNames, datasets = [], t }) {
   const id = useId();
-  const lang = useApp()?.lang || "en";
   const rightColumnNames = (datasets.find((item) => item.name === values.other_dataset)?.columns || []).map((column) => column.name);
   return (
-    <div className="ng-fields">
+    <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
       {fields.filter((f) => !f.functions || f.functions.includes(values.fn)).map((f) => f.type === "group_columns" ? (
         <GroupColumnsField key={f.name} value={values[f.name]} columnNames={columnNames} onChange={(value) => setField(f.name, value)} t={t} />
       ) : f.type === "aggregations" ? (
         <AggregationFields key={f.name} value={values[f.name]} columnNames={columnNames} onChange={(value) => setField(f.name, value)} t={t} />
-      ) : COLUMN_LISTS.has(`${opOf.get(f)}.${f.name}`) ? (
-        <ColumnList key={f.name} label={fieldLabel(f, lang, t)} selected={parseList(values[f.name])} columnNames={columnNames} onChange={(next) => setField(f.name, next.join(", "))} t={t} />
-      ) : opOf.get(f) === "sort" ? (
-        <SortField key={f.name} label={fieldLabel(f, lang, t)} value={values[f.name]} columnNames={columnNames} onChange={(value) => setField(f.name, value)} t={t} />
       ) : f.type === "join_keys" ? (
         <JoinKeyPairs key={f.name} value={values[f.name]} columnNames={columnNames} rightColumnNames={rightColumnNames} onChange={(value) => setField(f.name, value)} t={t} />
       ) : (
         <div key={f.name} className={f.type === "textarea" || f.type === "json" || f.type === "kv" ? "md:col-span-2" : ""}>
-          <label className="label" htmlFor={`${id}-${f.name}`}>{fieldLabel(f, lang, t)}</label>
+          <label className="label" htmlFor={`${id}-${f.name}`}>{f.labelKey ? t(f.labelKey) : f.label}</label>
           {f.type === "dataset" ? (
             <select id={`${id}-${f.name}`} className="field" value={values[f.name] ?? ""} onChange={(event) => setField(f.name, event.target.value)}>
               <option value="">—</option>
@@ -200,7 +177,7 @@ export function StepFieldsGrid({ fields, values, setField, columnNames, datasets
             <select id={`${id}-${f.name}`} className="field" value={values[f.name] ?? ""} onChange={(e) => setField(f.name, e.target.value)}>
               <option value="">{f.emptyLabelKey ? t(f.emptyLabelKey) : "—"}</option>
               {f.options.map((o) => (
-                <option key={o} value={o}>{optionLabel(o, lang)}</option>
+                <option key={o} value={o}>{o}</option>
               ))}
             </select>
           ) : f.type === "column" ? (
@@ -224,6 +201,136 @@ export function StepFieldsGrid({ fields, values, setField, columnNames, datasets
           {f.helpKey && <p id={`${id}-${f.name}-help`} className="help mt-1">{t(f.helpKey)}</p>}
         </div>
       ))}
+    </div>
+  );
+}
+
+export default function StepToolbar({ dataset, columns, datasets = [], onApplied, lang, t }) {
+  const [op, setOp] = useState("filter");
+  const [values, setValues] = useState({});
+  const [preview, setPreview] = useState(null);
+  const [error, setError] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const generation = useRef(0);
+
+  useEffect(() => {
+    generation.current += 1;
+    setPreview(null);
+    return () => { generation.current += 1; };
+  }, [dataset]);
+
+  const fields = STEP_FIELDS[op] || [];
+  const columnNames = useMemo(() => columns.map((c) => c.name), [columns]);
+
+  const setField = (name, v) => {
+    generation.current += 1;
+    setPreview(null);
+    setError(null);
+    setValues((old) => ({ ...old, [name]: v }));
+  };
+
+  const runPreview = async () => {
+    const current = generation.current;
+    setError(null);
+    setBusy(true);
+    try {
+      const params = buildParams(op, values);
+      const result = await api.transform(dataset, op, params, true);
+      if (current === generation.current) setPreview(result);
+    } catch (e) {
+      if (current === generation.current) {
+        setError(e.message);
+        setPreview(null);
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const apply = async () => {
+    const current = generation.current;
+    setError(null);
+    setBusy(true);
+    try {
+      const params = buildParams(op, values);
+      await api.transform(dataset, op, params, false);
+      setPreview(null);
+      if (current === generation.current) setValues({});
+      onApplied();
+    } catch (e) {
+      if (current === generation.current) setError(e.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="panel flex flex-col gap-3" data-testid="step-toolbar">
+      <div className="flex flex-wrap items-center gap-2">
+        <label className="label" htmlFor="step-op" style={{ marginBottom: 0 }}>{t("datasets_step_new")}</label>
+        <select
+          id="step-op"
+          className="field"
+          style={{ width: "auto" }}
+          value={op}
+          onChange={(e) => {
+            generation.current += 1;
+            setOp(e.target.value);
+            setValues({});
+            setPreview(null);
+            setError(null);
+          }}
+        >
+          {STEP_OPS.map((o) => (
+            <option key={o} value={o}>{o}</option>
+          ))}
+        </select>
+      </div>
+
+      <StepFieldsGrid fields={fields} values={values} setField={setField} columnNames={columnNames} datasets={datasets} t={t} />
+      {op === "join" && <JoinCoverage dataset={dataset} otherDataset={values.other_dataset} keys={values.on} datasets={datasets} lang={lang} t={t} />}
+
+      {error && <div className="help" style={{ color: "var(--danger-ink)" }}>{error}</div>}
+
+      <div className="flex gap-2">
+        <button type="button" className="btn" onClick={runPreview} disabled={busy} data-testid="step-preview">
+          {t("datasets_step_preview")}
+        </button>
+        <button type="button" className="btn btn-primary" onClick={apply} disabled={busy || !preview} data-testid="step-apply">
+          {t("datasets_step_apply")}
+        </button>
+      </div>
+
+      {preview && (
+        <div className="panel-white text-[12.5px]" data-testid="step-preview-result">
+          <div className="mb-2 flex flex-wrap gap-3">
+            <span>Rows: <span className="num">{preview.row_count_before}</span> → <span className="num font-semibold">{preview.row_count_after}</span>
+              {" "}({preview.row_count_delta >= 0 ? "+" : ""}{preview.row_count_delta})</span>
+            {preview.columns_added.length > 0 && <span style={{ color: "var(--ok-ink)" }}>+{preview.columns_added.join(", ")}</span>}
+            {preview.columns_removed.length > 0 && <span style={{ color: "var(--danger-ink)" }}>-{preview.columns_removed.join(", ")}</span>}
+          </div>
+          <div className="overflow-auto">
+            <table className="w-full border-collapse">
+              <thead>
+                <tr>
+                  {preview.columns_after.map((c) => (
+                    <th key={c.name} className="border-b p-1 text-left" style={{ borderColor: "var(--line)" }}>{c.name}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {preview.preview_rows.slice(0, 8).map((row, i) => (
+                  <tr key={i}>
+                    {preview.columns_after.map((c) => (
+                      <td key={c.name} className="border-b p-1" style={{ borderColor: "var(--line)" }}>{String(row[c.name] ?? "")}</td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
