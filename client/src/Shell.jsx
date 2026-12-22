@@ -17,6 +17,7 @@ export default function Shell({ page, route, pages, children }) {
   const [modules, setModules] = useState(null);
   useEffect(() => { fetch("/api/modules").then((r) => r.json()).then((d) => setModules(d.modules), () => {}); }, []);
   useEffect(() => { setOpen(false); }, [route.page, route.param]);
+  const calculation = !modules || modules.some((m) => m.id === "calculation" && m.enabled);
   const byPath = useMemo(() => Object.fromEntries(pages.map((p) => [p.path, p])), [pages]);
   const shown = datasets.filter((d) => d.name.toLowerCase().includes(filter.trim().toLowerCase()));
   const active = page.path === "datasets" ? route.param || datasets[0]?.name : null;
@@ -28,7 +29,7 @@ export default function Shell({ page, route, pages, children }) {
         <a className="ng-brand" href="/data/"><i className="h-canal" /><b>Nightingale</b></a>
         <nav className="ng-modules" aria-label={es ? "Funciones" : "Modules"}>
           <a aria-current="true" href="/data/">{es ? "Datos" : "Data"}</a>
-          {(!modules || modules.some((m) => m.id === "calculation" && m.enabled)) && <a href="/calculation/">{es ? "Cálculo" : "Calculation"}</a>}
+          {calculation && <a href="/calculation/">{es ? "Cálculo" : "Calculation"}</a>}
           <a href="/functions">{es ? "Funciones" : "Functions"}</a>
         </nav>
         <span className="h-crece" />
@@ -48,6 +49,7 @@ export default function Shell({ page, route, pages, children }) {
         <nav className="ng-sections" aria-label={t("nav_sections")}>
           {GROUPS.map((g) => <React.Fragment key={g.en}><div className="ng-side-head"><span>{g[es ? "es" : "en"]}</span></div>{g.pages.map(link)}</React.Fragment>)}
           <hr />{["log", "settings"].map(link)}
+          <div className="ng-phone"><hr />{calculation && <a className="h-fila" href="/calculation/"><span className="h-crece">{es ? "Cálculo" : "Calculation"}</span></a>}<a className="h-fila" href="/functions"><span className="h-crece">{es ? "Funciones" : "Functions"}</span></a></div>
         </nav>
       </aside>
       {children}

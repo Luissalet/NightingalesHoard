@@ -28,6 +28,7 @@ code, .mono, pre { font-family: ui-monospace, "Cascadia Mono", Consolas, monospa
 .ng-brand { display: inline-flex; align-items: center; gap: 8px; color: var(--hoard-tinta); text-decoration: none; }
 .ng-brand .h-canal { background: var(--ng-tono); }
 .ng-modules { display: flex; gap: 2px; margin-left: 14px; }
+.ng-phone { display: none; }      /* what the bar has no room for on a phone, at the end of the sections */
 .ng-modules a { display: inline-flex; align-items: center; height: 28px; padding: 0 10px; border-radius: var(--hoard-r2); color: var(--hoard-tinta-2); text-decoration: none; font-weight: 500; }
 .ng-modules a:hover { background: var(--hoard-pasar); color: var(--hoard-tinta); }
 .ng-modules a[aria-current] { background: var(--hoard-elegido); color: var(--hoard-tinta); }
@@ -232,7 +233,7 @@ details > summary { cursor: pointer; font-weight: 500; }
 
 @media (max-width: 760px) {
   .h-app:not([data-ve=lateral]) > .h-lateral { display: none; }
-  .ng-burger { display: inline-flex; } .ng-modules, .ng-find .h-tecl { display: none; } .ng-find { width: auto; flex: 1; height: 36px; } .h-app > .h-barra > .h-crece { display: none; }
+  .ng-burger { display: inline-flex; } .ng-phone { display: block; } .ng-modules, .ng-find .h-tecl { display: none; } .ng-find { width: auto; flex: 1; height: 36px; } .h-app > .h-barra > .h-crece { display: none; }
   .h-lateral .h-fila { height: 42px; } .ng-side-head { height: 34px; } .ng-tables { flex: 0 1 auto; max-height: 44%; }
   .ng-wide { display: none; } .ng-tools { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .ng-search { width: 130px; flex: none; } .ng-tools > * { flex: none; } .ng-tools > .h-crece { display: none; }
   .ng-formula { height: 44px; } .ng-formula-place { min-width: 0; max-width: 110px; } .ng-formula-text { height: 40px; } .ng-offers { left: 8px; top: 46px; width: calc(100% - 16px); }
