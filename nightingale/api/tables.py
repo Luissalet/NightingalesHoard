@@ -37,12 +37,13 @@ def cells(request: Request, name: str, body: CellsBody):
 
 class StepsBody(BaseModel):
     steps: list[dict[str, Any]]
+    expected: str = ""                      # the ``recipe`` it was read with: another one means somebody changed it meanwhile
 
 
 @router.put("/datasets/{name}/steps")
 @api_errors
 def set_steps(request: Request, name: str, body: StepsBody):
-    return recipes.set_steps(services(request), name, body.steps)
+    return recipes.set_steps(services(request), name, body.steps, expected=body.expected)
 
 
 class TraceBody(BaseModel):

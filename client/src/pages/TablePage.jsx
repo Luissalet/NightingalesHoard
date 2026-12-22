@@ -167,6 +167,10 @@ function Table({ dataset, datasets, refreshDatasets, notify, t, lang }) {
   }, [tracing, trace.info?.all?.map((c) => c.name + (c.state || "")).join()]);
 
   // ---- doing things
+  const failed = useCallback((e) => {
+    setError(e.status === 409 ? (es ? "La tabla ha cambiado desde entonces y no se ha tocado, para no perder lo nuevo." : "The table has changed since then and was left alone, so nothing new is lost.") : e.message);
+    if (e.status === 409) refresh();
+  }, [refresh, es]);
   const act = useCallback(async (work, said, again) => {
     setBusy(true); setError(null);
     try {
@@ -174,11 +178,11 @@ function Table({ dataset, datasets, refreshDatasets, notify, t, lang }) {
       await refresh();
       if (said) {
         const back = out?.previous;
-        notify(typeof said === "function" ? said(out) : said, back ? { label: es ? "Deshacer" : "Undo", run: async () => { try { await api.setSteps(name, back); await refresh(); } catch (e) { setError(e.message); } } } : again);
+        notify(typeof said === "function" ? said(out) : said, back ? { label: es ? "Deshacer" : "Undo", run: async () => { try { await api.setSteps(name, back, out.recipe); await refresh(); } catch (e) { failed(e); } } } : again);
       }
       return out;
-    } catch (e) { setError(e.message); setStamp((n) => n + 1); return null; } finally { setBusy(false); }
-  }, [refresh, notify, name, es]);
+    } catch (e) { failed(e); setStamp((n) => n + 1); return null; } finally { setBusy(false); }
+  }, [refresh, notify, name, es, failed]);
 
   const rowName = (r) => source.row(r)?.key;
   const write = (list, said) => {
@@ -224,7 +228,7 @@ function Table({ dataset, datasets, refreshDatasets, notify, t, lang }) {
     if (!wanted || shownError) return;
     const said = draft?.id || formula?.id ? (es ? "Paso cambiado" : "Step changed") : formula ? (es ? "Columna calculada" : "Column calculated") : es ? "Paso aplicado" : "Step applied";
     const next = wanted.map((s) => (s.id === "draft" ? { op: s.op, params: s.params } : s));
-    const done = await act(() => api.setSteps(name, next), said);
+    const done = await act(() => api.setSteps(name, next, recipe?.recipe), said);
     if (done) { if (formula) setColumn(formula.name); setDraft(null); setFormula(null); sheet.current?.focus(); }
   };
   const cancelDraft = () => { setDraft(null); setFormula(null); sheet.current?.focus(); };
@@ -232,7 +236,7 @@ function Table({ dataset, datasets, refreshDatasets, notify, t, lang }) {
     const next = [...plain], at = i - 1;
     if (what === "remove") next.splice(at, 1);
     else { const [s] = next.splice(at, 1); next.splice(what === "up" ? at - 1 : at + 1, 0, s); }
-    act(() => api.setSteps(name, next), what === "remove" ? (es ? "Paso quitado" : "Step removed") : es ? "Paso movido" : "Step moved");
+    act(() => api.setSteps(name, next, recipe?.recipe), what === "remove" ? (es ? "Paso quitado" : "Step removed") : es ? "Paso movido" : "Step moved");
   };
   const openVersion = (v) => { const delta = v - version; if (delta) act(() => (delta < 0 ? api.undo(name, -delta) : api.redo(name, delta))); };
   const refreshSource = () => act(async () => { const r = await api.refresh(name); setQuality(r.quality || null); return {}; }, es ? "Datos al día" : "Data up to date");
@@ -316,7 +320,7 @@ function Table({ dataset, datasets, refreshDatasets, notify, t, lang }) {
       { label: stepName("replace", lang), run: () => openStep("replace", { column: c.name }) }, c.type === "VARCHAR" && { label: stepName("text", lang), run: () => openStep("text", { column: c.name }) },
       { label: stepName("fill_null", lang), run: () => openStep("fill_null", { column: c.name, strategy: "value" }) }, { label: es ? "Cambiar el nombre" : "Rename", run: () => openStep("rename", { mapping: `${c.name}:` }) }, "-",
       { label: es ? "Agrupar por ella" : "Group by it", run: () => openStep("group", { group_by: JSON.stringify([c.name]) }) },
-      { label: es ? "Quitar la columna" : "Drop the column", danger: true, disabled: c.name === "id" && link?.linked, run: () => act(() => api.setSteps(name, [...plain, { op: "drop", params: { columns: [c.name] } }]), `${es ? "Quitada" : "Dropped"} ${c.name}`) },
+      { label: es ? "Quitar la columna" : "Drop the column", danger: true, disabled: c.name === "id" && link?.linked, run: () => act(() => api.setSteps(name, [...plain, { op: "drop", params: { columns: [c.name] } }], recipe?.recipe), `${es ? "Quitada" : "Dropped"} ${c.name}`) },
     ] });
   };
   const moreMenu = (x, y) => setMenu({ x, y, label: es ? "Más" : "More", items: [

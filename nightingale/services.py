@@ -180,7 +180,7 @@ class Services:
         with self._dataset_locks_guard:
             lock = self._dataset_locks.get(dataset_id)
             if lock is None:
-                lock = threading.Lock()
+                lock = threading.RLock()           # an edit holds it from reading the recipe to writing it
                 self._dataset_locks[dataset_id] = lock
             return lock
 
@@ -1028,7 +1028,8 @@ class Services:
                    "row_count": v["row_count"], "created_at": v["created_at"], "step_id": recipes.step_id(v)}
                   for v in versions if v["version"] <= dataset_row["current_version"]]
         if action == "show":
-            return {"dataset": dataset_row["name"], "current_version": dataset_row["current_version"], "steps": steps}
+            return {"dataset": dataset_row["name"], "current_version": dataset_row["current_version"], "steps": steps,
+                    "recipe": recipes.token_of(recipes.steps_of(self, dataset_row))}
         if action == "export":
             lines = [f"-- Recipe for dataset '{dataset_row['name']}' (v0..v{dataset_row['current_version']})",
                       f"-- Exported {db.now_iso()}"]

@@ -35,6 +35,23 @@ def test_typing_joins_one_step_and_reads_spanish_values(table):
         recipes.edit_cells(table, "piezas", [{"row": 9, "column": "importe", "value": 1}])
 
 
+def test_two_windows_typing_at_once_keep_both_and_undoing_one_leaves_the_other(table):
+    from concurrent.futures import ThreadPoolExecutor
+
+    with ThreadPoolExecutor(4) as pool:
+        list(pool.map(lambda row: recipes.edit_cells(table, "piezas", [{"row": row, "column": "uds", "value": row * 1000}]), (1, 2, 3, 4)))
+    assert column(table, "uds") == [1000, 2000, 3000, 4000]
+    mine = recipes.edit_cells(table, "piezas", [{"row": 1, "column": "concepto", "value": "Tubo largo"}])
+    recipes.edit_cells(table, "piezas", [{"row": 2, "column": "concepto", "value": "Tuerca M4"}])
+    with pytest.raises(recipes.ChangedError):
+        recipes.set_steps(table, "piezas", mine["previous"], expected=mine["recipe"])
+    assert column(table, "concepto")[:2] == ["Tubo largo", "Tuerca M4"]
+    last = recipes.edit_cells(table, "piezas", [{"row": 3, "column": "concepto", "value": "Placa fina"}])
+    assert last["recipe"] == table.recipe("piezas")["recipe"]
+    recipes.set_steps(table, "piezas", last["previous"], expected=last["recipe"])
+    assert column(table, "concepto")[:3] == ["Tubo largo", "Tuerca M4", "Placa"]
+
+
 def test_rows_go_in_and_out_where_asked(table):
     recipes.edit_cells(table, "piezas", insert=[{"values": {"concepto": "Eje", "importe": "9,9"}, "after": 1}, {"values": {"concepto": "Fin"}}], delete=[3])
     assert column(table, "concepto") == ["Tubo", "Eje", "Tuerca", "Tuerca", "Fin"] and column(table, "importe")[1] == 9.9

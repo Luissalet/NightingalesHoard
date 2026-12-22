@@ -8,6 +8,8 @@ step that fails leaves everything as it was. :func:`edit_cells` turns typing in 
 
 from __future__ import annotations
 
+import functools
+import hashlib
 import json
 import re
 import secrets
@@ -26,6 +28,27 @@ POS = "__pos"
 MAX_CELLS = 5000                       # cells one edit step may hold
 MERGE_SECONDS = 3600                   # typing within an hour is one step, not one per cell
 MAX_PAGE = 1000
+
+
+class ChangedError(DataError):
+    """The recipe is no longer the one the caller was looking at."""
+
+    status = 409
+
+
+def alone(fn):
+    """Read the recipe and write it with nobody writing in between: two windows typing at once keep both edits."""
+    @functools.wraps(fn)
+    def run(services, name, *args, **kwargs):
+        with services._dataset_lock(services._dataset_row(name)["id"]):
+            return fn(services, name, *args, **kwargs)
+    return run
+
+
+def token_of(steps: Sequence[Mapping[str, Any]]) -> str:
+    """The recipe in one word, the same while nobody changes it."""
+    said = json.dumps([[s["id"], s["op"], s["params"]] for s in steps], sort_keys=True, ensure_ascii=False, default=str)
+    return hashlib.sha256(said.encode("utf-8", "replace")).hexdigest()[:16]
 
 
 def new_step_id() -> str:
@@ -47,8 +70,9 @@ def _same(a: Mapping[str, Any], b: Mapping[str, Any]) -> bool:
     return a["id"] == b["id"] and a["op"] == b["op"] and a["params"] == b["params"]
 
 
-def set_steps(services, name: str, steps: Sequence[Mapping[str, Any]], source: str = "ui", summary: str = "") -> dict[str, Any]:
-    """Make ``steps`` the recipe of a dataset. All or nothing. The answer carries ``previous``, the list to put back."""
+def set_steps(services, name: str, steps: Sequence[Mapping[str, Any]], source: str = "ui", summary: str = "", expected: str = "") -> dict[str, Any]:
+    """Make ``steps`` the recipe of a dataset. All or nothing. The answer carries ``previous``, the list to put back, and
+    ``recipe``, its word now: given back as ``expected``, nothing is written over what somebody else did since."""
     from .services import NotFoundError
     dataset_row = services._dataset_row(name)
     wanted = [{"id": str(s.get("id") or new_step_id()), "op": str(s.get("op") or ""), "params": dict(s.get("params") or {})} for s in steps]
@@ -61,6 +85,8 @@ def set_steps(services, name: str, steps: Sequence[Mapping[str, Any]], source: s
             if fresh is None:
                 raise NotFoundError(f"dataset {dataset_row['name']!r} no longer exists")
             current = steps_of(services, fresh)
+            if expected and expected != token_of(current):
+                raise ChangedError(f"{fresh['name']!r} has changed since then; nothing was written over it")
             kept = 0
             while kept < min(len(current), len(wanted)) and _same(current[kept], wanted[kept]):
                 kept += 1
@@ -100,6 +126,7 @@ def set_steps(services, name: str, steps: Sequence[Mapping[str, Any]], source: s
         services._refresh_view(row)
         out = services.dataset_summary(row)
         out["previous"] = [{k: s[k] for k in ("id", "op", "params")} for s in current]
+        out["recipe"] = token_of(steps_of(services, row))
         out["steps"] = len(wanted)
         out["_log_summary"] = summary or f"recipe of {row['name']!r}: {len(wanted)} step(s), {len(built)} built again"
         return out
@@ -107,6 +134,7 @@ def set_steps(services, name: str, steps: Sequence[Mapping[str, Any]], source: s
     return services._log("recipe", source, dataset_row["name"], {"steps": [{"op": s["op"], "params": s["params"]} for s in wanted]}, do)
 
 
+@alone
 def change_step(services, name: str, step: str, action: str, *, op: Optional[str] = None, params: Optional[dict] = None,
                 after: Optional[str] = None, source: str = "ui") -> dict[str, Any]:
     """``edit``, ``remove`` or ``move`` one step (``after``: the step it goes behind, None for the first), or ``insert`` one."""
@@ -161,6 +189,7 @@ def _position(row: Any) -> int:
         raise DataError(f"{row!r} is not a row number") from error
 
 
+@alone
 def edit_cells(services, name: str, cells: Sequence[Mapping[str, Any]] = (), insert: Sequence[Mapping[str, Any]] = (),
                delete: Sequence[Any] = (), source: str = "ui") -> dict[str, Any]:
     """Write values straight into the current version. ``cells``: ``{row, column, value}``; a row goes by its ``id`` when the

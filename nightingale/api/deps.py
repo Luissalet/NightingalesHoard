@@ -19,7 +19,7 @@ def as_http(exc: Exception) -> HTTPException:
     if isinstance(exc, LookupError):
         return HTTPException(404, str(exc))
     if isinstance(exc, ValueError):
-        return HTTPException(400, str(exc))
+        return HTTPException(getattr(exc, "status", 400), str(exc))
     return HTTPException(500, str(exc))
 
 
