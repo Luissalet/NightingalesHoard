@@ -18,6 +18,8 @@ from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, StrictBool
 
+from nightingale.hoard_link.where import hub_url
+
 
 class Toggle(BaseModel):
     enabled: StrictBool
@@ -241,9 +243,18 @@ def create_runtime(*, name, product, root, data_dir, specs, factory, port):
         return {"service": product + "-hoard", "name": name, "version": "1.0.0", "status": "healthy",
                 "modules": [m.status() for m in modules.values()]}
 
+    async def running_hub() -> str:
+        """The address of the Hub when it is there, for the link of the side bar; "" without one."""
+        url = hub_url()
+        try:
+            async with httpx.AsyncClient(timeout=0.5) as client:
+                return url if (await client.get(url + "/api/health")).is_success else ""
+        except httpx.HTTPError:
+            return ""
+
     @app.get("/api/modules")
     async def module_list():
-        return {"name": name, "modules": [m.status() for m in modules.values()]}
+        return {"name": name, "modules": [m.status() for m in modules.values()], "hub": await running_hub()}
 
     @app.put("/api/modules/{key}")
     async def toggle_module(key: str, body: Toggle):

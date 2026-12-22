@@ -59,6 +59,8 @@ function render(data) {
   summary.textContent = active ? `${active} de ${data.modules.length} funciones activas` : 'Todo desactivado, ningún motor en segundo plano';
   summary.parentElement.classList.toggle('active', active > 0);
   stopAll.disabled = active === 0;
+  const hub = document.querySelector('.hub-link');
+  if (hub && 'hub' in data) { hub.hidden = !data.hub; if (data.hub) hub.href = data.hub; }
   list.replaceChildren();
   const nav = document.querySelector('#module-nav'); nav.replaceChildren();
   for (const module of data.modules) {
@@ -73,8 +75,14 @@ function render(data) {
     const details = element('details'); details.append(element('summary', 'Ubicación de los datos'), element('code', module.data_dir)); content.append(details);
     if (module.error) content.append(element('p', module.error, 'module-error'));
     const controls = element('div', '', 'controls');
-    const open = element('a', 'Abrir', 'open'); open.href = `/${module.id}/`; open.setAttribute('aria-label', `Abrir ${module.name}`);
-    open.setAttribute('aria-disabled', String(!module.enabled)); if (!module.enabled) open.tabIndex = -1;
+    const open = element('a', module.enabled ? 'Abrir' : 'Activar y abrir', 'open'); open.href = `/${module.id}/`; open.setAttribute('aria-label', `${open.textContent} ${module.name}`);
+    open.onclick = async event => {
+      if (module.enabled || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      event.preventDefault(); if (open.getAttribute('aria-busy') === 'true') return;
+      open.setAttribute('aria-busy', 'true'); open.textContent = 'Activando…'; showError('');
+      try { await request(`/api/modules/${module.id}`, { method: 'PUT', body: JSON.stringify({ enabled: true }) }); location.href = open.href; }
+      catch (e) { showError(e.message); await refresh(); }
+    };
     const toggle = element('button', '', 'switch'); toggle.type = 'button'; toggle.setAttribute('role', 'switch'); toggle.setAttribute('aria-checked', String(module.enabled)); toggle.setAttribute('aria-label', module.name);
     const label = element('span', module.enabled ? 'Activada' : 'Desactivada');
     const track = element('span', '', 'switch-track'); track.setAttribute('aria-hidden', 'true'); track.append(element('span', '', 'switch-thumb'));
