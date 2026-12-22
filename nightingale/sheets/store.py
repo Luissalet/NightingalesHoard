@@ -79,7 +79,7 @@ class WorkbookStore:
         if not p.is_absolute():
             p = (Path(data_dir) / p).resolve()
         if not p.is_file():
-            raise ValueError(f"no existe el fichero {p}")
+            raise ValueError(f"no existe el archivo {p}")
         problem = hl_paths.unsafe_file(p, data_dir=Path(data_dir), allow_data_subdir=("files", "exports", "inbox"), lang="es")
         if problem:
             raise ValueError(problem)

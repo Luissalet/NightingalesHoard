@@ -377,7 +377,7 @@ def _graph(name, sha, sheets, cells, options, names_text, diagnostics) -> Model:
             if not cells[k].frozen:
                 cells[k].frozen = "referencia circular"
     if cycles:
-        diagnostics.append({"kind": "circular", "message": f"{len(cycles)} ciclo(s) de referencias: el cálculo iterativo no se ejecuta; esas celdas quedan congeladas."})
+        diagnostics.append({"kind": "circular", "message": f"Ciclos de referencias: {len(cycles)}. El cálculo iterativo no se ejecuta y esas celdas quedan congeladas."})
     readers = set()
     for k in formula_keys:
         readers |= deps[k]

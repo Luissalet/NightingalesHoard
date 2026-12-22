@@ -7,6 +7,7 @@ import VegaChart from "../components/VegaChart.jsx";
 import LinkedText from "../components/LinkedText.jsx";
 import { formatNumber } from "../format.js";
 import { useCopilotActive, useCopilotRefresh } from "../copilot-hooks.js";
+import { w } from "../words.js";
 
 export default function DashboardsPage({ param }) {
   const { t, lang, datasets, notify } = useApp();
@@ -79,7 +80,7 @@ export default function DashboardsPage({ param }) {
     try {
       const r = await api.dashboardCreate({ name });
       setName("");
-      notify("Dashboard created");
+      notify(w("Dashboard created"));
       await loadList();
       setActive(r.dashboard_id);
     } catch (e2) {
@@ -168,7 +169,7 @@ export default function DashboardsPage({ param }) {
       <form onSubmit={create} className="panel flex flex-wrap items-end gap-2" data-testid="dashboard-create-form">
         <div>
           <label className="label">{t("common_name")}</label>
-          <input className="field" value={name} onChange={(e) => setName(e.target.value)} placeholder="Sales overview" />
+          <input className="field" value={name} onChange={(e) => setName(e.target.value)} placeholder={w("Sales overview")} />
         </div>
         <button type="submit" className="btn btn-primary" disabled={busy} data-testid="dashboard-create">{t("common_create")}</button>
       </form>
@@ -193,24 +194,24 @@ export default function DashboardsPage({ param }) {
               <div className="text-[13px] font-semibold">{t("dashboards_add_item")}</div>
               <div className="flex flex-wrap items-end gap-2">
                 <select className="field" style={{ width: "auto" }} value={pickChart} onChange={(e) => setPickChart(e.target.value)}>
-                  <option value="">Select a chart…</option>
+                  <option value="">{w("Select a chart…")}</option>
                   {charts.map((c) => (
                     <option key={c.id} value={c.id}>{c.name}</option>
                   ))}
                 </select>
-                <button type="button" className="btn btn-sm" onClick={addChartItem} data-testid="dashboard-add-chart">Add chart</button>
+                <button type="button" className="btn btn-sm" onClick={addChartItem} data-testid="dashboard-add-chart">{w("Add chart")}</button>
               </div>
               <div className="flex flex-wrap items-end gap-2">
                 <select className="field" style={{ width: "auto" }} value={kpiDataset} onChange={(e) => setKpiDataset(e.target.value)}>
-                  <option value="">Dataset for KPI…</option>
+                  <option value="">{w("Dataset for KPI…")}</option>
                   {datasets.map((d) => (
                     <option key={d.name} value={d.name}>{d.name}</option>
                   ))}
                 </select>
-                <input className="field" style={{ width: "auto" }} placeholder="SQL expr, e.g. SUM(amount)" value={kpiExpr}
+                <input className="field" style={{ width: "auto" }} placeholder={w("SQL expr, e.g. SUM(amount)")} value={kpiExpr}
                        onChange={(e) => setKpiExpr(e.target.value)} />
-                <input className="field" style={{ width: "auto" }} placeholder="Label" value={kpiLabel} onChange={(e) => setKpiLabel(e.target.value)} />
-                <button type="button" className="btn btn-sm" onClick={addKpiItem} data-testid="dashboard-add-kpi">Add KPI</button>
+                <input className="field" style={{ width: "auto" }} placeholder={w("Label")} value={kpiLabel} onChange={(e) => setKpiLabel(e.target.value)} />
+                <button type="button" className="btn btn-sm" onClick={addKpiItem} data-testid="dashboard-add-kpi">{w("Add KPI")}</button>
               </div>
             </div>
 
@@ -235,7 +236,7 @@ export default function DashboardsPage({ param }) {
                 ) : (
                   <div className="panel-white md:col-span-(--span)" style={{ "--span": span }} key={item.id || i} data-testid="dashboard-chart">
                     <LinkedText as="div" className="mb-2 font-medium" text={item.title || item.chart?.name} lang={lang} />
-                    {item.chart ? <VegaChart spec={item.chart.vega_lite} /> : <div className="help">Chart not found.</div>}
+                    {item.chart ? <VegaChart spec={item.chart.vega_lite} /> : <div className="help">{w("Chart not found.")}</div>}
                     {controls}
                   </div>
                 );

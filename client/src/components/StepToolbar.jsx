@@ -2,6 +2,7 @@ import React, { useId } from "react";
 import { useApp } from "../App.jsx";
 import AggregationFields, { ColumnList, GroupColumnsField, SortField, parseGroupColumns } from "./AggregationFields.jsx";
 import JoinKeyPairs from "./JoinKeyPairs.jsx";
+import { w } from "../words.js";
 
 /** Field specs per step op: keeps the toolbar a real form (not a raw JSON box)
  * for the common cases, while still covering every op type from the brief. */
@@ -127,7 +128,7 @@ export function buildParams(op, values) {
       try {
         params[f.name] = JSON.parse(raw);
       } catch {
-        throw new Error(`${f.label}: must be valid JSON`);
+        throw new Error(w("{}: must be valid JSON", w(f.label)));
       }
     } else params[f.name] = raw;
   }

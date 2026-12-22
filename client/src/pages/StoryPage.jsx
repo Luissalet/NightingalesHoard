@@ -192,9 +192,9 @@ export default function StoryPage({ param }) {
             {saved.map((item) => (
               <li key={item.story_id} className="flex flex-wrap items-baseline justify-between gap-2">
                 <button type="button" className="btn-link text-left" disabled={busy || !!editing} onClick={() => open(item.story_id)}>
-                  #{item.story_id} · {item.title} · {item.dataset}
+                  #{item.story_id} · {item.title}, {item.dataset}
                 </button>
-                <span className="help text-[12px]">{item.findings} {t("story_findings")} · {item.updated_at}</span>
+                <span className="help text-[12px]">{item.findings} {t("story_findings")}: {item.updated_at}</span>
               </li>
             ))}
           </ul>
@@ -205,9 +205,9 @@ export default function StoryPage({ param }) {
         <div className="flex flex-col gap-4" data-testid="story-findings" {...familyTarget(story.story_id, story.title)}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <div className="text-[15px] font-semibold">#{story.story_id} · {story.title}</div>
+              <div className="text-[15px] font-semibold">#{story.story_id}, {story.title}</div>
               <div className="help text-[12px]">
-                {story.dataset} · v{story.version} · {story.rows} {t("common_rows")} · {story.findings.length} {t("story_findings")}
+                {story.dataset} · v{story.version} · {story.rows} {t("common_rows")}: {story.findings.length} {t("story_findings")}
               </div>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -229,7 +229,7 @@ export default function StoryPage({ param }) {
           {story.comparison && (
             <section className="panel-white flex flex-col gap-2 text-[13px]" data-testid="story-comparison">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <strong>{t("story_comparison")} · {story.comparison.rows} → {story.rows} {t("common_rows")}</strong>
+                <strong>{t("story_comparison")}: {story.comparison.rows} → {story.rows} {t("common_rows")}</strong>
                 <button type="button" className="btn-link" disabled={busy || !!editing}
                   onClick={() => open(story.comparison.story_id)}>{t("story_original")} #{story.comparison.story_id}</button>
               </div>
@@ -237,8 +237,8 @@ export default function StoryPage({ param }) {
               {story.comparison.changes.map((item) => (
                 <div key={item.id} className="grid gap-1 border-t border-[var(--border)] pt-2">
                   <div className="font-medium">{t("story_delta_" + item.state)}</div>
-                  {item.before_text && item.state !== "same" && <p className="help">{t("story_before")} · {item.before_text}</p>}
-                  {item.after_text && <p>{t("story_after")} · {item.after_text}</p>}
+                  {item.before_text && item.state !== "same" && <p className="help">{t("story_before")}: {item.before_text}</p>}
+                  {item.after_text && <p>{t("story_after")}: {item.after_text}</p>}
                 </div>
               ))}
             </section>
@@ -247,7 +247,7 @@ export default function StoryPage({ param }) {
             <div className="panel-white text-[13px]" role="status">
               {exported.ok && exported.path ? (
                 <a className="btn-link" href={api.storyDownloadUrl(exported.path)} download={exported.filename}>
-                  {t("story_download")} · {exported.filename}
+                  {t("story_download")}: {exported.filename}
                 </a>
               ) : exported.ok && exported.uri ? (
                 <LinkedText as="div" text={exported.uri} lang={lang} data-testid="story-presentation-address" />

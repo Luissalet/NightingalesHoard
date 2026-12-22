@@ -248,8 +248,8 @@ register({
         "en": "set {act} to {n} resources",
         "es": "fijar {act} en {n} recursos"},
     "pm.ch_add": {
-        "en": "add {n} resource(s) at {act}",
-        "es": "añadir {n} recurso(s) en {act}"},
+        "en": "add resources at {act}: {n}",
+        "es": "añadir recursos en {act}: {n}"},
     "pm.ch_remove": {"en": "remove step {act}", "es": "quitar el paso {act}"},
     "pm.ch_route": {
         "en": "send {share:.0f}% of {src} to {dst}",
@@ -1031,8 +1031,8 @@ register({
               "una región que el modelo cree plana y no lo es. La regla de la varianza es independiente de las "
               "respuestas medidas; solo la regla de la mejora las usa."},
     "ex.test_outcomes": {
-        "en": "test {test!r}: 'outcomes' maps each hypothesis to its predicted outcome(s)",
-        "es": "prueba {test!r}: «outcomes» asigna a cada hipótesis su(s) resultado(s) previsto(s)"},
+        "en": "test {test!r}: 'outcomes' maps each hypothesis to its predicted outcomes",
+        "es": "prueba {test!r}: «outcomes» asigna a cada hipótesis los resultados previstos"},
     "ex.test_missing": {
         "en": "test {test!r} gives no predicted outcome for hypothesis {h!r}",
         "es": "la prueba {test!r} no da ningún resultado previsto para la hipótesis {h!r}"},
@@ -1486,7 +1486,7 @@ register({
     "mg.cast_item": {
         "en": "{col}: {raw!r} is not a valid {type}", "es": "{col}: {raw!r} no es un valor {type} válido"},
     "mg.required_empty": {
-        "en": "required column(s) empty: {cols}", "es": "columnas obligatorias vacías: {cols}"},
+        "en": "required columns empty: {cols}", "es": "columnas obligatorias vacías: {cols}"},
     "mg.dup_pk": {
         "en": "primary key {k} already used by an earlier row",
         "es": "la clave primaria {k} ya la usa una fila anterior"},
@@ -1504,11 +1504,11 @@ register({
     "mg.note_correction_none": {
         "en": "declared correction; nothing was changed", "es": "corrección declarada; no se cambió nada"},
     "mg.note_correction": {
-        "en": "{n} value(s) differ from the source column {ref!r} by design",
-        "es": "{n} valor(es) difieren de la columna de origen {ref!r} por diseño"},
+        "en": "values that differ from the source column {ref!r} by design: {n}",
+        "es": "valores que difieren de la columna de origen {ref!r} por diseño: {n}"},
     "mg.note_repr_changes": {
-        "en": "representation column changes {n} value(s): declare it a correction or fix the expression",
-        "es": "la columna de representación cambia {n} valor(es): decláralo corrección o arregla la expresión"},
+        "en": "values changed by the representation column: {n}. Declare it a correction or fix the expression",
+        "es": "valores que cambia la columna de representación: {n}. Decláralo corrección o arregla la expresión"},
     "mg.note_roundtrip": {
         "en": "values survive the round trip", "es": "los valores sobreviven al viaje de ida y vuelta"},
     "mg.note_format_only": {
@@ -1693,7 +1693,7 @@ register({
     "wb.scn_req_save": {
         "en": "scenario (the name) is required to save", "es": "scenario (el nombre) es obligatorio para guardar"},
     "wb.scn_req_delete": {
-        "en": "scenario (the name) is required to delete", "es": "scenario (el nombre) es obligatorio para borrar"},
+        "en": "scenario (the name) is required to delete", "es": "scenario (el nombre) es obligatorio para eliminar"},
 })
 
 register({
@@ -2223,13 +2223,13 @@ register({
     "fq.calib_note": {"en": "calibrated from {n} real jobs: {value} {unit}", "es": "calibrado con {n} trabajos reales: {value} {unit}"},
     "fq.calib_not_converged": {"en": "the fit did not converge, so it is not applied", "es": "el ajuste no convergió, por eso no se aplica"},
     "fq.gc_empty": {"en": "the G-code is empty", "es": "el G-code está vacío"},
-    "fq.gc_too_big": {"en": "the file is larger than {max} MB", "es": "el fichero pesa más de {max} MB"},
+    "fq.gc_too_big": {"en": "the file is larger than {max} MB", "es": "el archivo pesa más de {max} MB"},
     "fq.gc_inches": {"en": "the G-code switches to inches (G20): lengths are read as millimetres and may be wrong", "es": "el G-code cambia a pulgadas (G20): las longitudes se leen como milímetros y pueden estar mal"},
     "fq.gc_no_extrusion": {"en": "no extruding moves found: this does not look like a printer G-code", "es": "no hay movimientos con extrusión: no parece un G-code de impresora"},
     "fq.gc_arcs": {"en": "{n} arc moves (G2/G3) are measured as straight chords: the path is slightly short", "es": "{n} movimientos en arco (G2/G3) se miden como cuerdas rectas: el recorrido sale algo corto"},
-    "fq.gc_diameter_assumed": {"en": "the filament diameter is not in the file: 1.75 mm assumed to turn length into volume", "es": "el diámetro del filamento no está en el fichero: se supone 1,75 mm para pasar de longitud a volumen"},
+    "fq.gc_diameter_assumed": {"en": "the filament diameter is not in the file: 1.75 mm assumed to turn length into volume", "es": "el diámetro del filamento no está en el archivo: se supone 1,75 mm para pasar de longitud a volumen"},
     "fq.gc_layers_from_z": {"en": "the layer count is taken from the distinct heights that print", "es": "el número de capas sale de las alturas distintas en que se imprime"},
-    "fq.gc_no_slicer_time": {"en": "the slicer's print time is not in the file: only a rough time from the moves is available, and it is not applied", "es": "el tiempo del laminador no está en el fichero: solo hay un tiempo aproximado de los movimientos, y no se aplica"},
+    "fq.gc_no_slicer_time": {"en": "the slicer's print time is not in the file: only a rough time from the moves is available, and it is not applied", "es": "el tiempo del laminador no está en el archivo: solo hay un tiempo aproximado de los movimientos, y no se aplica"},
     "fq.gc_volume_disagrees": {"en": "the slicer reports {slicer} cm3 of filament but the moves add up to {computed} cm3: check the filament diameter", "es": "el laminador indica {slicer} cm3 de filamento pero los movimientos suman {computed} cm3: revisa el diámetro del filamento"},
     "fq.gc_no_types": {"en": "the G-code has no ;TYPE: comments, so top/bottom layers and support cannot be told apart; the total filament is used instead", "es": "el G-code no tiene comentarios ;TYPE:, así que no se distinguen capas superior/inferior ni soportes; se usa el filamento total"},
     "fq.gc_time_note": {"en": "time_h is the slicer's own estimate; time_h_from_moves is distance over feed rate without acceleration (a lower bound)", "es": "time_h es la estimación del propio laminador; time_h_from_moves es distancia entre velocidad sin aceleración (una cota inferior)"},
@@ -2243,7 +2243,7 @@ register({
     "fq.tp_kind": {"en": "kind {kind!r} is not valid; use auto, gcode or trajectory", "es": "kind {kind!r} no es válido; usa auto, gcode o trajectory"},
     "fq.tp_note": {"en": "read from {label} (sha256 {sha})", "es": "leído de {label} (sha256 {sha})"},
     "fq.tp_without_support": {"en": "without support, skirt or purge", "es": "sin soportes, falda ni purga"},
-    "fq.tp_all_filament": {"en": "all the filament of the file (support and skirt included)", "es": "todo el filamento del fichero (soportes y falda incluidos)"},
+    "fq.tp_all_filament": {"en": "all the filament of the file (support and skirt included)", "es": "todo el filamento del archivo (soportes y falda incluidos)"},
     "fq.tp_support_inside": {"en": "support is already inside the filament total", "es": "los soportes ya están dentro del total de filamento"},
     "fq.tp_nothing": {"en": "this {kind} reading has nothing to fill in a {process} quote", "es": "esta lectura ({kind}) no tiene nada que rellenar en un presupuesto de {process}"},
     "fq.insp_shape": {"en": "this is not a Vulcan inspection report (no checks list)", "es": "esto no es un informe de inspección de Vulcan (falta la lista checks)"},

@@ -175,7 +175,7 @@ export default function MigratePage({ param }) {
 
           {result.tables.map((tb) => (
             <div key={tb.table} className="panel flex flex-col gap-3" data-testid={"mg-t-" + tb.table}>
-              <h2 className="font-semibold"><span className="mono">{tb.table}</span> · {tb.source_rows} {t("mg_s_source")} = {tb.loaded} {t("mg_s_loaded")} + {tb.rejected} {t("mg_s_rejected")} · {tb.target_rows} {t("mg_target")}</h2>
+              <h2 className="font-semibold"><span className="mono">{tb.table}</span> · {tb.source_rows} {t("mg_s_source")} = {tb.loaded} {t("mg_s_loaded")} + {tb.rejected} {t("mg_s_rejected")}: {tb.target_rows} {t("mg_target")}</h2>
               {REASONS.filter((r) => tb.by_reason[r] > 0).map((r) => (
                 <div key={r}>
                   <h3 className="font-medium">{t("mg_r_" + r)}: {tb.by_reason[r]}</h3>
@@ -235,7 +235,7 @@ export default function MigratePage({ param }) {
                 <div key={i}>
                   <div className="flex items-center gap-2"><span className="mono">{x.name}</span><Chip tone={x.passed ? "ok" : "warn"}>{x.passed ? t("mg_pass") : (x.error || t("mg_fail"))}</Chip></div>
                   {!x.passed && !x.error && (
-                    <p className="help mono">{t("mg_only_source")}: {JSON.stringify(x.only_in_source)} · {t("mg_only_target")}: {JSON.stringify(x.only_in_target)}</p>)}
+                    <p className="help mono">{t("mg_only_source")}: {JSON.stringify(x.only_in_source)}, {t("mg_only_target")}: {JSON.stringify(x.only_in_target)}</p>)}
                 </div>
               ))}
             </div>

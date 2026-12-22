@@ -37,9 +37,9 @@ function RevisionChanges({ name, revision, lang }) {
   return <section className="flex min-w-0 flex-col gap-3">
     <div className="flex flex-wrap items-center gap-2">
       <a className="btn-link" href={`#/datasets/${encodeURIComponent(name)}?revision=${value.before.id}`}>v{value.before.version}</a>
-      <span className="help">{es ? "comparada con" : "compared with"} v{value.after.version} · {value.row_key}</span>
+      <span className="help">{es ? "comparada con" : "compared with"} v{value.after.version}, {value.row_key}</span>
     </div>
-    <p role="status">{Object.entries(labels).map(([key, label]) => `${label} ${value.counts[key]}`).join(" · ")}</p>
+    <p role="status">{Object.entries(labels).map(([key, label]) => `${label} ${value.counts[key]}`).join(", ")}</p>
     {!!value.schema_changes.length && <div>
       <p className="font-semibold">{es ? "Cambios de columnas" : "Column changes"}</p>
       <ul className="help">{value.schema_changes.map((col) =>
@@ -87,7 +87,7 @@ function DatasetRevision({ name, revision }) {
       {!result && <p role="status">{es ? "Cargando revisión…" : "Loading revision…"}</p>}
       {result?.error && <p role="alert">{result.error}</p>}
       {preview && <>
-        <p className="help">v{preview.version} · {preview.row_count_total} {es ? "filas" : "rows"}</p>
+        <p className="help">v{preview.version}, {preview.row_count_total} {es ? "filas" : "rows"}</p>
         <button type="button" className="btn btn-sm self-start" aria-expanded={comparing} onClick={() => setComparing(!comparing)}>
           {comparing ? (es ? "Volver a las filas" : "Back to rows") : (es ? "Comparar con la anterior" : "Compare with previous")}
         </button>

@@ -112,9 +112,9 @@ def test_process_discover_conform_and_errors_in_both_languages(pmlog):
     assert en["graph"]["edges"] == es["graph"]["edges"] and en["throughput"] == es["throughput"]
     with pytest.raises(pm.ProcessError, match="mapping: 'activity' is required"):
         pm.discover_process(pmlog, "claims", {"case": "case_id"})
-    assert pm.describe_change({"type": "add_resource", "activity": "A", "count": 2}) == "add 2 resource(s) at A"
+    assert pm.describe_change({"type": "add_resource", "activity": "A", "count": 2}) == "add resources at A: 2"
     with use_lang("es"):
-        assert pm.describe_change({"type": "add_resource", "activity": "A", "count": 2}) == "añadir 2 recurso(s) en A"
+        assert pm.describe_change({"type": "add_resource", "activity": "A", "count": 2}) == "añadir recursos en A: 2"
         assert pm.describe_change({"type": "scale_duration", "activity": "A", "factor": 0.7}) == "escalar las duraciones de A por 0,7"
 
 

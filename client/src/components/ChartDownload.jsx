@@ -26,7 +26,7 @@ export default function ChartDownload({ chart, dataset, lang, t }) {
   };
 
   return <div className="flex flex-col items-start gap-2" data-testid={`chart-png-${chart.id}`}>
-    <p className="help break-words">ID {chart.id} · {dataset || t("charts_png_dataset_unknown")} · PNG {lang.toUpperCase()}</p>
+    <p className="help break-words">ID {chart.id}, {dataset || t("charts_png_dataset_unknown")} · PNG {lang.toUpperCase()}</p>
     <button type="button" className="btn btn-sm" disabled={busy} onClick={download} aria-label={`${busy ? t("charts_png_busy") : error ? t("charts_png_retry") : t("charts_png_download")} · ${chart.name} · ID ${chart.id}`}>
       {busy ? t("charts_png_busy") : error ? t("charts_png_retry") : t("charts_png_download")}
     </button>

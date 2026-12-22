@@ -3,6 +3,7 @@ import { api } from "../api.js";
 import { useApp } from "../App.jsx";
 import { EmptyState, Chip } from "../components/ui.jsx";
 import { useCopilotActive, useCopilotForm, useCopilotRefresh } from "../copilot-hooks.js";
+import { w } from "../words.js";
 
 const RULE_FIELDS = {
   not_null: [{ name: "column", label: "Column", type: "column" }],
@@ -101,7 +102,7 @@ export default function QualityPage() {
       await api.qualityDefine(active, { name: ruleName || kind, kind, params });
       setRuleName("");
       setValues({});
-      notify("Rule added");
+      notify(w("Rule added"));
       await load();
     } catch (e2) {
       setError(e2.message);
@@ -180,7 +181,7 @@ export default function QualityPage() {
         <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
           {fields.map((f) => (
             <div key={f.name} className={f.type === "textarea" ? "md:col-span-2" : ""}>
-              <label className="label">{f.label}</label>
+              <label className="label">{w(f.label)}</label>
               {f.type === "column" ? (
                 <select className="field" value={values[f.name] ?? ""} onChange={(e) => setValues((o) => ({ ...o, [f.name]: e.target.value }))}>
                   <option value="">—</option>
@@ -215,7 +216,7 @@ export default function QualityPage() {
                   {r.last_result.passed ? "passed" : `${r.last_result.failed_count ?? r.last_result.failed} failing`}
                 </Chip>
               ) : (
-                <span className="help">not run yet</span>
+                <span className="help">{w("not run yet")}</span>
               )}
               <div className="ml-auto flex shrink-0 gap-2">
                 <button type="button" className="btn btn-sm" onClick={() => runOne(r.rule_id)}>{t("common_run")}</button>

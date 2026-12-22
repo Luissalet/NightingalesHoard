@@ -140,7 +140,7 @@ export default function FabQuotePage({ param }) {
             </div>
           </div>
           {quote.provenance?.vulcan && (
-            <p className="help" data-testid="fq-prov">{t("fqp_provenance")}: id {quote.provenance.vulcan.model_id} · {quote.provenance.vulcan.fetched_at} · sha256 {quote.provenance.vulcan.response_sha256.slice(0, 12)}…</p>
+            <p className="help" data-testid="fq-prov">{t("fqp_provenance")}: id {quote.provenance.vulcan.model_id}, {quote.provenance.vulcan.fetched_at} · sha256 {quote.provenance.vulcan.response_sha256.slice(0, 12)}…</p>
           )}
           {quote.warnings.length > 0 && (
             <div className="panel" data-testid="fq-warnings"><h2 className="font-semibold">{t("fqp_warnings")}</h2>
@@ -254,7 +254,7 @@ export default function FabQuotePage({ param }) {
               <table className="w-full text-[13px]">
                 <thead><tr><th className="px-2 text-left font-medium">{t("fqp_item")}</th><th className="px-2 text-right font-medium">{t("fqp_quoted")}</th><th className="px-2 text-right font-medium">{t("fqp_actual")}</th><th className="px-2 text-right font-medium">{t("fqp_delta")}</th><th className="px-2 text-right font-medium">{t("fqp_ratio")}</th></tr></thead>
                 <tbody>{acts.rows.filter((r) => r.actual !== null).map((r) => (
-                  <tr key={r.item}><td className="px-2"><code>{r.item}</code> {r.unit}{r.ledger_refs?.length ? <span className="help"> · {r.ledger_refs.join(", ")}</span> : null}</td>
+                  <tr key={r.item}><td className="px-2"><code>{r.item}</code> {r.unit}{r.ledger_refs?.length ? <span className="help">, {r.ledger_refs.join(", ")}</span> : null}</td>
                     <td className="px-2 text-right num">{fmt(r.quoted, 3)}</td><td className="px-2 text-right num">{fmt(r.actual, 3)}</td>
                     <td className="px-2 text-right num">{fmt(r.delta, 3)}</td><td className="px-2 text-right num">{fmt(r.ratio_actual_to_quote, 2)}</td></tr>))}</tbody>
               </table>

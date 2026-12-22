@@ -61,7 +61,7 @@ export default function QueryWorkbench({ datasets, lang, sql, setSql, editorRef,
             {result.row_count === 0
               ? (es ? "La consulta no ha devuelto filas." : "The query returned no rows.")
               : (es ? `Filas mostradas: ${result.row_count}` : `Rows shown: ${result.row_count}`)}
-            {result.truncated && (es ? " · Hay más filas." : " · More rows are available.")}
+            {result.truncated && (es ? ". Hay más filas." : ". More rows are available.")}
           </p>
           {result.row_count > 0 && (
             <DataGrid key={result.log_id} columns={result.columns} rows={result.rows} lang={lang}

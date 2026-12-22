@@ -20,7 +20,7 @@ export function downloadJson(obj, filename) {
 
 function Stat({ s, lang }) {
   if (!s || !s.n) return <span className="help">—</span>;
-  return <span className="num">n={s.n} · <N v={s.p50} lang={lang} /> / <N v={s.p90} lang={lang} /></span>;
+  return <span className="num">n={s.n}, <N v={s.p50} lang={lang} /> / <N v={s.p90} lang={lang} /></span>;
 }
 
 function Check({ label, block, render, testid }) {
@@ -42,7 +42,7 @@ export function ProfilePanel({ prof, lang, t, onExport, busy }) {
     <div className="flex flex-col gap-4" data-testid="pr-profile">
       <div className="panel flex flex-col gap-2">
         <p className="text-[13px]">
-          <b className="num">{prof.cases.closed}</b> {t("el_closed")} · <b className="num">{prof.cases.open}</b> {t("el_open")} · <b className="num">{L.rows_read}</b> {t("el_rows")} · <b className="num">{L.instances}</b> {t("el_instances")} · {t("el_mode")}: <span className="mono">{L.mode}</span>
+          <b className="num">{prof.cases.closed}</b> {t("el_closed")} · <b className="num">{prof.cases.open}</b> {t("el_open")} · <b className="num">{L.rows_read}</b> {t("el_rows")} · <b className="num">{L.instances}</b> {t("el_instances")}, {t("el_mode")}: <span className="mono">{L.mode}</span>
         </p>
         {prof.explanation.map((x, i) => <p key={i} className="text-[13px]"><Chip tone="warn">{t("pr_bottleneck")}</Chip> {x}</p>)}
         {prof.warnings.map((w, i) => <p key={i} className="help">{w}</p>)}
@@ -70,7 +70,7 @@ export function ProfilePanel({ prof, lang, t, onExport, busy }) {
         <Check label={t("el_c_no_start")} block={L.complete_without_start} render={(r) => `${t("el_row")} ${r.row} · ${r.case} · ${r.activity} · ${r.at}`} />
         <Check label={t("el_c_no_complete")} block={L.start_without_complete} render={(r) => `${t("el_row")} ${r.row} · ${r.case} · ${r.activity} · ${r.started}`} />
         <Check label={t("el_c_start_after_end")} block={L.start_after_end} render={(r) => `${t("el_row")} ${r.row} · ${r.case} · ${r.activity}`} />
-        <Check testid="pr-check-open" label={t("el_c_open")} block={L.open_cases} render={(r) => `${r.case} · ${r.last_activity} · ${r.last_at}${r.in_progress ? " · " + t("el_in_progress") : ""}`} />
+        <Check testid="pr-check-open" label={t("el_c_open")} block={L.open_cases} render={(r) => `${r.case} · ${r.last_activity} · ${r.last_at}${r.in_progress ? ", " + t("el_in_progress") : ""}`} />
         <Check testid="pr-check-zones" label={t("el_c_zones")} block={L.timezone.zone_changes} render={(r) => `${r.case}: ${r.offsets.join(" → ")}`} />
         <Check label={t("el_c_ambiguous")} block={L.timezone.ambiguous_local_times} render={(r) => `${t("el_row")} ${r.row} · ${r.case} · ${r.value}`} />
         <p className="help mt-1">{t("el_zone")}: <span className="mono">{L.timezone.declared}</span> → UTC · {Object.entries(L.timezone.offsets).map(([k, v]) => `${k}: ${v}`).join(", ")}. {L.timezone.note}</p>
@@ -88,7 +88,7 @@ export function ProfilePanel({ prof, lang, t, onExport, busy }) {
       <div className="panel overflow-x-auto" data-testid="pr-times">
         <h2 className="font-semibold mb-1">{t("el_times")}</h2>
         <p className="help mb-2">{prof.times.note} {t("el_stat_fmt")}</p>
-        <p className="text-[13px] mb-2">{t("el_cycle")}: n={prof.times.cycle_time_hours.n} · {t("pr_mean")} <N v={prof.times.cycle_time_hours.mean} lang={lang} /> · p25 <N v={prof.times.cycle_time_hours.p25} lang={lang} /> · p50 <N v={prof.times.cycle_time_hours.p50} lang={lang} /> · p75 <N v={prof.times.cycle_time_hours.p75} lang={lang} /> · p90 <N v={prof.times.cycle_time_hours.p90} lang={lang} /> · p95 <N v={prof.times.cycle_time_hours.p95} lang={lang} /> h</p>
+        <p className="text-[13px] mb-2">{t("el_cycle")}: n={prof.times.cycle_time_hours.n}, {t("pr_mean")} <N v={prof.times.cycle_time_hours.mean} lang={lang} /> · p25 <N v={prof.times.cycle_time_hours.p25} lang={lang} /> · p50 <N v={prof.times.cycle_time_hours.p50} lang={lang} /> · p75 <N v={prof.times.cycle_time_hours.p75} lang={lang} /> · p90 <N v={prof.times.cycle_time_hours.p90} lang={lang} /> · p95 <N v={prof.times.cycle_time_hours.p95} lang={lang} /> h</p>
         <table className="pr-t w-full text-[13px]">
           <thead><tr><th className="text-left">{t("pr_activity")}</th><th className="text-left">{t("el_separable")}</th><th className="text-right">{t("el_service")}</th><th className="text-right">{t("el_waiting")}</th><th className="text-right">{t("el_elapsed")}</th></tr></thead>
           <tbody>{prof.times.activities.map((a) => (
@@ -112,7 +112,7 @@ export function ProfilePanel({ prof, lang, t, onExport, busy }) {
             <table className="pr-t w-full text-[13px]"><thead><tr><th className="text-left">{t("el_pair")}</th><th className="text-right">{t("pr_cases")}</th><th className="text-right">{t("pr_share")}</th><th className="text-left">{t("pr_examples")}</th></tr></thead>
               <tbody>{prof.concurrency.map((c) => <tr key={c.pair.join()}><td>{c.pair.join(" ∥ ")}</td><td className="text-right">{c.cases}</td><td className="text-right">{pct(c.share_of_cases, lang)}</td><td className="mono help">{c.examples.join(", ")}</td></tr>)}</tbody></table>
           )}
-          <p className="help mt-2">{prof.graph.coverage.note} {t("el_coverage")}: {pct(prof.graph.coverage.share_of_transitions, lang)} · {t("el_cases_covered")}: {pct(prof.graph.coverage.share_of_cases, lang)}</p>
+          <p className="help mt-2">{prof.graph.coverage.note} {t("el_coverage")}: {pct(prof.graph.coverage.share_of_transitions, lang)}, {t("el_cases_covered")}: {pct(prof.graph.coverage.share_of_cases, lang)}</p>
         </div>
       </div>
 
@@ -306,7 +306,7 @@ export function CalibrationPanel({ cal, lang, t, busy, onRerun }) {
       <div className="panel flex flex-col gap-2" data-testid="pr-cal-verdict">
         <h2 className="font-semibold"><Chip tone={v.passed ? "ok" : "warn"}>{v.passed ? t("el_cal_passed") : t("el_cal_failed")}</Chip> {t("el_holdout_check")}</h2>
         <p className={"text-[13px]" + (v.passed ? "" : " font-semibold")} role={v.passed ? undefined : "alert"}>{v.verdict}</p>
-        <p className="help">{cal.split.rule} {t("el_split")}: <span className="mono">{cal.split.at}</span> · {t("el_fit_cases")}: {cal.split.fit_cases} · {t("el_holdout_cases")}: {cal.split.holdout_cases} · {t("pr_reps")} {v.replications} · seed {v.seed}</p>
+        <p className="help">{cal.split.rule} {t("el_split")}: <span className="mono">{cal.split.at}</span> · {t("el_fit_cases")}: {cal.split.fit_cases} · {t("el_holdout_cases")}: {cal.split.holdout_cases}, {t("pr_reps")} {v.replications} · seed {v.seed}</p>
         <div className="overflow-x-auto"><table className="pr-t w-full text-[13px]">
           <thead><tr><th className="text-left">{t("pr_metric")}</th><th className="text-right">{t("el_fit_obs")}</th><th className="text-right">{t("el_holdout_obs")}</th><th className="text-right">{t("pr_simulated")}</th><th className="text-right">{t("pr_ci")}</th><th className="text-right">{t("pr_diff")}</th><th className="text-left">{t("el_tolerance")}</th></tr></thead>
           <tbody>{v.rows.map((r) => (
@@ -342,7 +342,7 @@ export function CalibrationPanel({ cal, lang, t, busy, onRerun }) {
           <tbody>{cal.parameters.map((p) => (
             <tr key={p.parameter} data-edited={p.edited ? "true" : undefined}><td className="mono">{p.parameter}</td>
               <td>{p.edited ? <><Chip tone="warn">{t("el_edited")}</Chip> {fmtVal(p.value, lang)} <span className="help">({t("el_original")}: {p.original_value && p.original_value.dist ? fmtVal(p.original_value, lang) : p.parameter.startsWith("servers:") && !p.fitted?.identifiable ? "∞" : fmtVal(p.original_value, lang)})</span></>
-                : (p.parameter.startsWith("servers:") && !p.identifiable ? "∞" : fmtVal(p.value, lang))}</td><td className="text-right">{(p.edited ? p.fitted.n : p.n) ?? "—"}</td><td className="help">{p.edited ? <>{p.estimator} · {t("el_original")}: {p.fitted.estimator}</> : p.estimator}</td>
+                : (p.parameter.startsWith("servers:") && !p.identifiable ? "∞" : fmtVal(p.value, lang))}</td><td className="text-right">{(p.edited ? p.fitted.n : p.n) ?? "—"}</td><td className="help">{p.edited ? <>{p.estimator}, {t("el_original")}: {p.fitted.estimator}</> : p.estimator}</td>
               <td>{(p.edited ? p.fitted.identifiable : p.identifiable) ? <Chip tone="ok">✓</Chip> : <span><Chip tone="warn">✗</Chip> <span className="help">{p.edited ? p.fitted.missing_data : p.missing_data}</span></span>}</td>
               {onRerun && <td><ParamEditor p={p.edited ? { ...p, value: p.original_value } : p} draft={draft} setDraft={setDraft} t={t} model={cal.model} /></td>}</tr>
           ))}</tbody>

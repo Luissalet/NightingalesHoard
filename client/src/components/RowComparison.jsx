@@ -28,7 +28,7 @@ export default function RowComparison({ dataset, a, b, t, lang }) {
   function table(side, label) {
     const page = result[side];
     return <section className="row-diff-side" aria-label={label}>
-      <h4 className="font-semibold">{label} <span className="num">· {number(page.count)}</span></h4>
+      <h4 className="font-semibold">{label} <span className="num">{number(page.count)}</span></h4>
       {page.count ? <>
         <div className="row-diff-scroll" tabIndex={0} role="region" aria-label={label}>
           <table className="table row-diff-table"><thead><tr>{result.compared_columns.map(name => <th key={name} scope="col">{name}</th>)}</tr></thead>
@@ -53,9 +53,9 @@ export default function RowComparison({ dataset, a, b, t, lang }) {
     {loading && <p role="status" className="help my-3">{t("common_loading")}</p>}
     {dirty && <p role="status" className="help my-3">{t("rows_pending")}</p>}
     {result && !dirty && !loading && <>
-      {result.omitted_columns.length > 0 && <details className="my-3"><summary className="help cursor-pointer">{t("rows_omitted")} · {result.omitted_columns.length}</summary><ul className="help mt-2">{result.omitted_columns.map(column => <li key={column.name}><strong>{column.name}</strong> · {t(`rows_${column.reason}`)} ({column.type_a || "—"} → {column.type_b || "—"})</li>)}</ul></details>}
+      {result.omitted_columns.length > 0 && <details className="my-3"><summary className="help cursor-pointer">{t("rows_omitted")} · {result.omitted_columns.length}</summary><ul className="help mt-2">{result.omitted_columns.map(column => <li key={column.name}><strong>{column.name}</strong>, {t(`rows_${column.reason}`)} ({column.type_a || "—"} → {column.type_b || "—"})</li>)}</ul></details>}
       {result.status === "no_comparable_columns" ? <p className="help my-3">{t("rows_none")}</p> : <>
-        <p className="my-4 num">{t("rows_common")}: <strong>{number(result.common_count)}</strong> · {t("rows_scope")}: <strong>{result.compared_columns.join(", ")}</strong></p>
+        <p className="my-4 num">{t("rows_common")}: <strong>{number(result.common_count)}</strong>, {t("rows_scope")}: <strong>{result.compared_columns.join(", ")}</strong></p>
         <div className="row-diff-grid">{table("only_a", `${t("rows_only_a")} · v${a}`)}{table("only_b", `${t("rows_only_b")} · v${b}`)}</div>
         <p className="help mt-4">{t("rows_preview").replace("{limit}", result.cell_char_limit)}</p>
       </>}

@@ -211,7 +211,7 @@ export default function LabPipeline({ dataset, datasets }) {
 
         {preview && (
           <div className="flex flex-col gap-2" data-testid="lab-pipeline-preview-result">
-            <div className="help">{t("lab_pipeline_preview_result")}: <span className="num">{formatNumber(preview.row_count, lang)}</span> {t("common_rows")} · <span className="num">{preview.columns.length}</span> {t("common_columns")}</div>
+            <div className="help">{t("lab_pipeline_preview_result")}: <span className="num">{formatNumber(preview.row_count, lang)}</span> {t("common_rows")}: <span className="num">{preview.columns.length}</span> {t("common_columns")}</div>
             {preview.preview_rows?.length > 0 && (
               <DataGrid columns={preview.columns} rows={preview.preview_rows} lang={lang} height={280} />
             )}

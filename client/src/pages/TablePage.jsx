@@ -19,6 +19,7 @@ import ColumnPanel from "../sheet/ColumnPanel.jsx";
 import Recipe, { SqlDialog, StepEditor, draftOf, readDraft } from "../sheet/Recipe.jsx";
 import { splitPath, useProposal } from "../sheet/proposals.js";
 import { STEP_GROUPS, stepDetail, stepName } from "../sheet/words.js";
+import { w } from "../words.js";
 
 const ICON = {
   undo: "M6 4 3 7l3 3M3 7h6.5a3.5 3.5 0 0 1 0 7H7", redo: "m10 4 3 3-3 3m3-3H6.5a3.5 3.5 0 0 0 0 7H9", more: "M3.5 8h.01M8 8h.01M12.5 8h.01", side: "M2.5 3.5h11v9h-11zM10 3.5v9",
@@ -367,10 +368,10 @@ function Table({ dataset, datasets, refreshDatasets, notify, t, lang }) {
           <button type="button" className="h-btn h-btn-s" disabled={review.busy} onClick={() => decide("keep", "all")}>{es ? "Conservar todo" : "Keep all"}</button>
         </div>
       )}
-      {(error || (table.error && !tracing)) && <div className="h-aviso ng-wrong" role="alert"><span className="h-crece">{error || table.error}</span><button type="button" className="h-btn h-btn-0 h-btn-s" onClick={() => { setError(null); setStamp((n) => n + 1); if (table.error) { setTyped(""); setView({ sort: "", desc: false, search: "", where: "" }); } }}>{es ? "Cerrar" : "Close"}</button></div>}
+      {(error || (table.error && !tracing)) && <div className="h-aviso ng-wrong" role="alert"><span className="h-crece">{error || table.error}</span><button type="button" className="h-btn h-btn-0 h-btn-s" onClick={() => { setError(null); setStamp((n) => n + 1); if (table.error) { setTyped(""); setView({ sort: "", desc: false, search: "", where: "" }); } }}>{es ? "Cerrar" : w("Close")}</button></div>}
       {quality && <div className={`h-aviso${quality.failed_rules?.length ? "" : " ng-quiet"}`} data-testid="dataset-refresh-quality"><span className="h-crece">{quality.error ? `${es ? "Datos al día; no se pudieron pasar las reglas:" : "Data refreshed; the rules could not run:"} ${quality.error}`
         : quality.failed_rules.length ? `${es ? "No cumplen" : "Failing"}: ${quality.failed_rules.map((r) => `${r.name} (${formatNumber(r.failed, lang)})`).join(", ")}` : `${es ? "Calidad" : "Quality"}: ${quality.passed_rules} ${es ? "de" : "of"} ${quality.checked_rules} ${es ? "reglas se cumplen" : "rules pass"}`}</span>
-        <button type="button" className="h-btn h-btn-0 h-btn-s" onClick={() => setQuality(null)}>{es ? "Cerrar" : "Close"}</button></div>}
+        <button type="button" className="h-btn h-btn-0 h-btn-s" onClick={() => setQuality(null)}>{es ? "Cerrar" : w("Close")}</button></div>}
 
       {tab === "data" && <>
         <FormulaBar lang={lang} place={place} value={barValue} formula={cellColumn && formulas[cellColumn.name]?.expr} draft={formula} columns={columnsNow} error={formula ? shownError : null} busy={busy} inputRef={formulaInput}
@@ -404,7 +405,7 @@ function Table({ dataset, datasets, refreshDatasets, notify, t, lang }) {
     {(sideOpen || mobileSide) && (
       <aside className="h-inspector h-panel" data-open={mobileSide || undefined} data-shown={sideOpen || undefined}>
         <div className="h-tabs" role="tablist">
-          {[["column", es ? "Columna" : "Column"], ["recipe", `${es ? "Receta" : "Recipe"}${plain.length ? ` ${plain.length}` : ""}`], ["related", es ? "Relacionado" : "Related"]].map(([id, label]) => (
+          {[["column", es ? "Columna" : w("Column")], ["recipe", `${es ? "Receta" : "Recipe"}${plain.length ? ` ${plain.length}` : ""}`], ["related", es ? "Relacionado" : "Related"]].map(([id, label]) => (
             <button key={id} type="button" role="tab" aria-selected={side === id} onClick={() => setSide(id)}>{label}</button>
           ))}
           <button type="button" className="ng-side-close" onClick={() => setMobileSide(false)}>{es ? "Volver" : "Back"}</button>
@@ -430,7 +431,7 @@ function Table({ dataset, datasets, refreshDatasets, notify, t, lang }) {
       {tracing && <span className="ng-tracing">{es ? "Así quedaría" : "How it would look"}</span>}
       <span className="h-crece" />
       {stats && <span>{formatNumber(stats.count, lang)} {es ? "con valor" : "with a value"}</span>}
-      {stats?.sum !== null && stats?.sum !== undefined && <><span>{es ? "Suma" : "Sum"} {formatNumber(stats.sum, lang)}</span><span>{es ? "Media" : "Mean"} {formatNumber(stats.mean, lang)}</span></>}
+      {stats?.sum !== null && stats?.sum !== undefined && <><span>{es ? "Suma" : "Sum"} {formatNumber(stats.sum, lang)}</span><span>{es ? "Media" : w("Mean")} {formatNumber(stats.mean, lang)}</span></>}
     </footer>
 
     {menu && <Menu {...menu} onClose={() => setMenu(null)} />}
@@ -481,7 +482,7 @@ function ProfileTable({ profile, rows, terms, lang, t, onPick, column }) {
   return (
     <div className="h-rueda">
       <table className="h-tabla">
-        <thead><tr><th>{es ? "Columna" : "Column"}</th><th>{es ? "Tipo" : "Type"}</th><th className="h-num">{es ? "Huecos" : "Empty"}</th><th className="h-num">{es ? "Distintos" : "Distinct"}</th><th className="h-num">{es ? "Mínimo" : "Min"}</th><th className="h-num">{es ? "Máximo" : "Max"}</th><th className="h-num">{es ? "Media" : "Mean"}</th><th>{es ? "Reparto" : "Shape"}</th></tr></thead>
+        <thead><tr><th>{es ? "Columna" : w("Column")}</th><th>{es ? "Tipo" : "Type"}</th><th className="h-num">{es ? "Huecos" : "Empty"}</th><th className="h-num">{es ? "Distintos" : "Distinct"}</th><th className="h-num">{es ? "Mínimo" : w("Min")}</th><th className="h-num">{es ? "Máximo" : w("Max")}</th><th className="h-num">{es ? "Media" : w("Mean")}</th><th>{es ? "Reparto" : "Shape"}</th></tr></thead>
         <tbody>{profile.columns.map((c) => {
           const e = profile.profile?.[c.name] || {}, top = Math.max(...(e.histogram || [0]), 1);
           return (

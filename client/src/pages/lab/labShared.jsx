@@ -1,5 +1,6 @@
 import React from "react";
 import { formatNumber } from "../../format.js";
+import { w } from "../../words.js";
 
 /** A half-circle SVG gauge for the 0-100 quality score. Plain inline SVG, not
  * a second charting library — vega-lite doesn't do gauges cleanly and this is
@@ -17,7 +18,7 @@ export function QualityGauge({ score }) {
   const color = s >= 85 ? "var(--ok-ink)" : s >= 60 ? "var(--warn-ink)" : "var(--danger-ink)";
   const track = s >= 85 ? "var(--ok-bg)" : s >= 60 ? "var(--warn-bg)" : "var(--danger-bg)";
   return (
-    <svg width="200" height="115" viewBox="0 0 200 115" role="img" aria-label={`Quality score ${s}`}>
+    <svg width="200" height="115" viewBox="0 0 200 115" role="img" aria-label={w("Quality score {}", s)}>
       <path d={`M ${cx - r} ${cy} A ${r} ${r} 0 1 1 ${cx + r} ${cy}`} fill="none" stroke={track} strokeWidth="16" strokeLinecap="round" />
       <path d={`M ${cx - r} ${cy} A ${r} ${r} 0 ${large} 1 ${x} ${y}`} fill="none" stroke={color} strokeWidth="16" strokeLinecap="round" />
       <text x={cx} y={cy - 6} textAnchor="middle" fontSize="30" fontWeight="700" fill="var(--ink)" className="num">{Math.round(s)}</text>

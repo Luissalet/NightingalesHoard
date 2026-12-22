@@ -227,7 +227,7 @@ function CellResult({ result, t }: { result: Record<string, unknown>; t: T }) {
   else if (latex) main = <Latex tex={latex} display />;
   else if (exact !== undefined) main = <span>{exact}</span>;
   else if (typeof result.result === "string") main = <span>{result.result}</span>;
-  else if (result.date) main = <span>{String(result.date)} · {String(result.weekday ?? "")}</span>;
+  else if (result.date) main = <span>{String(result.date)}, {String(result.weekday ?? "")}</span>;
   else main = <span>{JSON.stringify(result)}</span>;
 
   return (

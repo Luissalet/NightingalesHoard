@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from "react";
 import { useApp } from "../App.jsx";
 import { ES_NUMBER_LOCALE } from "../format.js";
+import { w } from "../words.js";
 
 /** Renders a Vega-Lite spec with vega-embed (loaded lazily so the initial
  * bundle stays small). Falls back to a small notice if rendering fails. */
@@ -27,7 +28,7 @@ export default function VegaChart({ spec, height = 260 }) {
           viewRef.current = result.view;
         })
         .catch(() => {
-          if (ref.current) ref.current.textContent = "Could not render chart.";
+          if (ref.current) ref.current.textContent = w("Could not render chart.");
         });
     });
     return () => {

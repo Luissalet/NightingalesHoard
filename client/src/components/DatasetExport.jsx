@@ -63,8 +63,8 @@ export default function DatasetExport({ dataset, version, rowCount, lang }) {
   return <details className="panel" data-testid="dataset-export">
     <summary className="cursor-pointer font-semibold">{es ? "Exportar datos" : "Export data"}</summary>
     <form onSubmit={download} className="mt-3 flex flex-col gap-3">
-      <p className="break-words"><strong>{dataset}</strong> · v{version} · {formatNumber(rowCount, lang)} {es ? "filas" : "rows"}</p>
-      <p className="help">{es ? "Incluye todas las filas de esta versión, no sólo la vista previa. XLSX crea una hoja de datos: no conserva el libro original ni es una copia de seguridad del proyecto." : "Includes every row of this version, not just the preview. XLSX creates one data sheet: it does not preserve the original workbook and is not a project backup."}</p>
+      <p className="break-words"><strong>{dataset}</strong> · v{version}, {formatNumber(rowCount, lang)} {es ? "filas" : "rows"}</p>
+      <p className="help">{es ? "Incluye todas las filas de esta versión, no solo la vista previa. XLSX crea una hoja de datos: no conserva el libro original ni es una copia de seguridad del proyecto." : "Includes every row of this version, not just the preview. XLSX creates one data sheet: it does not preserve the original workbook and is not a project backup."}</p>
       <div className="flex flex-wrap items-end gap-3">
         <label className="flex flex-col gap-1"><span>{es ? "Formato" : "Format"}</span>
           <select className="field" value={format} disabled={busy} onChange={event => { setFormat(event.target.value); setDone(null); setError(null); }}>

@@ -56,7 +56,7 @@ function render(data) {
   document.querySelector('#brand').textContent = data.name;
   document.title = data.name;
   const active = data.modules.filter(m => m.enabled).length;
-  summary.textContent = active ? `${active} de ${data.modules.length} funciones activas` : 'Todo desactivado · ningún motor en segundo plano';
+  summary.textContent = active ? `${active} de ${data.modules.length} funciones activas` : 'Todo desactivado, ningún motor en segundo plano';
   summary.parentElement.classList.toggle('active', active > 0);
   stopAll.disabled = active === 0;
   list.replaceChildren();

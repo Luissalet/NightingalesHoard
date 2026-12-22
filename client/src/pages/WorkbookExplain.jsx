@@ -27,7 +27,7 @@ function Tornado({ target }) {
           <div className="grow" style={{ background: "var(--soft)", borderRadius: 4, height: 14 }}>
             <div style={{ width: `${(r.swing / max) * 100}%`, background: "var(--accent)", height: "100%", borderRadius: 4, minWidth: 2 }} />
           </div>
-          <span className="num mono help" style={{ width: 200, textAlign: "right" }}>{fmt(r.low)} / {fmt(r.high)} → {fmt(r.swing)} · {pct(r.share)}</span>
+          <span className="num mono help" style={{ width: 200, textAlign: "right" }}>{fmt(r.low)} / {fmt(r.high)} → {fmt(r.swing)}, {pct(r.share)}</span>
         </div>
       ))}
       {failed.length > 0 && (
@@ -111,7 +111,7 @@ function Scenarios({ id, params }) {
       {list.map((sc) => (
         <div key={sc.name} className="flex flex-wrap items-center gap-2 text-[13px]">
           <span className="font-medium">{sc.name}</span>
-          <span className="help mono grow">{Object.entries(sc.inputs).map(([k, v]) => `${k} = ${fmt(v)}`).join(" · ")}</span>
+          <span className="help mono grow">{Object.entries(sc.inputs).map(([k, v]) => `${k} = ${fmt(v)}`).join(", ")}</span>
           <button className="btn btn-sm" onClick={() => edit(sc)}>{t("wbx_sc_edit")}</button>
           <button className="btn btn-sm" onClick={() => remove(sc.name)}>{t("wb_delete")}</button>
         </div>

@@ -182,7 +182,7 @@ export default function ScenariosPage({ param }) {
             </div>
             {calRes && (
               <div className="flex flex-col gap-2" data-testid="sc-cal-result">
-                <p>{t("sc_sample")}: <b className="num">{calRes.sample_size}</b> · {t("sc_mean_h")}: <Num v={calRes.summary.mean} lang={lang} /> · CV: <Num v={calRes.summary.cv} lang={lang} /> · p90: <Num v={calRes.summary.p90} lang={lang} /></p>
+                <p>{t("sc_sample")}: <b className="num">{calRes.sample_size}</b>, {t("sc_mean_h")}: <Num v={calRes.summary.mean} lang={lang} /> · CV: <Num v={calRes.summary.cv} lang={lang} /> · p90: <Num v={calRes.summary.p90} lang={lang} /></p>
                 {calRes.warnings.map((w, i) => <p key={i} className="font-semibold">{w}</p>)}
                 <p className="help">{t("sc_suggested")}: {calRes.suggestion.dist} — {calRes.suggestion.reason}</p>
                 {calRes.kind === "service" && <div className="flex flex-wrap gap-2">{Object.entries(calRes.specs).map(([k, spec]) => <button key={k} className="btn btn-sm" onClick={() => useSpec(spec)}>{t("sc_use_for_first")}: {k}</button>)}</div>}

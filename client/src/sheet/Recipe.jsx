@@ -6,6 +6,7 @@ import JoinCoverage from "../components/JoinCoverage.jsx";
 import Menu from "./Menu.jsx";
 import { plainly } from "./FormulaBar.jsx";
 import { stepDetail, stepName } from "./words.js";
+import { w } from "../words.js";
 
 /** The steps of a table, in order: each one can be changed, moved or taken out, and the rest is worked out again. */
 export default function Recipe({ dataset, steps, versionCount, version, lineage, lang, t, busy, draft, pending, currentChange, onPick, onEdit, onAct, onOpenVersion, onExportSql, onReplay }) {
@@ -110,7 +111,7 @@ export function SqlDialog({ dataset, version, lang, onClose }) {
   return <>
     <pre className="ng-sql" data-testid="recipe-sql" data-look="content">{sql ?? ""}</pre>
     <div className="h-pie">
-      <button type="button" className="h-btn h-btn-0" onClick={onClose}>{es ? "Cerrar" : "Close"}</button>
+      <button type="button" className="h-btn h-btn-0" onClick={onClose}>{es ? "Cerrar" : w("Close")}</button>
       <button type="button" className="h-btn" disabled={!sql} onClick={save}>{es ? "Guardar .sql" : "Save .sql"}</button>
       <button type="button" className="h-btn h-btn-1" disabled={!sql} onClick={() => navigator.clipboard.writeText(sql).then(() => setCopied(true))}>{copied ? (es ? "Copiado" : "Copied") : es ? "Copiar" : "Copy"}</button>
     </div>

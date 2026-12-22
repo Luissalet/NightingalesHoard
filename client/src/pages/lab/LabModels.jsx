@@ -103,7 +103,7 @@ export default function LabModels({ dataset, datasets }) {
                   if (key === "dataset_id") return datasetById.get(row.dataset_id) || `#${row.dataset_id}`;
                   if (key === "metrics") {
                     return Object.entries(row.metrics || {}).filter(([, v]) => typeof v === "number").slice(0, 3)
-                      .map(([k, v]) => `${k}: ${formatNumber(v, lang, { maximumFractionDigits: 3 })}`).join(" · ");
+                      .map(([k, v]) => `${k}: ${formatNumber(v, lang, { maximumFractionDigits: 3 })}`).join(", ");
                   }
                   if (key === "created_at") return row.created_at ? new Date(row.created_at * 1000 || row.created_at).toLocaleString(lang === "es" ? "es-ES" : "en-US") : "—";
                   if (key === "actions") {
@@ -139,7 +139,7 @@ export default function LabModels({ dataset, datasets }) {
                   columns={[{ key: "id", label: "ID" }, { key: "backend", label: t("lab_models_registry_backend") }, { key: "metrics", label: t("lab_models_registry_metrics") }]}
                   keyField="id"
                   rows={compared}
-                  renderCell={(row, key) => (key === "metrics" ? Object.entries(row.metrics || {}).filter(([, v]) => typeof v === "number").map(([k, v]) => `${k}: ${formatNumber(v, lang, { maximumFractionDigits: 3 })}`).join(" · ") : row[key])}
+                  renderCell={(row, key) => (key === "metrics" ? Object.entries(row.metrics || {}).filter(([, v]) => typeof v === "number").map(([k, v]) => `${k}: ${formatNumber(v, lang, { maximumFractionDigits: 3 })}`).join(", ") : row[key])}
                 />
               )}
             </>
