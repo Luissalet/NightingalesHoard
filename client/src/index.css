@@ -291,3 +291,7 @@ details > summary { cursor: pointer; font-weight: 500; }
 .ng-story-diff { padding: 10px 0; border-top: 1px solid var(--hoard-linea-suave); } .ng-story-diff > div { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 12px; padding: 5px 0; } .ng-story-diff > div > span { color: var(--hoard-tinta-3); font-size: var(--hoard-f1); }
 @media (max-width: 760px) { .ng-story-new .field { width: 100%; } .ng-finding > header { flex-wrap: wrap; } .ng-finding > header > span { opacity: 1; margin-left: -8px; } .ng-story-diff > div { grid-template-columns: minmax(0, 1fr); gap: 0; } .btn-link { min-height: 32px; } }
 .ng-find span { white-space: nowrap; }
+
+/* ---- where a figure goes ---- */
+.figure-targets { max-height: 240px; overflow: auto; border-radius: var(--hoard-r2); box-shadow: inset 0 0 0 1px var(--hoard-linea); padding: 3px; }
+.figure-targets .h-fila { cursor: pointer; min-width: 0; } .figure-targets .h-fila small { max-width: 55%; } .figure-targets input { flex: none; accent-color: var(--hoard-acento); }

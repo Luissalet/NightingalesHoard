@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import json
 
-from . import family_delivery, figures
+from . import family_delivery, figure_delivery, figures
 from .hoard_link import fam_open
 from .open_uri import dataset_uri
 from .services import NotFoundError
@@ -84,6 +84,7 @@ def figure_status(services, figure):
         (figure["ref"]["uri"],))
     version = services.meta.get_revision(int(figure["source"]["revision"]))
     return {**figure_state(services, figure), "table": _table_revision(services, version), "sent": _sent(services, figure),
+            "chapters": figure_delivery.chapters(services, figure),
             "replaced_by": f"hoard://nightingale/figure/{replaced['id']}" if replaced else None}
 
 
@@ -158,7 +159,7 @@ def refresh(services, figure_id):
             (earlier["ref"]["uri"],)):
         done = json.loads(row["payload_json"])
         if done["source"]["revision"] == state["now"]["revision"]:
-            return {**figures.present(done), "status": figure_state(services, done), "unchanged": True}
+            return {**figures.present(done), "status": figure_status(services, done), "unchanged": True}
     spec = ChartSpec.from_dict(earlier["spec"])
     figure = figures.freeze(services, dataset["id"], spec, earlier["title"], earlier["chart_id"], replaces=earlier["ref"])
-    return {**figure, "status": figure_state(services, figure)}
+    return {**figure, "status": figure_status(services, figure)}

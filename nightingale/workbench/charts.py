@@ -154,7 +154,30 @@ def run_chart(engine: Engine, dataset_table: str, spec: ChartSpec) -> dict:
     result = engine.query(sql, limit=MAX_CHART_ROWS, cell_cap=None)
     if result["row_count"] == 0:
         raise ChartError("query returned no rows to chart")
+    if spec.kind in ("bar", "grouped_bar", "stacked_bar", "line", "area"):
+        result["rows"] = _calendar_order(result["rows"])
     return result
+
+
+#: Names that have an order of their own, which is never the alphabet's: months and days, whole or cut to three letters.
+_CALENDAR = tuple({name[:cut]: i for i, name in enumerate(names) for cut in (3, None)} for names in (
+    ("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"),
+    ("january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"),
+    ("lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"),
+    ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")))
+
+
+def _calendar_order(rows: list[dict]) -> list[dict]:
+    """``rows`` with their ``x`` from January to December (or from Monday to Sunday) when every one of them is a month
+    (or a day); as they came otherwise."""
+    names = {row.get("x") for row in rows}
+    if len(names) < 2 or not all(isinstance(name, str) for name in names):
+        return rows
+    plain = {name: name.strip().rstrip(".").lower() for name in names}
+    for order in _CALENDAR:
+        if all(plain[name] in order for name in names):
+            return sorted(rows, key=lambda row: order[plain[row["x"]]])
+    return rows
 
 
 # d3-format tokens (the client applies the actual locale's digit-group and
@@ -430,7 +453,7 @@ def _draw(ax, spec: ChartSpec, rows: list[dict], lang: str = "en") -> None:
         xs = [str(r["x"]) for r in rows]
         if "series" in (rows[0] if rows else {}):
             series_names = sorted({r["series"] for r in rows}, key=str)
-            xcats = sorted({r["x"] for r in rows}, key=str)
+            xcats = list(dict.fromkeys(r["x"] for r in rows))
             width = 0.8 / len(series_names)
             bottom = np.zeros(len(xcats))
             for i, s in enumerate(series_names):

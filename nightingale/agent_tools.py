@@ -494,6 +494,7 @@ class FigureArgs(BaseModel):
     figure_id: Optional[str] = None
     offset: int = 0
     as_saved: bool = Field(False, description="publish: use the rows the dataset had when the chart was saved, for older charts")
+    update_chapters: bool = Field(False, description="refresh: also put the new figure in the Writer chapters that hold the earlier one, keeping what the author changed there")
 
 
 def _run_figure(s: Services, a: FigureArgs) -> dict:
@@ -510,7 +511,8 @@ def _run_figure(s: Services, a: FigureArgs) -> dict:
     from . import derivatives
 
     if a.action == "refresh":
-        return derivatives.refresh(s, a.figure_id)
+        fresh = derivatives.refresh(s, a.figure_id)
+        return {**fresh, "chapters": figure_delivery.renew(s, fresh["id"])["chapters"]} if a.update_chapters else fresh
     figure = figures.stored(s, a.figure_id)
     return {**figures.present(figure), "status": derivatives.figure_status(s, figure)}
 

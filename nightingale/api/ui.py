@@ -436,6 +436,18 @@ def dataset_derivatives(request: Request, name: str):
     return derivatives(services(request), dataset=name)
 
 
+@router.post("/figures/{figure_id}/chapters")
+@api_errors
+def figure_chapters(request: Request, figure_id: str):
+    return figure_delivery.renew(services(request), figure_id)
+
+
+@router.get("/family/figure-targets")
+@api_errors
+def figure_targets(destination: str, q: str = ""):
+    return figure_delivery.targets(destination, q)
+
+
 @router.get("/family/figure-projects")
 @api_errors
 def figure_projects():
