@@ -48,7 +48,7 @@ class NativeResponse(Response):
             native = module.app
             module.requests[task] = self.path.endswith("/live")
         child_scope = dict(scope, path="/" + self.path, raw_path=("/" + self.path).encode(), root_path="")
-        headers = [(k, v) for k, v in scope["headers"] if k != b"authorization"]
+        headers = [(k, v) for k, v in scope["headers"] if k not in (b"authorization", b"accept-encoding")]      # plain, so it can be read here; the shell compresses
         token_path = module.data_dir / "mcp-token"
         if token_path.exists():
             headers.append((b"authorization", b"Bearer " + token_path.read_text(encoding="utf-8").strip().encode()))

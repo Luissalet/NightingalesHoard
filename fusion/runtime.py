@@ -371,4 +371,9 @@ def create_runtime(*, name, product, root, data_dir, specs, factory, port):
         from .native_response import NativeResponse
         return NativeResponse(module, path, name=name, product=product, on_quit=persist)
 
+    try:
+        from nightingale.hoard_link.fast import install as install_shrink
+        install_shrink(app)                 # text goes compressed to a phone
+    except ImportError:                     # a copy of the common package from before it had it
+        pass
     return app
