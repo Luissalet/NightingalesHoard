@@ -676,6 +676,36 @@
           ],
           "title": "Ref",
           "type": "object"
+        },
+        "Target": {
+          "properties": {
+            "uri": {
+              "title": "Uri",
+              "type": "string"
+            },
+            "revision": {
+              "default": "current",
+              "title": "Revision",
+              "type": "string"
+            },
+            "locator": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Locator"
+            }
+          },
+          "required": [
+            "uri"
+          ],
+          "title": "Target",
+          "type": "object"
         }
       },
       "properties": {
@@ -694,9 +724,6 @@
           "type": "string"
         },
         "project": {
-          "$ref": "#/$defs/Ref"
-        },
-        "target": {
           "anyOf": [
             {
               "$ref": "#/$defs/Ref"
@@ -705,7 +732,20 @@
               "type": "null"
             }
           ],
-          "default": null
+          "default": null,
+          "description": "Atlas project that keeps the file. Leave it out to use the one this figure already has, or Nightingale's own."
+        },
+        "target": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Target"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Where it goes: hoard://writer/writing/<id> (a chapter), hoard://writer/project/<id> (a new chapter of that book), hoard://mercator/post/<id> or a Coase case. Not needed for cicero."
         },
         "period": {
           "anyOf": [
@@ -735,8 +775,7 @@
       },
       "required": [
         "figure_id",
-        "destination",
-        "project"
+        "destination"
       ],
       "title": "FigureDeliveryRequest",
       "type": "object"
@@ -800,6 +839,12 @@
           "default": false,
           "description": "publish: use the rows the dataset had when the chart was saved, for older charts",
           "title": "As Saved",
+          "type": "boolean"
+        },
+        "update_chapters": {
+          "default": false,
+          "description": "refresh: also put the new figure in the Writer chapters that hold the earlier one, keeping what the author changed there",
+          "title": "Update Chapters",
           "type": "boolean"
         }
       },
@@ -5609,7 +5654,7 @@
   },
   {
     "name": "proposal_decide",
-    "description": "Keep or discard changes when the person says which ones. Keeping writes them.\nConservar o descartar cambios.",
+    "description": "Keep or discard changes when the person says which ones. Keeping writes them. why: their own words, if they gave a reason; alone it is the reason of the last decision.\nConservar o descartar cambios.",
     "inputSchema": {
       "type": "object",
       "required": [
@@ -5619,6 +5664,11 @@
         "proposal": {
           "type": "string",
           "description": "The proposal's id."
+        },
+        "why": {
+          "type": "string",
+          "maxLength": 400,
+          "description": "The reason they gave, in their words."
         },
         "keep": {
           "description": "Change ids or their numbers, or \"all\".",
