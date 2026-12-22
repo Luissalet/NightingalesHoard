@@ -97,7 +97,7 @@ def test_ui_assets_and_paths_keep_module_prefix(tmp_path):
         assert '/calculation/assets/' in html
         assert '/calculation/calculation/' not in html
         import re
-        script = re.search(r'src="([^"]+\.js)"', html).group(1)
+        script = re.search(r'src="(/calculation/assets/[^"]+\.js)"', html).group(1)
         asset = client.get(script)
         assert asset.status_code == 200
         assert asset.content == (Path(__file__).parents[1] / 'fusion' / 'calculation-static' / 'assets' / script.rsplit('/',1)[1]).read_bytes()
