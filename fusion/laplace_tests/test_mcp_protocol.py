@@ -13,7 +13,7 @@ import pytest
 
 from conftest import free_port
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
+REPO_ROOT = Path(__file__).resolve().parents[2]
 MCP_SERVER_PATH = REPO_ROOT / "laplaces_hoard" / "mcp_server.py"
 
 
@@ -69,7 +69,7 @@ async def test_mcp_lists_all_tools_and_calls_calc_and_data_query(live_app):
 
             reg_result = await session.call_tool(
                 "data_register",
-                {"path": str((REPO_ROOT / "tests" / "fixtures" / "tiny.csv"))},
+                {"path": str((Path(__file__).resolve().parent / "fixtures" / "tiny.csv"))},
             )
             assert not reg_result.isError, reg_result.content
 
