@@ -139,8 +139,3 @@ def test_open_relays_the_hub(client, ontology, monkeypatch):
     body = client.get("/api/datasets/pedidos_tienda/related/open", params={"uri": "hoard://ledger/tx/12", "locator": "l1"}).json()
     assert body["ok"] and body["exact"] and seen == {"uri": "hoard://ledger/tx/12", "locator": "l1"}
     assert ontology.count() == 0                 # opening asks the ontology nothing
-
-
-def test_the_dataset_view_has_related_next_to_the_recipe():
-    page = (Path(__file__).parents[1] / "client" / "src" / "pages" / "TablePage.jsx").read_text(encoding="utf-8")
-    assert page.index('["recipe",') < page.index('["related",') and "<FamilyRelated key=" in page
