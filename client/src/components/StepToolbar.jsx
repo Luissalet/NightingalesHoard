@@ -174,7 +174,7 @@ export const optionLabel = (o, lang) => (lang === "es" ? ES_OPTIONS : EN_OPTIONS
  * the Lab pipeline node editor, so both edit the exact same step shapes. */
 export function StepFieldsGrid({ fields, values, setField, columnNames, datasets = [], t }) {
   const id = useId();
-  const { lang } = useApp();
+  const lang = useApp()?.lang || "en";
   const rightColumnNames = (datasets.find((item) => item.name === values.other_dataset)?.columns || []).map((column) => column.name);
   return (
     <div className="ng-fields">

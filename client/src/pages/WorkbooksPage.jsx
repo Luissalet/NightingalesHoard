@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { familyTarget } from "../components/FamilyArrival.jsx";
 import { api } from "../api.js";
 import { useApp } from "../App.jsx";
+import { when } from "./SourcesPage.jsx";
 import { EmptyState, Chip } from "../components/ui.jsx";
 import WorkbookExplain from "./WorkbookExplain.jsx";
 import { useCopilotActive, useCopilotRefresh } from "../copilot-hooks.js";
@@ -114,7 +115,6 @@ export default function WorkbooksPage({ param }) {
     <div className="flex flex-col gap-6">
       <div>
         <h1 className="text-lg font-semibold">{t("wb_title")}</h1>
-        <p className="help mt-1">{t("wb_intro")}</p>
       </div>
 
       <div className="panel flex flex-col gap-3" data-testid="wb-compile">
@@ -143,7 +143,7 @@ export default function WorkbooksPage({ param }) {
               <Chip>{w.results} {t("wb_results")}</Chip>
               {w.last_check?.compared > 0 && <Chip tone={w.last_check.agree === w.last_check.compared ? "ok" : "danger"}>
                 {w.last_check.kind}: {w.last_check.agree}/{w.last_check.compared}</Chip>}
-              <span className="help ml-auto">{w.created}</span>
+              <span className="help ml-auto">{when(w.created, document.documentElement.lang)}</span>
             </div>
           ))}
         </div>

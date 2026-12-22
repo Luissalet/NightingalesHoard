@@ -94,7 +94,6 @@ export default function FabQuotePage({ param }) {
     <div className="flex flex-col gap-6">
       <div>
         <h1 className="text-lg font-semibold">{t("fqp_title")}</h1>
-        <p className="help mt-1">{t("fqp_intro")}</p>
       </div>
       {error && <div className="panel font-semibold" role="alert" data-testid="fq-error">{error}</div>}
 

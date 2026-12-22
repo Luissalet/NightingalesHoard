@@ -140,7 +140,6 @@ function TwinTab({ param }) {
       {error && <div className="panel font-semibold" role="alert" data-testid="ex-error">{error}</div>}
       <div className="panel flex flex-col gap-3" data-testid="ex-twin-fit">
         <h2 className="font-semibold">{t("ex_tw_fit")}</h2>
-        <p className="help">{t("ex_tw_help")}</p>
         <datalist id="ex-cols">{cols.map((c) => <option key={c} value={c} />)}</datalist>
         <div className="flex flex-wrap items-end gap-3">
           <DatasetPick id="ex-tw-ds" value={f.dataset} onChange={(v) => set("dataset", v)} names={names} t={t} />
@@ -396,7 +395,6 @@ function DesignTab() {
 
       <div className="panel flex flex-col gap-3" data-testid="ex-choose">
         <h2 className="font-semibold">{t("ex_choose")}</h2>
-        <p className="help">{t("ex_choose_help")}</p>
         <textarea className="field mono" rows={12} aria-label={t("ex_choose")} value={hyp} onChange={(e) => setHyp(e.target.value)} />
         <button className="btn btn-primary self-start" onClick={doChoose} disabled={!!busy}>{busy === "choose" ? t("sc_working") : t("ex_choose_btn")}</button>
         {choice && (
@@ -459,7 +457,6 @@ function EffectTab() {
       {error && <div className="panel font-semibold" role="alert" data-testid="ex-error">{error}</div>}
       <div className="panel flex flex-col gap-3" data-testid="ex-effect-form">
         <h2 className="font-semibold">{t("ex_effect_title")}</h2>
-        <p className="help">{t("ex_effect_help")}</p>
         <datalist id="ex-ef-cols">{cols.map((c) => <option key={c} value={c} />)}</datalist>
         <div className="flex flex-wrap items-end gap-3">
           <Field label={t("ex_ef_method")} id="ex-ef-method"><select id="ex-ef-method" className="field" value={f.method} onChange={(e2) => set("method", e2.target.value)}><option value="did">{t("ex_ef_did")}</option><option value="its">{t("ex_ef_its")}</option><option value="adjust">{t("ex_ef_adjust")}</option></select></Field>
@@ -547,7 +544,6 @@ export default function ExperimentsPage({ param }) {
     <div className="flex flex-col gap-4" data-testid="experiments-page">
       <div>
         <h1 className="text-lg font-semibold">{t("ex_title")}</h1>
-        <p className="help mt-1">{t("ex_intro")}</p>
       </div>
       <nav className="seg self-start flex-wrap" role="tablist" aria-label={t("ex_title")} data-testid="ex-tabs">
         {TABS.map(([id, key]) => <button key={id} type="button" aria-pressed={tab === id} onClick={() => setTab(id)} data-testid={`ex-tab-${id}`}>{t(key)}</button>)}

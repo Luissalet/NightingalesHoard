@@ -12,4 +12,4 @@ Los historiales permanecen en sus carpetas originales. Desactivar conserva datos
 
 ## Presentación confirmada
 
-La interfaz sigue las convenciones de los Hoards: icono propio existente, tema oscuro de la familia, títulos Cinzel y texto Source Sans 3, navegación y botón canónico de Faustus. La superficie Funciones es operativa: controles comprensibles, estado visible y acceso directo a cada interfaz. Escritorio y móvil; no hay cambio de identidad ni portada comercial.
+El aspecto es el tema común de la familia (`DESIGN.md`). Funciones es operativa: controles comprensibles, estado visible y acceso directo a cada interfaz.

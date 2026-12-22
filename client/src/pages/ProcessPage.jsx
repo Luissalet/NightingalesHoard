@@ -231,7 +231,6 @@ export default function ProcessPage() {
     <div className="flex flex-col gap-6">
       <div>
         <h1 className="text-lg font-semibold">{t("pr_title")}</h1>
-        <p className="help mt-1">{t("pr_intro")}</p>
       </div>
       {error && <div className="panel font-semibold" role="alert" data-testid="pr-error">{error}</div>}
 

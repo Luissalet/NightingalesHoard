@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { Say } from "../components/ui.jsx";
 import { api } from "../api.js";
 import { useApp } from "../App.jsx";
 import { formatNumber } from "../format.js";
@@ -62,9 +63,9 @@ export default function SettingsPage() {
 
       {status && (
         <div className="panel flex flex-col gap-1 text-[13px]">
-          <div className="text-[13px] font-semibold">{w("Status")}</div>
-          <div className="help">{w("Service:")} {status.service} {status.version}</div>
-          <div className="help">{w("Data dir:")} {status.data_dir}</div>
+          <div className="text-[13px] font-semibold"><Say es="Estado" en="Status" /></div>
+          <div className="help"><Say es="Versión" en="Version" /> {status.version}</div>
+          <div className="help"><Say es="Datos en" en="Data in" /> {status.data_dir}</div>
         </div>
       )}
 
@@ -75,7 +76,7 @@ export default function SettingsPage() {
           <div className="help">
             {available.config_error
               ? <span style={{ color: "var(--danger-ink)" }}>{available.config_error}</span>
-              : <span>Ready, capabilities used: {available.used_capabilities.join(", ") || w("none yet")}</span>}
+              : <span>{available.used_capabilities.length ? <Say es="Listo" en="Ready" /> : <Say es="Sin modelo" en="No model" />}</span>}
           </div>
         )}
       </div>
@@ -110,7 +111,7 @@ export default function SettingsPage() {
                 <option key={d.name} value={d.name}>{d.name}</option>
               ))}
             </select>
-            <div className="help">{w("Leave empty to consider all datasets.")}</div>
+            <div className="help"><Say es="Ninguna: todas las tablas." en="Leave empty to consider all datasets." /></div>
           </div>
           <div>
             <button type="submit" className="btn btn-primary" disabled={busy || !question.trim()} data-testid="ask-submit">
@@ -121,7 +122,7 @@ export default function SettingsPage() {
         {error && <div className="help" style={{ color: "var(--danger-ink)" }}>{error}</div>}
         {answer && (
           <div className="panel-white flex flex-col gap-2" data-testid="ask-answer">
-            <div className="help">Model: {answer.model}</div>
+            <div className="help">{answer.model}</div>
             {answer.sql && <pre className="mono overflow-auto text-[11px]" style={{ background: "var(--soft)", padding: 8, borderRadius: 6 }}>{answer.sql}</pre>}
             {answer.rows && answer.rows.length > 0 && (
               <div className="overflow-auto">
@@ -147,7 +148,7 @@ export default function SettingsPage() {
                 </table>
               </div>
             )}
-            <div className="help">{formatNumber(answer.row_count, lang)} row(s)</div>
+            <div className="help">{formatNumber(answer.row_count, lang)} {t("common_rows")}</div>
           </div>
         )}
       </div>

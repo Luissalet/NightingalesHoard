@@ -17,3 +17,10 @@ The shared family assistant uses the existing application server:
 - `POST /api/copilot/proxy` relays requests to the configured Faustus service and supports streaming.
 
 Credentials remain on the server. The panel relies on Faustus for the entire conversation loop, including history and agent execution. Nightingale relays its requests. The frontend context provider includes the current view, locale, native object IDs and complete unsaved editor fields. New or missing objects have no active ID. Turn completion refreshes native lists and clean editor fields while retaining unsaved text. Delayed dashboard loads check the current selection before applying a response or error.
+
+## Charts and files from the page
+
+Under `/data/api` in the shell:
+
+- `POST /charts/preview`: the chart as it would be, without saving it. What is wrong with it comes as `error`, with status 200.
+- `POST /sources/upload` (multipart `file`, optional `name`): keeps the file in `inbox/` of the data folder, without replacing one of the same name, and imports it.

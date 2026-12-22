@@ -98,19 +98,19 @@ def render_html(story: dict, lang: str = "en", generated_at: Optional[str] = Non
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{html.escape(title)}</title>
 <style>
-  :root {{ --ink:#241419; --dim:#6b5560; --line:#e3d6da; --accent:#7a1f4a; --gold:#e0a048; --soft:#fbf6f8; }}
+  :root {{ --ink:#1f1f1e; --dim:#62625f; --line:#e1e1de; --accent:#1f1f1e; --gold:#62625f; --soft:#f6f6f4; }}
   * {{ box-sizing:border-box; }}
   body {{ margin:0; padding:40px 24px 64px; background:#fff; color:var(--ink);
-         font:15px/1.6 "Source Sans 3", -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }}
+         font:15px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }}
   main {{ max-width:820px; margin:0 auto; }}
-  header {{ border-bottom:2px solid var(--accent); padding-bottom:16px; margin-bottom:32px; }}
-  h1 {{ font:600 26px/1.2 "Cinzel", Georgia, serif; margin:0 0 6px; }}
+  header {{ border-bottom:1px solid var(--line); padding-bottom:16px; margin-bottom:32px; }}
+  h1 {{ font:600 26px/1.2 system-ui, "Segoe UI", Arial, sans-serif; margin:0 0 6px; }}
   .meta {{ color:var(--dim); font-size:13px; }}
-  .lead {{ background:var(--soft); border-left:3px solid var(--gold); border-radius:0 6px 6px 0;
+  .lead {{ background:var(--soft); border-radius:6px;
            padding:16px 20px; margin:0 0 28px; }}
   .lead p {{ margin:0 0 8px; }}
   .lead p:last-child {{ margin-bottom:0; }}
-  .headline {{ font:600 18px/1.35 "Cinzel", Georgia, serif; color:var(--accent); }}
+  .headline {{ font:600 18px/1.35 system-ui, "Segoe UI", Arial, sans-serif; color:var(--accent); }}
   .finding {{ border-top:1px solid var(--line); padding:24px 0 8px; }}
   .finding:first-of-type {{ border-top:0; }}
   h2 {{ font-size:17px; font-weight:600; margin:0 0 8px; display:flex; gap:10px; align-items:baseline; }}

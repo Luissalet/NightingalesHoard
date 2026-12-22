@@ -88,7 +88,6 @@ export default function ReconcilePage() {
     <div className="flex flex-col gap-6">
       <div>
         <h1 className="text-lg font-semibold">{t("rc_title")}</h1>
-        <p className="help mt-1">{t("rc_intro")}</p>
       </div>
       <div className="panel flex flex-wrap items-end gap-3" data-testid="rc-pick">
         <div><label className="label" htmlFor="rc-left">{t("rc_left")}</label>

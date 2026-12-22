@@ -84,7 +84,6 @@ export default function MigratePage({ param }) {
     <div className="flex flex-col gap-6">
       <div>
         <h1 className="text-lg font-semibold">{t("mg_title")}</h1>
-        <p className="help mt-1">{t("mg_intro")}</p>
       </div>
 
       <div className="panel flex flex-wrap items-end gap-3" data-testid="mg-top">

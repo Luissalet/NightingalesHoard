@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from typing import Any, Literal, Optional
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, File, Form, Request, UploadFile
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
@@ -74,6 +74,37 @@ def ingest(request: Request, body: IngestBody):
     if not (body.text and body.name):
         raise ValueError("text and name are required")
     return svc.ingest_text(body.text, body.name, body.fmt, body.options)
+
+
+@router.post("/sources/upload")
+@api_errors
+def upload_source(request: Request, file: UploadFile = File(...), name: str = Form("")):
+    """A file chosen or dropped in the page: kept in the data folder and read like any other."""
+    import re
+    import shutil
+
+    svc = services(request)
+    safe = re.sub(r'[\\/:*?"<>|\x00-\x1f]+', "_", (file.filename or "datos.csv").replace("\\", "/").rsplit("/", 1)[-1]).strip(". ") or "datos.csv"
+    inbox = svc.config.data_dir / "inbox"
+    inbox.mkdir(parents=True, exist_ok=True)
+    target, n = inbox / safe, 2
+    while target.exists():
+        stem, dot, suffix = safe.rpartition(".")
+        target, n = inbox / (f"{stem}_{n}.{suffix}" if dot else f"{safe}_{n}"), n + 1
+    with target.open("wb") as out:
+        shutil.copyfileobj(file.file, out)
+    wanted = name
+    if not wanted:  # dropping "ventas.csv" twice gives ventas and ventas_2, as with the files
+        from ..workbench.engine import slugify_name
+        stem = safe.rpartition(".")[0] or safe
+        wanted, n = stem, 2
+        while svc.meta.get_dataset(slugify_name(wanted)) is not None:
+            wanted, n = f"{stem}_{n}", n + 1
+    try:
+        return svc.ingest_file(str(target), wanted, {})
+    except Exception:
+        target.unlink(missing_ok=True)
+        raise
 
 
 @router.post("/family/dataset-from-revision")
@@ -325,6 +356,17 @@ class ChartBody(BaseModel):
     name: Optional[str] = None
     image: bool = False
     lang: str = "en"
+
+
+@router.post("/charts/preview")
+@api_errors
+def chart_preview(request: Request, body: ChartBody):
+    """The chart as it would be, without saving it. What is wrong with it is part of the answer."""
+    from ..workbench.engine import DataError
+    try:
+        return services(request).chart_preview(body.dataset, body.kind, body.x, body.y, body.agg, body.color, body.filter, body.title)
+    except (DataError, ValueError) as error:
+        return {"error": str(error)}
 
 
 @router.post("/charts")

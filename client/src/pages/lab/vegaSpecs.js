@@ -5,9 +5,9 @@
  * (accent rose -> gold ramp, same font/axis/legend theme), so a Lab chart
  * reads as part of the same app as the Charts page. */
 
-const ACCENT = "#7a1f4a";
+const ACCENT = "#6f95b5";
 const GOLD = "#e0a048";
-const PALETTE = ["#7a1f4a", "#e0a048", "#c94f7c", "#8a6a1f", "#4a1330", "#e0679a", "#9c3b64", "#c98a2c"];
+const PALETTE = ["#6f95b5", "#d9a441", "#8dbb93", "#c9796a", "#a58bc4", "#5fa8a0", "#b3a45c", "#9a9a96"];
 const DANGER = "#8a2f26";
 
 const VEGA_CONFIG = {

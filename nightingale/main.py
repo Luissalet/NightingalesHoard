@@ -56,7 +56,7 @@ def create_app(config: Config | None = None, services: Services | None = None) -
     fam_open.install_fastapi(app)
     fam_proposals.install_fastapi(app, app.state.proposals)
     family_materials.install(app)
-    install_pwa(app, name="Nightingale's Hoard", short_name="Nightingale", theme="#7a1f4a", background="#fff6fa", cache="nightingale-hoard",
+    install_pwa(app, name="Nightingale's Hoard", short_name="Nightingale", theme="#212120", background="#212120", cache="nightingale-hoard",
                 lang="en", static_dir=STATIC_DIR, version=__version__)
     # The Faustus panel on every page (relay, launcher, injection). Explicit because family.configure runs in the
     # lifespan, after install_spa would have looked for it; the conversation and the tools live in Faustus.

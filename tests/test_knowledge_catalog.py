@@ -25,7 +25,7 @@ ROOT = Path(__file__).resolve().parent.parent
 MANIFEST = json.loads((ROOT / "faustus-plugin.json").read_text(encoding="utf-8"))
 
 # visible text columns of the app's own tables: codes and timestamps the app writes itself, never user text
-VISIBLE_TEXT_ALLOWED = {"kind", "op", "op_id", "source", "created_at", "updated_at", "last_refreshed_at"}
+VISIBLE_TEXT_ALLOWED = {"kind", "op", "op_id", "source", "created_at", "updated_at", "last_refreshed_at", "handed_at"}
 
 ORDERS = "order_id,status,amount,customer_id,placed_on\nA-1,open,10.5,7,2026-01-01\nA-2,closed,20,8,2026-01-02\n"
 CUSTOMERS = "customer_id,city,signup\n7,Valdemorillo,2025-03-01\n8,Torrelodones,2025-04-02\n"

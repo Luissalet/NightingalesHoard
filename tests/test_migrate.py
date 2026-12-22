@@ -151,7 +151,7 @@ def test_representation_column_that_alters_values_is_flagged(loaded):
     cols = {c["column"]: c for c in table(res, "p")["columns"]}
     assert cols["name"]["flagged"] and cols["name"]["changed"] == 1
     assert cols["name"]["changed_examples"][0]["source"].strip() == "Ann"
-    assert "declare it a correction" in cols["name"]["note"]
+    assert "Declare it a correction" in cols["name"]["note"]
     assert not cols["id"]["flagged"] and not cols["price"].get("flagged")
     assert res["summary"]["flagged_columns"] == 1
     # the same expression declared as a correction is reported, not flagged

@@ -119,7 +119,6 @@ export default function ScenariosPage({ param }) {
     <div className="flex flex-col gap-6">
       <div>
         <h1 className="text-lg font-semibold">{t("sc_title")}</h1>
-        <p className="help mt-1">{t("sc_intro")}</p>
       </div>
       {error && <div className="panel font-semibold" role="alert" data-testid="sc-error">{error}</div>}
 

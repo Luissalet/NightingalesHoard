@@ -153,7 +153,7 @@ def own_sources():
     for folder in ("nightingale", "laplaces_hoard", "fusion", "scripts"):
         for file in sorted((ROOT / folder).rglob("*.py")):
             path = file.relative_to(ROOT).as_posix()
-            if "/hoard_link/" not in path and "_tests/" not in path and path not in IN_A_TERMINAL:
+            if "/hoard_link/" not in path and "/node_modules/" not in path and "_tests/" not in path and path not in IN_A_TERMINAL:
                 yield path, file
     yield "mcp_server.py", ROOT / "mcp_server.py"
 

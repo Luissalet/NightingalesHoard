@@ -70,6 +70,15 @@ export const api = {
   sources: () => get("/api/sources"),
   receivedRevisions: () => get("/api/family/revisions"),
   ingest: (body) => post("/api/sources/ingest", body),
+  sourceUpload: async (file, name) => {
+    const form = new FormData();
+    form.append("file", file);
+    if (name) form.append("name", name);
+    const r = await fetch(`${import.meta.env.BASE_URL}api/sources/upload`, { method: "POST", body: form });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(data.error || `Error ${r.status}`);
+    return data;
+  },
   hoardPresets: (lang) => get("/api/sources/hoard-presets", { lang }),
 
   datasets: () => get("/api/datasets"),
@@ -208,6 +217,7 @@ export const api = {
   figure: (id) => get(`/api/figures/${encodeURIComponent(id)}`),
   figureRows: (id, offset) => get(`/api/figures/${encodeURIComponent(id)}/rows`, { offset }),
   openUri: (uri, locator) => get("/api/open", { uri, locator }),
+  chartPreview: (body) => post("/api/charts/preview", body),
   chartGet: (id, image, lang) => get(`/api/charts/${id}`, { image, lang }),
   chartDelete: (id) => del(`/api/charts/${id}`),
 

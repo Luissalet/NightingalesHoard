@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 export function Icon({ d, size = 18 }) {
@@ -76,3 +76,16 @@ export function Chip({ children, tone }) {
   const cls = tone ? `chip chip-${tone}` : "chip";
   return <span className={cls}>{children}</span>;
 }
+
+export function Ask({ title, label, value, save, onSave, onClose, mono }) {
+  const [text, setText] = useState(value || "");
+  return <Modal title={title} onClose={onClose}>
+    <form onSubmit={(e) => { e.preventDefault(); if (text.trim()) { onClose(); if (text !== value) onSave(text.trim()); } }}>
+      <input className={`field${mono ? " mono" : ""}`} aria-label={label || title} value={text} onChange={(e) => setText(e.target.value)} onFocus={(e) => e.target.select()} />
+      <div className="h-pie"><button type="submit" className="h-btn h-btn-1" disabled={!text.trim()}>{save}</button></div>
+    </form></Modal>;
+}
+
+/** A phrase in the interface's language, for places without a dictionary key. */
+export const Say = ({ es, en }) => (document.documentElement.lang === "es" ? es : en);
+export const say = (es, en) => (document.documentElement.lang === "es" ? es : en);

@@ -54,8 +54,15 @@ function buildParams(kind, values) {
   return params;
 }
 
+const RULE_NAMES = { not_null: ["Sin huecos", "Not empty"], unique: ["Sin repetidos", "Unique"], accepted_values: ["Valores admitidos", "Accepted values"], range: ["Entre dos valores", "Range"], regex: ["Con una forma", "Pattern"], row_count: ["Número de filas", "Row count"],
+  freshness: ["Datos recientes", "Freshness"], referential: ["Existe en otra tabla", "Exists in another table"], referential_integrity: ["Existe en otra tabla", "Exists in another table"], custom_sql: ["Consulta propia", "Custom query"] };
+const ruleName_ = (k, lang) => RULE_NAMES[k]?.[lang === "es" ? 0 : 1] || k;
+const RULE_ES = { "Accepted values (comma-separated)": "Valores admitidos, separados por comas", "Column": "Columna", "Columns (comma-separated)": "Columnas, separadas por comas", "Date/timestamp column": "Columna con la fecha", "Max (optional)": "Máximo", "Max age (days)": "Días como máximo",
+  "Max rows (optional)": "Filas como máximo", "Min (optional)": "Mínimo", "Min rows (optional)": "Filas como mínimo", "Pattern": "Expresión regular", "Referenced column (optional; defaults to same name)": "Su columna (vacío: la del mismo nombre)", "Referenced dataset/table": "La otra tabla",
+  "SQL returning failing rows (use __table__)": "SQL que devuelve las filas que fallan (usa __table__)" };
+
 export default function QualityPage() {
-  const { t, datasets, notify } = useApp();
+  const { t, lang, datasets, notify } = useApp();
   const [active, setActive] = useState(null);
   const [report, setReport] = useState(null);
   const [kind, setKind] = useState("not_null");
@@ -65,7 +72,7 @@ export default function QualityPage() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (!active && datasets.length > 0) setActive(datasets[0].name);
+    if (!active && datasets.length > 0) setActive(new URLSearchParams(location.hash.split("?")[1] || "").get("dataset") || datasets[0].name);
   }, [datasets, active]);
 
   const load = async () => {
@@ -102,7 +109,7 @@ export default function QualityPage() {
       await api.qualityDefine(active, { name: ruleName || kind, kind, params });
       setRuleName("");
       setValues({});
-      notify(w("Rule added"));
+      notify(lang === "es" ? "Regla añadida" : "Rule added");
       await load();
     } catch (e2) {
       setError(e2.message);
@@ -160,7 +167,7 @@ export default function QualityPage() {
             <option key={d.name} value={d.name}>{d.name}</option>
           ))}
         </select>
-        <button type="button" className="btn btn-primary ml-auto" onClick={runAll} disabled={busy || !report?.rules?.length} data-testid="quality-run-all">
+        <button type="button" className="btn ml-auto" onClick={runAll} disabled={busy || !report?.rules?.length} data-testid="quality-run-all">
           {t("quality_run_all")}
         </button>
       </div>
@@ -172,7 +179,7 @@ export default function QualityPage() {
           <label className="label" style={{ marginBottom: 0 }}>{t("quality_add")}</label>
           <select className="field" style={{ width: "auto" }} value={kind} onChange={(e) => { setKind(e.target.value); setValues({}); }}>
             {RULE_KINDS.map((k) => (
-              <option key={k} value={k}>{k}</option>
+              <option key={k} value={k}>{ruleName_(k, lang)}</option>
             ))}
           </select>
           <input className="field" style={{ width: "auto" }} placeholder={t("common_name")} value={ruleName}
@@ -181,7 +188,7 @@ export default function QualityPage() {
         <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
           {fields.map((f) => (
             <div key={f.name} className={f.type === "textarea" ? "md:col-span-2" : ""}>
-              <label className="label">{w(f.label)}</label>
+              <label className="label">{lang === "es" ? RULE_ES[f.label] || f.label : f.label}</label>
               {f.type === "column" ? (
                 <select className="field" value={values[f.name] ?? ""} onChange={(e) => setValues((o) => ({ ...o, [f.name]: e.target.value }))}>
                   <option value="">—</option>
@@ -209,14 +216,14 @@ export default function QualityPage() {
         <div className="panel-white divide-y" style={{ borderColor: "var(--line)" }} data-testid="quality-rules">
           {report.rules.map((r) => (
             <div className="row flex-wrap" key={r.rule_id}>
-              <span className="chip">{r.kind}</span>
+              <span className="chip">{ruleName_(r.kind, lang)}</span>
               <span className="font-medium">{r.name}</span>
               {r.last_result ? (
                 <Chip tone={r.last_result.passed ? "ok" : "danger"}>
-                  {r.last_result.passed ? "passed" : `${r.last_result.failed_count ?? r.last_result.failed} failing`}
+                  {r.last_result.passed ? (lang === "es" ? "Se cumple" : "Passes") : `${r.last_result.failed_count ?? r.last_result.failed} ${lang === "es" ? "no cumplen" : "failing"}`}
                 </Chip>
               ) : (
-                <span className="help">{w("not run yet")}</span>
+                <span className="help">{lang === "es" ? "sin pasar" : "not run yet"}</span>
               )}
               <div className="ml-auto flex shrink-0 gap-2">
                 <button type="button" className="btn btn-sm" onClick={() => runOne(r.rule_id)}>{t("common_run")}</button>

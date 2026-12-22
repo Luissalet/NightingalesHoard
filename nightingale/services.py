@@ -1173,6 +1173,13 @@ class Services:
         return self._log("chart", source, dataset_row["name"],
                           {"kind": kind, "x": x, "y": y, "agg": agg, "color": color}, do)
 
+    def chart_preview(self, dataset_name: str, kind: str, x: Optional[str] = None, y: Optional[str] = None, agg: str = "sum",
+                      color: Optional[str] = None, filter: Optional[str] = None, title: str = "") -> dict:
+        dataset_row = self._dataset_row(dataset_name)
+        spec = ChartSpec(kind=kind, dataset=dataset_row["name"], x=x, y=y, agg=agg, color=color, filter=filter, title=title or f"{dataset_row['name']}: {kind}")
+        data = run_chart(self.engine, self._version_row(dataset_row)["table_name"], spec)
+        return {"spec": spec.to_dict(), "vega_lite": to_vega_lite(spec, data), "row_count": data["row_count"]}
+
     def chart_get(self, chart_id: int, image: bool = False, lang: str = "en") -> dict:
         row = self.meta.get_chart(chart_id)
         if row is None:

@@ -28,7 +28,7 @@ __all__ = ["ChartError", "CHART_KINDS", "build_chart_query", "render_png", "to_v
 # drawn for the story's concentration finding and is not a builder kind.
 CHART_KINDS = ("bar", "grouped_bar", "stacked_bar", "line", "area", "scatter", "histogram", "box", "heatmap", "pie", "donut")
 MAX_CHART_ROWS = 5000
-ACCENT = "#7a1f4a"
+ACCENT = "#6f95b5"
 GOLD = "#e0a048"
 # The app's ink and line colors, so a PNG reads as part of the same interface
 # as the screen: dark ink for titles, muted ink for ticks, a hairline for axes.
@@ -37,10 +37,8 @@ DIM = "#6b5560"
 LINE = "#e3d6da"
 GRID = "#00000014"
 FONT_STACK = ["Segoe UI", "Source Sans 3", "DejaVu Sans", "sans-serif"]
-# Rose and gold alternate so adjacent categories in a legend or a stacked bar
-# stay visually distinct instead of blurring into one another the way an
-# all-rose ramp would for anything beyond two series.
-PALETTE = ["#7a1f4a", "#e0a048", "#c94f7c", "#8a6a1f", "#4a1330", "#e0679a", "#9c3b64", "#c98a2c"]
+# Hues far apart and of similar weight, so neighbours in a legend or a stacked bar stay distinct on dark and on paper.
+PALETTE = ["#6f95b5", "#d9a441", "#8dbb93", "#c9796a", "#a58bc4", "#5fa8a0", "#b3a45c", "#9a9a96"]
 # Shared look for every chart: brand colors plus a muted ink/axis palette so a
 # chart reads as part of the same app whether it came from the Charts page,
 # a dashboard tile, or an exported PNG.
@@ -51,7 +49,7 @@ VEGA_CONFIG = {
     "numberFormat": ",.2f",
     # A single-series bar/line/area/scatter mark has no "color" encoding
     # channel, so it never touches range.category — without this it falls
-    # back to Vega's own default blue instead of the brand rose.
+    # back to Vega's own default blue instead of the app's tone.
     "mark": {"color": ACCENT},
     "axis": {"labelColor": "#6b5560", "titleColor": "#241419", "gridColor": "#00000014",
               "domainColor": "#00000030", "tickColor": "#00000030", "labelFontSize": 10.5},
