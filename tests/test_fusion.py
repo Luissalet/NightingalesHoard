@@ -315,3 +315,16 @@ def test_laplace_link_health_never_dispatches_to_module(tmp_path, monkeypatch):
         monkeypatch.setattr(NativeResponse, "__call__", capture)
         ordinary = {"name": tools[0]["name"], "arguments": {"example": "payload"}}
         assert client.post(prefix + "/call", json=ordinary, headers=headers).json() == ordinary
+
+
+def test_choices_left_empty_by_a_power_cut_do_not_stop_the_app(tmp_path):
+    from fusion.runtime import keep_choices, read_choices
+
+    path, saved = tmp_path / "modules.json", {"enabled": ["uno"], "data_paths": {"uno": "E:/otra carpeta"}}
+    assert read_choices(path) == {}
+    keep_choices(path, saved)
+    for broken in (b"", b'{"enab', bytes(40)):
+        path.write_bytes(broken)
+        assert read_choices(path) == saved
+    (tmp_path / "modules.last.json").unlink()
+    assert read_choices(path) == {} and (tmp_path / "modules.broken.json").exists()
