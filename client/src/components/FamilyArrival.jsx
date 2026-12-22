@@ -8,11 +8,11 @@ export default function FamilyArrival({ route, t }) {
     if (!legacy && route.query.get("from") !== "family") return;
     const target = route.param ?? route.query.get("name");
     if (!target) return;
-    const main = document.querySelector("main");
+    const page = document.body;      // a screen may bring its own <main>, and be drawn later than this
     let mark;
     let timer;
     function arrive() {
-      mark = [...main.querySelectorAll("[data-family-target]")].find((node) => node.dataset.familyTarget === target);
+      mark = [...page.querySelectorAll("[data-family-target]")].find((node) => node.dataset.familyTarget === target);
       if (!mark) return;
       observer.disconnect();
       mark.dataset.hoardArrived = "";
@@ -23,7 +23,7 @@ export default function FamilyArrival({ route, t }) {
       timer = setTimeout(() => { delete mark.dataset.hoardArrived; }, 4000);
     }
     const observer = new MutationObserver(arrive);
-    observer.observe(main, { subtree: true, childList: true, attributes: true, attributeFilter: ["data-family-target"] });
+    observer.observe(page, { subtree: true, childList: true, attributes: true, attributeFilter: ["data-family-target"] });
     arrive();
     return () => {
       observer.disconnect();

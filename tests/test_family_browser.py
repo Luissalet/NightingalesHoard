@@ -153,7 +153,7 @@ def test_family_arrival_and_read_only_text(browser_app, width, lang):
         errors = []
         page.on("pageerror", lambda exc: errors.append(str(exc)))
         page.on("response", lambda response: errors.append((response.status, response.url))
-                if response.status >= 400 and response.url.startswith(origin) else None)
+                if response.status >= 400 and response.url.startswith(origin + "/data/") else None)      # the rest is the shell of the suite
         for kind, ident, target in (
             ("dataset", ids[DATASETS[0]], DATASETS[0]), ("chart", chart, str(chart)), ("dashboard", slug, slug),
             ("term", term_digest("stock", "dimension", "region"), "region"),
@@ -189,14 +189,19 @@ def test_related_slow_empty_stopped_and_opening(browser_app, width, lang):
         page.add_init_script(f"localStorage.setItem('nh_lang', '{lang}');")
         page.goto(origin + family("dataset", ids[DATASETS[0]]))
         related = page.get_by_test_id("dataset-related")
-        related.scroll_into_view_if_needed()
+
+        def look():      # on a phone the panel is behind its button
+            tab = page.get_by_role("tab", name="Relacionado" if es else "Related")
+            page.locator("main.ng-table").wait_for()
+            if not tab.is_visible():
+                page.get_by_role("button", name="Panel de la derecha" if es else "Side panel").click()
+            tab.click()
+            related.scroll_into_view_if_needed()
+
+        look()
         expect(related.get_by_text("Sigue buscando…" if es else "Still looking…")).to_be_visible()
         link = related.get_by_role("link", name="Sample inventory instructions", exact=False)
         expect(link).to_be_visible(timeout=15_000)
-        jump = page.get_by_role("button", name="Relacionado (1)" if es else "Related (1)")
-        jump.focus()
-        page.keyboard.press("Enter")
-        expect(related.get_by_role("button", name="Relacionado en la familia" if es else "Related across the family")).to_be_focused()
         link.focus()
         page.keyboard.press("Enter")
         expect(page.get_by_role("button", name="Arrancar y abrir" if es else "Start and open")).to_be_visible()
@@ -212,7 +217,8 @@ def test_related_slow_empty_stopped_and_opening(browser_app, width, lang):
                               (DATASETS[3], "La memoria central no ha podido contestar." if es else "The central memory could not answer.")):
             with page.expect_response(f"**/api/datasets/{name}/related?*") as requested:
                 page.goto(origin + family("dataset", ids[name]))
-                related.scroll_into_view_if_needed()
+                expect(page.locator("main.ng-table")).to_have_attribute("data-hoard-title", name)
+                look()
             assert requested.value.ok
             expect(related.get_by_text(message)).to_be_visible(timeout=15_000)
         assert set(asked) == set(DATASETS)

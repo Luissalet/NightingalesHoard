@@ -231,6 +231,7 @@ details > summary { cursor: pointer; font-weight: 500; }
 [data-hoard-arrived] { outline: 2px solid var(--hoard-acento); outline-offset: -2px; scroll-margin-block: 7rem 2rem; }
 
 @media (max-width: 760px) {
+  .h-app:not([data-ve=lateral]) > .h-lateral { display: none; }
   .ng-burger { display: inline-flex; } .ng-modules, .ng-find .h-tecl { display: none; } .ng-find { width: auto; flex: 1; height: 36px; } .h-app > .h-barra > .h-crece { display: none; }
   .h-lateral .h-fila { height: 42px; } .ng-side-head { height: 34px; } .ng-tables { flex: 0 1 auto; max-height: 44%; }
   .ng-wide { display: none; } .ng-tools { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .ng-search { width: 130px; flex: none; } .ng-tools > * { flex: none; } .ng-tools > .h-crece { display: none; }
