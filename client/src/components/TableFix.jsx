@@ -1,6 +1,7 @@
 // Correct a table by hand: write in a cell, add a row, take rows out. Every change is a step of the recipe.
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { api } from "../api.js";
+import { blockText, parseBlock } from "../cellBlock.js";
 import { formatCellValue, formatNumber } from "../format.js";
 import { Modal } from "./ui.jsx";
 
@@ -18,6 +19,12 @@ export default function TableFix({ dataset, version, stamp, onChanged, t, lang }
   const [previous, setPrevious] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
+  const [range, setRange] = useState(null);   // cells chosen: from (r1, c1), where it began, to (r2, c2)
+  const [said, setSaid] = useState("");       // what the last paste left out
+  const grid = useRef(null);
+  const drag = useRef(null);
+
+  useEffect(() => { setRange(null); setSaid(""); }, [dataset, view]);
 
   useEffect(() => {
     let current = true;
@@ -31,13 +38,112 @@ export default function TableFix({ dataset, version, stamp, onChanged, t, lang }
   const columns = data?.columns || [];
   const idAt = columns.findIndex((c) => c.name === data?.key);
   const keyOf = (row) => (idAt >= 0 ? row[idAt + 1] : row[0]);
+  const box = range && { top: Math.min(range.r1, range.r2), bottom: Math.max(range.r1, range.r2), left: Math.min(range.c1, range.c2), right: Math.max(range.c1, range.c2) };
+  const inBox = (r, c) => box && r >= box.top && r <= box.bottom && c >= box.left && c <= box.right;
+  const many = box && (box.bottom > box.top || box.right > box.left);
+  const stats = many && data ? (() => {
+    let cells = 0, filled = 0, numbers = 0, sum = 0;
+    for (let r = box.top; r <= box.bottom; r++) for (let c = box.left; c <= box.right; c++) {
+      const value = data.rows[r]?.[c + 1];
+      cells += 1;
+      if (value === null || value === undefined || value === "") continue;
+      filled += 1;
+      if (NUMERIC.test(columns[c].type) && Number.isFinite(Number(value))) { numbers += 1; sum += Number(value); }
+    }
+    return { cells, filled, numbers, sum, mean: numbers ? sum / numbers : null };
+  })() : null;
+  const amount = (n) => new Intl.NumberFormat(es ? "es-ES" : "en-US", { maximumFractionDigits: 4 }).format(n);
+
+  const cellNode = (r, c) => grid.current?.querySelector(`[data-at="${r}:${c}"]`);
+  function goTo(r, c, extend, here) {
+    const row = Math.max(0, Math.min(data.rows.length - 1, r)), col = Math.max(0, Math.min(columns.length - 1, c));
+    setRange(!extend ? { r1: row, c1: col, r2: row, c2: col } : { ...(range || { r1: here.r, c1: here.c }), r2: row, c2: col });
+    cellNode(row, col)?.focus();
+  }
+
+  // A value as another program expects to receive it: the whole value, with the decimal mark of the language.
+  const plain = (value, type) => (value === null || value === undefined ? "" : typeof value === "object" ? JSON.stringify(value)
+    : typeof value === "number" && es && NUMERIC.test(type) ? String(value).replace(".", ",") : String(value));
+  // «1.234» typed with a thousands mark, as a sheet in Spanish copies it.
+  const read = (text, type) => (es && NUMERIC.test(type) && /^\s*[+-]?\d{1,3}(\.\d{3})+\s*$/.test(text) ? text.replace(/\./g, "").trim() : text);
+
+  async function paste(text, at) {
+    const block = parseBlock(text);
+    const one = block.length === 1 && block[0].length === 1;
+    // one value over a chosen block fills it; anything bigger starts at its first cell and goes down and right
+    const lines = one && at.bottom !== undefined ? Array.from({ length: at.bottom - at.top + 1 }, () => Array(at.right - at.left + 1).fill(block[0][0])) : block;
+    setSaid("");
+    setError(null);
+    let rows = data.rows.slice(at.top);
+    if (lines.length > rows.length && view.offset + data.rows.length < data.total) {
+      // the block goes on past this page: ask for the rows it reaches, in the order on screen
+      try { rows = (await api.rows(dataset, { ...view, desc: view.desc ? "true" : "", offset: view.offset + at.top, limit: lines.length })).rows; }
+      catch (problem) { setError(problem.message); return; }
+    }
+    const cells = [];
+    let outside = 0, named = 0;
+    lines.forEach((line, i) => line.forEach((value, j) => {
+      const c = at.left + j, row = rows[i];
+      if (!row || c >= columns.length) { outside += 1; return; }
+      if (c === idAt) { named += 1; return; }
+      const next = read(value, columns[c].type);
+      if (next !== plain(row[c + 1], columns[c].type)) cells.push({ row: keyOf(row), column: columns[c].name, value: next === "" ? null : next });
+    }));
+    const left = [
+      outside && (es ? `${outside} celdas no caben en la tabla y no se han pegado` : `${outside} cells do not fit in the table and were not pasted`),
+      named && (es ? `la columna ${data.key} nombra las filas y no se cambia` : `column ${data.key} names the rows and is not changed`),
+    ].filter(Boolean).join("; ");
+    if (cells.length && !(await change(() => api.editCells(dataset, { cells })))) return;
+    setSaid(left);
+    setRange({ r1: at.top, c1: at.left, r2: Math.min(data.rows.length, at.top + lines.length) - 1, c2: Math.min(columns.length, at.left + Math.max(...lines.map((l) => l.length))) - 1 });
+  }
+
+  // Copy and paste reach the table while one of its cells has the focus; in a field they are the field's own.
+  const handlers = useRef({});
+  handlers.current = {
+    copy(event) {
+      if (!box || !data || !grid.current?.contains(document.activeElement) || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) return;
+      const rows = data.rows.slice(box.top, box.bottom + 1).map((row) => columns.slice(box.left, box.right + 1).map((c, j) => plain(row[box.left + j + 1], c.type)));
+      event.clipboardData.setData("text/plain", blockText(rows));
+      event.preventDefault();
+    },
+    paste(event) {
+      if (!box || !data || busy || !grid.current?.contains(document.activeElement) || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) return;
+      const text = event.clipboardData.getData("text/plain");
+      if (!text) return;
+      event.preventDefault();
+      paste(text, many ? box : { top: box.top, left: box.left });
+    },
+  };
+  useEffect(() => {
+    const copy = (e) => handlers.current.copy(e), pasted = (e) => handlers.current.paste(e), release = () => { if (drag.current) drag.current.down = false; };
+    document.addEventListener("copy", copy);
+    document.addEventListener("paste", pasted);
+    window.addEventListener("mouseup", release);
+    return () => { document.removeEventListener("copy", copy); document.removeEventListener("paste", pasted); window.removeEventListener("mouseup", release); };
+  }, []);
+
+  function cellKey(event, r, c, start) {
+    const step = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[event.key];
+    if (step) {
+      event.preventDefault();
+      const from = event.shiftKey && range ? { r: range.r2, c: range.c2 } : { r, c };
+      goTo(from.r + step[0], from.c + step[1], event.shiftKey, { r, c });
+    } else if (event.key === "Enter") { event.preventDefault(); start(); }
+    else if (event.key === "Escape") setRange(null);
+    else if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "z" && previous && !busy) { event.preventDefault(); undo(); }
+    else if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "a") {
+      event.preventDefault();
+      setRange({ r1: 0, c1: 0, r2: data.rows.length - 1, c2: columns.length - 1 });
+    }
+  }
 
   async function change(work) {
     setBusy(true);
     setError(null);
     try {
       const out = await work();
-      setPrevious(out.previous ? { steps: out.previous, recipe: out.recipe } : null);
+      if (!out.unchanged) setPrevious(out.previous ? { steps: out.previous, recipe: out.recipe } : null);
       await onChanged();
       return true;
     } catch (problem) {
@@ -92,7 +198,7 @@ export default function TableFix({ dataset, version, stamp, onChanged, t, lang }
       </div>
       {error && <div role="alert" className="help" style={{ color: "var(--danger-ink)" }}>{error}</div>}
       {!data ? <div className="help">{t("common_loading")}</div> : (
-        <div className="grid-wrap" style={{ maxHeight: 420 }}>
+        <div className="grid-wrap" style={{ maxHeight: 420 }} ref={grid}>
           <div className="grid-head" style={{ width: "max-content" }}>
             <div className="grid-cell" style={{ width: 36 }} />
             {columns.map((c) => (
@@ -101,7 +207,7 @@ export default function TableFix({ dataset, version, stamp, onChanged, t, lang }
               </div>
             ))}
           </div>
-          {data.rows.map((row) => {
+          {data.rows.map((row, r) => {
             const key = keyOf(row);
             return (
               <div className="grid-row" key={row[0]} style={{ width: "max-content" }} data-row={String(key)}>
@@ -113,17 +219,35 @@ export default function TableFix({ dataset, version, stamp, onChanged, t, lang }
                   const value = row[i + 1];
                   const { text, raw } = formatCellValue(value, c.type, lang);
                   const open = cell && cell.pos === row[0] && cell.column === c.name;
+                  const chosen = many && inBox(r, i);
                   const start = () => {
                     if (busy || i === idAt) return;
                     const was = value === null ? "" : typeof value === "object" ? JSON.stringify(value) : String(value);
                     setCell({ pos: row[0], row: key, column: c.name, text: was, was });
                   };
                   return (
-                    <div key={c.name} className="grid-cell" style={{ width: WIDTH, padding: open ? 2 : undefined }} title={raw || undefined}
-                      data-column={c.name} tabIndex={open || i === idAt ? undefined : 0} onClick={open ? undefined : start}
-                      onKeyDown={(e) => { if (!open && e.key === "Enter") { e.preventDefault(); start(); } }}>
+                    <div key={c.name} className="grid-cell" style={{ width: WIDTH, padding: open ? 2 : undefined, userSelect: open ? undefined : "none", background: chosen ? "color-mix(in srgb, var(--accent) 24%, transparent)" : undefined }} title={raw || undefined}
+                      data-column={c.name} data-at={`${r}:${i}`} aria-selected={chosen || undefined} tabIndex={open ? undefined : 0}
+                      onFocus={(e) => { if (!open && e.target === e.currentTarget) setRange((v) => (v && (r - v.r1) * (r - v.r2) <= 0 && (i - v.c1) * (i - v.c2) <= 0 ? v : { r1: r, c1: i, r2: r, c2: i })); }}
+                      onMouseDown={(e) => {
+                        if (open || e.button) return;
+                        if (e.shiftKey && range) { e.preventDefault(); drag.current = { moved: true }; goTo(r, i, true); return; }
+                        drag.current = { down: true, moved: false };
+                        setRange({ r1: r, c1: i, r2: r, c2: i });
+                      }}
+                      onMouseEnter={(e) => { if (drag.current?.down && e.buttons & 1) { drag.current.moved = true; setRange((v) => v && { ...v, r2: r, c2: i }); } }}
+                      onClick={open ? undefined : (e) => { if (drag.current?.moved) { e.currentTarget.focus(); return; } start(); }}
+                      onKeyDown={(e) => { if (!open) cellKey(e, r, i, start); }}>
                       {open ? <input autoFocus className="field" style={{ padding: "2px 6px" }} aria-label={`${c.name}, ${es ? "fila" : "row"} ${row[0]}`}
                         value={cell.text} onChange={(e) => setCell({ ...cell, text: e.target.value })} onBlur={save}
+                        onPaste={(e) => {
+                          // a block from a sheet pasted while writing in a cell fills from that cell
+                          const text = e.clipboardData.getData("text/plain").replace(/\r?\n$/, "");
+                          if (!/[\t\n]/.test(text)) return;
+                          e.preventDefault();
+                          setCell(null);
+                          paste(text, { top: r, left: i });
+                        }}
                         onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); save(); } if (e.key === "Escape") setCell(null); }} />
                         : text === null ? <span className="help">null</span> : text}
                     </div>
@@ -136,7 +260,10 @@ export default function TableFix({ dataset, version, stamp, onChanged, t, lang }
       )}
       {data && (
         <div className="flex flex-wrap items-center gap-2">
-          <span className="help">{formatNumber(data.total, lang)} {t("common_rows")}</span>
+          <span className="help" role="status" data-testid="table-status">{formatNumber(data.total, lang)} {t("common_rows")}
+            {stats && <> · {stats.cells} {es ? "celdas elegidas" : "cells chosen"} · {es ? "recuento" : "count"} {stats.filled}
+              {stats.numbers > 0 && <> · {es ? "suma" : "sum"} {amount(stats.sum)} · {es ? "media" : "average"} {amount(stats.mean)}</>}</>}
+            {said && <> · {said}</>}</span>
           {data.total > PAGE && <>
             <button type="button" className="btn btn-sm" disabled={!view.offset} onClick={() => setView({ ...view, offset: view.offset - PAGE })}>{es ? "Anterior" : "Previous"}</button>
             <button type="button" className="btn btn-sm" disabled={view.offset + PAGE >= data.total} onClick={() => setView({ ...view, offset: view.offset + PAGE })}>{es ? "Siguiente" : "Next"}</button>
