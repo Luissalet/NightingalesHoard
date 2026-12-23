@@ -45,6 +45,7 @@ export default function ChartsPage({ param, route }) {
     }
   }
   const form = useRef(null);
+  const [preview, setPreview] = useState(null); // the chart being set up, drawn before it is saved
   const titleInput = useRef(null);
 
   useEffect(() => {
@@ -80,6 +81,21 @@ export default function ChartsPage({ param, route }) {
 
   const dataset = datasets.find((d) => d.name === active);
   const columnNames = (dataset?.columns || []).map((c) => c.name);
+
+  useEffect(() => {
+    if (!active || (!x && !y)) { setPreview(null); return undefined; }
+    let current = true;
+    const body = { dataset: active, kind, agg, title };
+    if (x) body.x = x;
+    if (y) body.y = y;
+    if (color) body.color = color;
+    if (filter.trim()) body.filter = filter.trim();
+    const timer = setTimeout(() => api.chartPreview(body).then(
+      (value) => { if (current) setPreview(value.error ? { error: value.error } : { spec: value.vega_lite }); },
+      (problem) => { if (current) setPreview({ error: problem.message }); },
+    ), 300);
+    return () => { current = false; clearTimeout(timer); };
+  }, [active, kind, x, y, agg, color, title, filter, dataset?.current_version]);
 
   useCopilotActive("dataset", active);
   useCopilotRefresh(loadCharts); // the agent may have saved or deleted charts
@@ -214,6 +230,12 @@ export default function ChartsPage({ param, route }) {
             <label className="label" htmlFor="chart-title">{t("common_name")}</label>
             <input ref={titleInput} id="chart-title" className="field" value={title} onChange={(e) => setTitle(e.target.value)} placeholder={`${active}: ${kind}`} />
           </div>
+          {preview && (
+            <div className="panel-white min-w-0" data-testid="chart-preview">
+              <div className="label">{es ? "Vista previa" : "Preview"}</div>
+              {preview.error ? <p className="help break-words" role="status">{preview.error}</p> : <VegaChart spec={preview.spec} />}
+            </div>
+          )}
           <div>
             <button type="submit" className="btn btn-primary" disabled={busy} data-testid="chart-save">{t("charts_save")}</button>
           </div>

@@ -30,9 +30,9 @@ La app incluye dos módulos activables, Datos y Cálculo. Ambos están desactiva
 - 22 tipos de paso: filtrar, seleccionar, quitar, renombrar, convertir tipo, rellenar nulos, quitar duplicados, derivar, dividir columna, operaciones de texto, reemplazar, intervalos (por número o con límites explícitos), partes de fecha, agrupar (editor visual de agregaciones), pivotar, despivotar, unir, concatenar, ordenar, muestrear, ventana (lag/lead, sumas y medias móviles) y SQL directo.
 - Todo paso se puede previsualizar antes de aplicarlo; aplicar crea una versión nueva.
 - La receta es una lista que se edita: cambia, mueve o quita cualquier paso y los siguientes se calculan otra vez. Si alguno deja de valer, no cambia nada. Deshacer, rehacer, abrir una versión guardada o exportar la receta como un script SQL ejecutable.
-- Se escribe en las celdas como en una hoja: valores, bloques pegados, filas nuevas y filas eliminadas. Los números admiten coma decimal y las fechas, día/mes/año. Las ediciones seguidas son un solo paso, que se conserva al actualizar la fuente si la celda sigue teniendo allí el mismo valor.
-- Fórmulas en la barra de encima de la cuadrícula. Mientras se escribe una fórmula, un filtro u otro paso, la cuadrícula enseña el antes y el después de cada celda, las filas que se irían y las columnas nuevas.
-- Cuadrícula con orden, búsqueda, ancho de columnas, selección de un rango con recuento, suma y media, y copiar y pegar. Ordenar y buscar no añaden pasos.
+- **Corregir** una tabla a mano en la pantalla del conjunto: escribir en una celda, añadir o quitar filas y deshacer el último cambio. Los números admiten coma decimal y las fechas, día/mes/año. Las ediciones seguidas son un solo paso, que se conserva al actualizar la fuente si la celda sigue teniendo allí el mismo valor.
+- Al cambiar un paso (una fórmula, un filtro) se ve cuántas celdas y qué filas cambiarían antes de guardarlo.
+- Al corregir se busca y se ordena por columna sin añadir pasos.
 - Uniones con pares de columnas exactos y comprobación de coincidencias antes de aplicar.
 - Comparación de dos versiones por perfil de columnas o por filas (solo en A / solo en B, contando filas repetidas).
 - Frecuencias por columna con recuentos y porcentajes exactos, paginadas.
@@ -40,12 +40,12 @@ La app incluye dos módulos activables, Datos y Cálculo. Ambos están desactiva
 - Exportación de una versión a CSV, JSON, Parquet o XLSX, o de varios conjuntos como hojas de un XLSX nuevo con totales opcionales. En un XLSX importado, los cambios de celdas se guardan en una copia del libro original con las mismas dimensiones de hoja, también si se actualizan varias hojas. Si `data_export` devuelve un token de deshacer, pásalo a `data_export_undo` mientras los archivos exportados sigan coincidiendo con esa revisión.
 
 ### Tablas de otras apps
-- Abre la lista que hay dentro de una cosa de cualquier app de la familia (las diapositivas de una presentación, los movimientos de un mes) con `table_open`, desde **Buscar o hacer** en esa app o soltándola aquí. El conjunto recuerda dónde vive.
-- Trabaja con ella como con cualquier otra y pulsa **Devolver cambios**: su app recibe una propuesta con las celdas, las filas nuevas y las filas quitadas, y allí se conserva o se descarta cada una. **Traer lo nuevo** vuelve a leer la tabla y repite la receta.
+- Abre la lista que hay dentro de una cosa de cualquier app de la familia (las diapositivas de una presentación, los movimientos de un mes): pega su dirección en **Fuentes** o usa `table_open`. El conjunto recuerda dónde vive.
+- Trabaja con ella como con cualquier otra y pulsa **Devolver los cambios**: su app recibe una propuesta con las celdas, las filas nuevas y las filas quitadas, y allí se conserva o se descarta cada una. **Actualizar** vuelve a leer la tabla y repite la receta.
 - Las columnas que no existen en el original y los valores anidados se quedan aquí. Una tabla cuyos pasos ya no dejan una fila por id no puede volver.
 
 ### Propuestas
-- Un agente puede trabajar en modo propuesta (`X-Hoard-Mode: propose`): lo que cambiaría en las celdas (`data_cells`), los pasos (`data_transform`) o las fórmulas (`data_recipe` con `edit`) se guarda aparte. Los cambios se ven en su celda y en la fórmula, con **Conservar** y **Descartar** uno a uno (A, X, J, K, Z).
+- Un agente puede trabajar en modo propuesta (`X-Hoard-Mode: propose`): lo que cambiaría en las celdas (`data_cells`), los pasos (`data_transform`) o las fórmulas (`data_recipe` con `edit`) se guarda aparte. Los cambios se listan en la pantalla del conjunto, con **Conservar** y **Descartar** uno a uno o todos a la vez, y deshacer.
 
 ### Reglas de calidad
 - Nueve tipos de regla: no nulo, único, valores aceptados, rango, expresión regular, número de filas, frescura, integridad referencial y SQL personalizado.
@@ -56,7 +56,7 @@ La app incluye dos módulos activables, Datos y Cálculo. Ambos están desactiva
 - `data_figure action=publish as_saved=true` publica un gráfico antiguo con la versión del conjunto vigente cuando se guardó. Si faltan las filas guardadas de una figura, se reconstruyen desde su revisión de origen exacta. Los enlaces de los bloques Markdown solo admiten `http(s)`, rutas propias y `#`; las comillas, `<>` y el acento grave de una dirección se codifican.
 - Cuando cambia una tabla, cada figura publicada dice si sigue siendo correcta: su cálculo se rehace con la versión actual y se compara, así que una figura cuyas filas no han cambiado sigue al día. **Publicar con los datos actuales** (`data_figure action=refresh`) crea una figura nueva y deja la anterior como estaba. **Hecho con esta tabla** (`data_derivatives`) enumera las figuras, los relatos y los modelos de un conjunto, su versión y adónde se envió cada figura.
 - Un gráfico antiguo ofrece **Publicar con los datos de entonces**.
-- 11 tipos de gráfico agregados en SQL, interactivos (Vega-Lite) y en PNG, con filtro de filas opcional y «usar como punto de partida» para copiar un gráfico guardado.
+- 11 tipos de gráfico agregados en SQL, dibujados mientras se configuran, interactivos (Vega-Lite) y en PNG, con filtro de filas opcional y «usar como punto de partida» para copiar un gráfico guardado.
 - Los paneles combinan gráficos guardados con indicadores definidos por expresiones SQL. Cada cambio es una acción tipada y reversible, con deshacer/rehacer e historial.
 - Paneles como código: un archivo YAML sobre una capa semántica de métricas y dimensiones con nombre, con filtros, pestañas, bucles, condiciones y métricas derivadas; validado con pistas, versionado, comparable e importable/exportable.
 

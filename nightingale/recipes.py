@@ -332,7 +332,7 @@ def rows(services, name: str, *, version: Optional[int] = None, offset: int = 0,
         except duckdb.Error as error:
             raise DataError(_first_lines(str(error))) from error
     return {"dataset": dataset_row["name"], "version": v["version"], "columns": columns, "offset": offset, "total": int(total),
-            "row_count": v["row_count"], "rows": [[json_safe(x, cap=500) for x in r] for r in got]}
+            "row_count": v["row_count"], "key": row_key(services, v), "rows": [[json_safe(x, cap=500) for x in r] for r in got]}
 
 
 # ------------------------------------------------------------------------------------------------------------- trace

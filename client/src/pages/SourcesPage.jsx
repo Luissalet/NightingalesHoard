@@ -6,6 +6,7 @@ import { EmptyState } from "../components/ui.jsx";
 import LinkedText from "../components/LinkedText.jsx";
 import { displaySource } from "../format.js";
 import { useCopilotRefresh } from "../copilot-hooks.js";
+import OpenTable from "../components/OpenTable.jsx";
 
 const KINDS = ["file", "folder", "url", "paste", "hoard"];
 
@@ -221,6 +222,8 @@ export default function SourcesPage() {
           </button>
         </div>
       </form>
+
+      <OpenTable />
 
       {received.length > 0 && (
         <section className="panel flex min-w-0 flex-col gap-2">

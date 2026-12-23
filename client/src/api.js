@@ -94,6 +94,19 @@ export const api = {
   transform: (name, op, params, preview) => post(`/api/datasets/${encodeURIComponent(name)}/transform`, { op, params, preview }),
   undo: (name, steps = 1) => post(`/api/datasets/${encodeURIComponent(name)}/undo`, { steps }),
   redo: (name, steps = 1) => post(`/api/datasets/${encodeURIComponent(name)}/redo`, { steps }),
+  // the grid: pages of rows, cells written by hand, and the recipe as a list to change
+  rows: (name, params) => get(`/api/datasets/${encodeURIComponent(name)}/rows`, params),
+  editCells: (name, body) => post(`/api/datasets/${encodeURIComponent(name)}/cells`, body),
+  setSteps: (name, steps, expected) => put(`/api/datasets/${encodeURIComponent(name)}/steps`, { steps, expected: expected || "" }),
+  trace: (name, body) => post(`/api/datasets/${encodeURIComponent(name)}/trace`, body),
+  // tables that live in another app
+  tableOpen: (uri, path) => post("/api/tables/open", { uri, path: path || "" }),
+  tableLink: (name) => get(`/api/datasets/${encodeURIComponent(name)}/link`),
+  tableReturn: (name) => post(`/api/datasets/${encodeURIComponent(name)}/return`),
+  // changes an agent proposes and the person keeps or discards
+  proposals: (uri) => get("/api/family/proposals", { uri }),
+  proposal: (id) => get(`/api/family/proposals/${encodeURIComponent(id)}`),
+  proposalAct: (id, verb, body) => post(`/api/family/proposals/${encodeURIComponent(id)}/${verb}`, body),
   joinPreview: (name, other_dataset, on, how) => post(`/api/datasets/${encodeURIComponent(name)}/join-preview`, { other_dataset, on, how }),
   datasetDependents: (name) => get(`/api/datasets/${encodeURIComponent(name)}/dependents`),
   datasetDelete: (name, force) => del(`/api/datasets/${encodeURIComponent(name)}`, force ? { force: "true" } : undefined),
@@ -190,6 +203,8 @@ export const api = {
 
   chartCreate: (body) => post("/api/charts", body),
   chartList: () => get("/api/charts"),
+  chartPreview: (body) => post("/api/charts/preview", body),
+  figureChapters: (id) => post(`/api/figures/${encodeURIComponent(id)}/chapters`),
   chartPublish: (id, asSaved) => post(`/api/charts/${id}/publish${asSaved ? "?as_saved=true" : ""}`),
   refreshFigure: (id) => post(`/api/figures/${encodeURIComponent(id)}/refresh`),
   datasetDerivatives: (name) => get(`/api/datasets/${encodeURIComponent(name)}/derivatives`),

@@ -7,6 +7,9 @@ import DataGrid from "../components/DataGrid.jsx";
 import ColumnProfilePopover from "../components/ColumnProfilePopover.jsx";
 import StepToolbar from "../components/StepToolbar.jsx";
 import RecipePanel from "../components/RecipePanel.jsx";
+import TableFix from "../components/TableFix.jsx";
+import LinkPanel from "../components/LinkPanel.jsx";
+import Proposals from "../components/Proposals.jsx";
 import VersionComparison from "../components/VersionComparison.jsx";
 import DatasetExport from "../components/DatasetExport.jsx";
 import WorkbookExport from "../components/WorkbookExport.jsx";
@@ -123,6 +126,7 @@ function LiveDatasetPage({ param }) {
   const [deleteDeps, setDeleteDeps] = useState(null);
   const [deleting, setDeleting] = useState(false);
   const [refreshQuality, setRefreshQuality] = useState(null);
+  const [stamp, setStamp] = useState(0); // a cell written can leave the version number as it was
 
   useEffect(() => {
     if (!active && datasets.length > 0) setActive(datasets[0].name);
@@ -172,6 +176,13 @@ function LiveDatasetPage({ param }) {
   // an agent turn may have changed the rows or the profile: reload them in place (the dataset list reloads in App)
   useCopilotRefresh(() => { if (active && !busy) { loadPreview(); loadProfile(); } });
 
+  const onTableChanged = async () => {
+    await refreshDatasets();
+    setStamp((n) => n + 1);
+    await loadPreview();
+    await loadProfile();
+  };
+
   const onStepApplied = async () => {
     await refreshDatasets();
     notify("Step applied");
@@ -211,6 +222,8 @@ function LiveDatasetPage({ param }) {
       const result = await api.refresh(active);
       await refreshDatasets();
       setRefreshQuality(result.quality || null);
+      setStamp((n) => n + 1);
+      await loadPreview();
       notify(lang === "es" ? "Datos actualizados" : "Data refreshed");
     } catch (e) {
       setError(e.message);
@@ -266,6 +279,8 @@ function LiveDatasetPage({ param }) {
         </button>
       </div>
 
+      {dataset && <LinkPanel key={`link:${active}`} dataset={active} version={dataset.current_version} stamp={stamp} lang={lang} />}
+      {dataset && <Proposals key={`proposals:${active}`} uri={`hoard://nightingale/dataset/${dataset.id}`} dataset={active} stamp={stamp} onChanged={onTableChanged} lang={lang} />}
       {dataset && <DatasetDerivatives key={`derivatives:${active}:${dataset.current_version}`} dataset={active} lang={lang} />}
       {dataset && <DatasetExport key={`${active}:${dataset.current_version}`} dataset={active} version={dataset.current_version} rowCount={dataset.row_count} lang={lang} />}
       {dataset && <WorkbookExport key={`workbook:${active}:${dataset.current_version}`} dataset={active} version={dataset.current_version} lang={lang} />}
@@ -321,6 +336,7 @@ function LiveDatasetPage({ param }) {
 
             <div className="seg max-w-full flex-wrap self-start" role="tablist">
               <button type="button" aria-pressed={tab === "preview"} onClick={() => setTab("preview")}>{t("datasets_preview_tab")}</button>
+              <button type="button" aria-pressed={tab === "fix"} onClick={() => setTab("fix")} data-testid="tab-fix">{lang === "es" ? "Corregir" : "Correct"}</button>
               <button type="button" aria-pressed={tab === "profile"} onClick={() => setTab("profile")}>{t("datasets_profile_tab")}</button>
               <button type="button" aria-pressed={tab === "compare"} onClick={() => setTab("compare")}>{t("versions_compare")}</button>
             </div>
@@ -346,6 +362,7 @@ function LiveDatasetPage({ param }) {
             )}
             {tab === "preview" && !preview && !busy && <EmptyState>{t("common_loading")}</EmptyState>}
 
+            {tab === "fix" && <TableFix key={`fix:${active}`} dataset={active} version={dataset.current_version} stamp={stamp} onChanged={onTableChanged} t={t} lang={lang} />}
             {tab === "compare" && <VersionComparison dataset={active} currentVersion={dataset.current_version} versionCount={dataset.version_count} t={t} lang={lang} />}
             {tab === "profile" && profile && (
               <div className="panel-white overflow-auto">
@@ -382,12 +399,9 @@ function LiveDatasetPage({ param }) {
             dataset={active}
             currentVersion={dataset.current_version}
             versionCount={dataset.version_count}
+            stamp={stamp}
             onCompare={() => setTab("compare")}
-            onChanged={async () => {
-              await refreshDatasets();
-              await loadPreview();
-              await loadProfile();
-            }}
+            onChanged={onTableChanged}
             t={t}
             lang={lang}
           />
