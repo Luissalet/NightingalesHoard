@@ -19,7 +19,7 @@ La app incluye dos módulos activables, Datos y Cálculo. Ambos están desactiva
 ## Qué hace
 
 ### Ingesta
-- CSV/TSV (incluidos los separados por punto y coma y con coma decimal, con BOM inicial y con finales de línea mezclados LF, CRLF o CR), Excel, Parquet, JSON/NDJSON, SQLite, un patrón de carpeta (apila archivos de un mismo formato por nombre de columna), una URL o texto pegado.
+- CSV/TSV (incluidos los separados por punto y coma y con coma decimal, con BOM inicial y con finales de línea mezclados LF, CRLF o CR), Excel, Parquet, JSON/NDJSON, SQLite, un patrón de carpeta (apila archivos de un mismo formato por nombre de columna), una URL o texto pegado. Un fichero soltado en la página de Fuentes se importa al momento.
 - Registros que devuelven las herramientas de otro Hoard o del Hoard Hub, aplanados a una fila por registro, con preajustes como los movimientos contables.
 - Fuentes muestra las revisiones recibidas y abre cada revisión guardada. Desde ella se pueden comparar por clave las altas, bajas y cambios frente a la revisión anterior. `dataset_from_revision` importa el esquema, las unidades y la clave de fila del archivo exacto en Atlas.
 - Las fuentes de la familia admiten listas de registros y entregas de tablas con nombres de columna y celdas ordenadas.

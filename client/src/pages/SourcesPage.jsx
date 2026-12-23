@@ -103,8 +103,33 @@ export default function SourcesPage() {
     }
   };
 
+  // A file let go anywhere on this page is kept in the data folder and read like any other source.
+  const [over, setOver] = useState(false);
+  const carries = (e) => e.dataTransfer.types.includes("Files");
+  const dropped = async (e) => {
+    if (!carries(e)) return;
+    e.preventDefault();
+    setOver(false);
+    const file = e.dataTransfer.files[0];
+    if (!file || busy) return;
+    setBusy(true);
+    setImported(null);
+    try {
+      const result = await act(() => api.sourceUpload(file, name.trim()), lang === "es" ? "Datos importados" : "Data imported");
+      setImported(result.datasets?.[0] || result);
+      setName("");
+      await load();
+    } catch {
+      /* the toast already shows the reason */
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-6" style={over ? { outline: "1px dashed var(--hoard-accent)", outlineOffset: 6 } : undefined}
+         onDragOver={(e) => { if (carries(e)) { e.preventDefault(); setOver(true); } }}
+         onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOver(false); }} onDrop={dropped}>
       <div>
         <h1 className="text-lg font-semibold">{t("sources_title")}</h1>
         <p className="help mt-1">CSV/TSV (incl. Spanish formats), XLSX/XLS, Parquet, JSON/NDJSON, SQLite, a folder glob, a URL, or pasted text.</p>

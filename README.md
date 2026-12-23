@@ -19,7 +19,7 @@ The app bundles two switchable modules, Data and Calculation. Both are off on a 
 ## What it does
 
 ### Ingest
-- CSV/TSV (including semicolon-delimited and comma-decimal Spanish formats, a leading BOM, and mixed LF, CRLF or CR endings), Excel, Parquet, JSON/NDJSON, SQLite, a folder glob (files of one format are stacked by column name), a URL or pasted text.
+- CSV/TSV (including semicolon-delimited and comma-decimal Spanish formats, a leading BOM, and mixed LF, CRLF or CR endings), Excel, Parquet, JSON/NDJSON, SQLite, a folder glob (files of one format are stacked by column name), a URL or pasted text. A file dropped on the Sources page is imported at once.
 - Records returned by tools in another Hoard or in Hoard Hub, flattened to one row per record, with presets such as ledger transactions.
 - Sources opens each received table revision. Compare it with the preceding revision to see added, removed and changed records by row key. `dataset_from_revision` imports the declared schema, units and row key from the exact Atlas file.
 - Family sources accept lists of records and tabular handoffs with column names and ordered cells.

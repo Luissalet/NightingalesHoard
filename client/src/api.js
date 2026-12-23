@@ -111,6 +111,16 @@ export const api = {
   datasetDependents: (name) => get(`/api/datasets/${encodeURIComponent(name)}/dependents`),
   datasetDelete: (name, force) => del(`/api/datasets/${encodeURIComponent(name)}`, force ? { force: "true" } : undefined),
 
+  sourceUpload: async (file, name) => {
+    const form = new FormData();
+    form.append("file", file);
+    if (name) form.append("name", name);
+    const r = await fetch(new URL(import.meta.env.BASE_URL + "api/sources/upload", window.location.origin), { method: "POST", body: form });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(data.error || `Error ${r.status}`);
+    return data;
+  },
+
   workbooks: () => get("/api/sheets"),
   workbook: (id) => get(`/api/sheets/${id}`),
   workbookCompile: (body) => post("/api/sheets/compile", body),
