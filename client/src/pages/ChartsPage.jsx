@@ -250,7 +250,7 @@ export default function ChartsPage({ param, route }) {
       ) : (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2" data-testid="chart-list">
           {(fromFamily ? charts.filter((c) => c.id === target) : charts).map((c) => (
-            <div key={c.id} className="panel-white flex flex-col gap-2" data-chart-id={c.id}
+            <div key={c.id} className="panel-white flex flex-col gap-2" data-chart-id={c.id} data-hoard-thing={`hoard://nightingale/chart/${c.id}`} data-hoard-type="image" data-hoard-title={c.name}
                  {...familyTarget(c.id, c.name)}>
               <div className="flex items-center justify-between">
                 <div className="font-medium">{c.name}</div>

@@ -205,7 +205,7 @@ export default function StoryPage({ param }) {
         <div className="flex flex-col gap-4" data-testid="story-findings" {...familyTarget(story.story_id, story.title)}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <div className="text-[15px] font-semibold">#{story.story_id} · {story.title}</div>
+              <div className="text-[15px] font-semibold" data-hoard-thing={`hoard://nightingale/story/${story.story_id}`} data-hoard-type="document" data-hoard-title={story.title}>#{story.story_id} · {story.title}</div>
               <div className="help text-[12px]">
                 {story.dataset} · v{story.version} · {story.rows} {t("common_rows")} · {story.findings.length} {t("story_findings")}
               </div>

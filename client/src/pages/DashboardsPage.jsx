@@ -180,7 +180,7 @@ export default function DashboardsPage({ param }) {
           <div className="flex flex-col gap-4">
             <div className="flex flex-wrap items-center gap-2" data-testid="dashboard-toolbar"
                  {...familyTarget(detail.dashboard_id, detail.name)}>
-              <div className="text-[15px] font-semibold">{detail.name}</div>
+              <div className="text-[15px] font-semibold" data-hoard-thing={`hoard://nightingale/saved-dashboard/${detail.dashboard_id}`} data-hoard-type="data" data-hoard-title={detail.name}>{detail.name}</div>
               <button type="button" className="btn btn-sm" onClick={renameDashboard} data-testid="dashboard-rename">{t("dash_rename")}</button>
               <select className="field" style={{ width: "auto" }} value={columns} data-testid="dashboard-columns"
                       onChange={(e) => doAction({ type: "set_layout", columns: Number(e.target.value) })}>
@@ -233,7 +233,7 @@ export default function DashboardsPage({ param }) {
                     {controls}
                   </div>
                 ) : (
-                  <div className="panel-white md:col-span-(--span)" style={{ "--span": span }} key={item.id || i} data-testid="dashboard-chart">
+                  <div className="panel-white md:col-span-(--span)" style={{ "--span": span }} key={item.id || i} data-testid="dashboard-chart" {...(item.chart_id ? { "data-hoard-thing": `hoard://nightingale/chart/${item.chart_id}`, "data-hoard-type": "image", "data-hoard-title": item.chart?.name } : {})}>
                     <LinkedText as="div" className="mb-2 font-medium" text={item.title || item.chart?.name} lang={lang} />
                     {item.chart ? <VegaChart spec={item.chart.vega_lite} /> : <div className="help">Chart not found.</div>}
                     {controls}

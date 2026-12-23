@@ -258,7 +258,7 @@ function LiveDatasetPage({ param }) {
           ))}
         </select>
         {dataset && (
-          <span className="help">
+          <span className="help" data-hoard-thing={`hoard://nightingale/dataset/${dataset.id}`} data-hoard-type="table" data-hoard-title={dataset.name}>
             <span className="chip chip-accent">v{dataset.current_version}</span>{" "}
             <span className="num">{formatNumber(dataset.row_count, lang)}</span> {t("common_rows")} ·{" "}
             <span className="num">{dataset.columns?.length}</span> {t("common_columns")}

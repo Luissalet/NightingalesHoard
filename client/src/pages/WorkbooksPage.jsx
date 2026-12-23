@@ -134,7 +134,7 @@ export default function WorkbooksPage({ param }) {
       {list.length === 0 ? <EmptyState>{t("wb_empty")}</EmptyState> : (
         <div className="panel-white divide-y" style={{ borderColor: "var(--line)" }} data-testid="wb-list">
           {list.map((w) => (
-            <div key={w.id} className="row cursor-pointer flex-wrap" aria-current={w.id === selected} onClick={() => setSelected(w.id)}
+            <div key={w.id} className="row cursor-pointer flex-wrap" data-hoard-thing={`hoard://nightingale/workbook/${w.id}`} data-hoard-type="table" data-hoard-title={w.name} aria-current={w.id === selected} onClick={() => setSelected(w.id)}
                  style={w.id === selected ? { background: "var(--soft)" } : undefined}>
               <span className="font-medium">{w.name}</span>
               <Chip>{w.executed}/{w.formulas} {t("wb_formulas")}</Chip>
