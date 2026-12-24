@@ -236,3 +236,8 @@ aside > div:first-child .leading-tight > div:first-child { font-size: 14px; whit
   outline-offset: 3px;
   scroll-margin-block: 7rem 2rem;
 }
+.figure-targets { max-height: 240px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; padding: 4px; }
+.figure-target { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 8px; border-radius: 6px; cursor: pointer; }
+.figure-target[data-chosen] { background: var(--nav-active); }
+.figure-target input { flex: none; accent-color: var(--accent); }
+.figure-target small { max-width: 55%; }

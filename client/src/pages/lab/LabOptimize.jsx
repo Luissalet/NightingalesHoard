@@ -6,6 +6,7 @@ import VegaChart from "../../components/VegaChart.jsx";
 import { formatNumber } from "../../format.js";
 import { SectionCard, SimpleTable } from "./labShared.jsx";
 import { paretoScatterSpec } from "./vegaSpecs.js";
+import { w } from "../../words.js";
 
 /** Parses lines like "price <= 90" or "price + quantity >= 10" into the
  * `{coeffs, le|ge|eq}` shape `/api/lab/models/{id}/optimize` expects. */
@@ -193,7 +194,7 @@ function SingleOptimize({ registry, datasets }) {
             columns={[
               { key: "inputs", label: "inputs" },
               { key: "predicted_value", label: "predicted" },
-              { key: "uncertainty", label: "± uncertainty" },
+              { key: "uncertainty", label: w("± uncertainty") },
             ]}
             keyField="predicted_value"
             rows={result.suggested_points.map((p, i) => ({ ...p, __k: i }))}

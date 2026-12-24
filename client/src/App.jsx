@@ -26,6 +26,7 @@ import OpenPage from "./pages/OpenPage.jsx";
 import FamilyArrival from "./components/FamilyArrival.jsx";
 
 import FiguresPage from "./pages/FiguresPage.jsx";
+import { w } from "./words.js";
 
 function decodeSegment(segment) {
   try { return decodeURIComponent(segment || ""); } catch { return segment; }
@@ -168,7 +169,7 @@ export default function App() {
           )}
         </aside>
         <main className="min-w-0 px-4 py-4 md:px-8 md:py-7">
-          <ErrorBanner message={error ? `Could not reach Nightingale's Hoard: ${error}` : null} onRetry={refreshDatasets} />
+          <ErrorBanner message={error ? w("Could not reach Nightingale's Hoard: {}", error) : null} onRetry={refreshDatasets} />
           <Component param={route.param} route={route} />
           <FamilyArrival route={route} t={t} />
         </main>

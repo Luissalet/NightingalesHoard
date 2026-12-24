@@ -3,7 +3,8 @@ import { api } from "../../api.js";
 import { useApp } from "../../App.jsx";
 import { EmptyState } from "../../components/ui.jsx";
 import DataGrid from "../../components/DataGrid.jsx";
-import { STEP_OPS, STEP_FIELDS, buildParams, paramsToValues, StepFieldsGrid } from "../../components/StepToolbar.jsx";
+import { stepName } from "../../steps.js";
+import { STEP_OPS, StepOptions, STEP_FIELDS, buildParams, paramsToValues, StepFieldsGrid } from "../../components/StepToolbar.jsx";
 import { SectionCard } from "./labShared.jsx";
 import { formatNumber } from "../../format.js";
 
@@ -164,7 +165,7 @@ export default function LabPipeline({ dataset, datasets }) {
             <React.Fragment key={s.localId}>
               <span className="help">→</span>
               <NodeChip
-                label={s.op}
+                label={stepName(s.op, lang)}
                 active={selected === s.localId}
                 onClick={() => setSelected(s.localId)}
                 onRemove={() => removeStep(s.localId)}
@@ -177,9 +178,7 @@ export default function LabPipeline({ dataset, datasets }) {
           <span className="help">→</span>
           <div className="flex items-center gap-1">
             <select className="field" style={{ width: "auto" }} value={addOp} onChange={(e) => setAddOp(e.target.value)}>
-              {STEP_OPS.map((o) => (
-                <option key={o} value={o}>{o}</option>
-              ))}
+              <StepOptions lang={lang} />
             </select>
             <button type="button" className="btn btn-sm" onClick={addStep} data-testid="lab-pipeline-add">+ {t("lab_pipeline_add_step")}</button>
           </div>
@@ -187,7 +186,7 @@ export default function LabPipeline({ dataset, datasets }) {
 
         {selectedStep ? (
           <div className="panel flex flex-col gap-2" data-testid="lab-pipeline-params">
-            <div className="text-[13px] font-semibold">{t("lab_pipeline_params")}: {selectedStep.op}</div>
+            <div className="text-[13px] font-semibold">{t("lab_pipeline_params")}: {stepName(selectedStep.op, lang)}</div>
             {selectedStep.op === "group" && <p className="help">{t("aggregate_lab_save")}</p>}
             <StepFieldsGrid
               fields={STEP_FIELDS[selectedStep.op] || []}

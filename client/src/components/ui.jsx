@@ -1,4 +1,5 @@
 import React, { useEffect } from "react";
+import { w } from "../words.js";
 
 export function Icon({ d, size = 18 }) {
   return (
@@ -33,7 +34,7 @@ export function Modal({ title, onClose, children, wide }) {
       >
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-[15px] font-semibold">{title}</h2>
-          <button type="button" className="btn btn-sm" onClick={onClose} aria-label="Close">
+          <button type="button" className="btn btn-sm" onClick={onClose} aria-label={w("Close")}>
             <Icon d="M6 6l12 12M6 18L18 6" size={14} />
           </button>
         </div>

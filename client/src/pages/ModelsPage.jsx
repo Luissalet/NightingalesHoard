@@ -4,6 +4,7 @@ import { api } from "../api.js";
 import { useApp } from "../App.jsx";
 import { EmptyState } from "../components/ui.jsx";
 import { useCopilotActive, useCopilotRefresh } from "../copilot-hooks.js";
+import { w } from "../words.js";
 
 const TABS = ["supervised", "clustering", "pca", "anomaly", "forecast"];
 
@@ -277,37 +278,36 @@ function ModelResult({ tab, result }) {
   if (tab === "clustering") {
     return (
       <div className="panel-white flex flex-col gap-2" data-testid="model-result">
-        <div>Chosen k: <b className="num">{result.k}</b></div>
-        <div className="help">Silhouette by k: {result.silhouette?.map((s) => `k=${s.k}:${s.silhouette ?? "—"}`).join("  ")}</div>
+        <div>{w("Chosen k:")} <b className="num">{result.k}</b></div>
+        <div className="help">{w("Silhouette by k:")} {result.silhouette?.map((s) => `k=${s.k}:${s.silhouette ?? "—"}`).join("  ")}</div>
       </div>
     );
   }
   if (tab === "pca") {
     return (
       <div className="panel-white" data-testid="model-result">
-        <div>Explained variance ratio: <span className="num">{result.explained_variance_ratio?.join(", ")}</span></div>
+        <div>{w("Explained variance ratio:")} <span className="num">{result.explained_variance_ratio?.join(", ")}</span></div>
       </div>
     );
   }
   if (tab === "anomaly") {
     return (
       <div className="panel-white" data-testid="model-result">
-        <div><b className="num">{result.n_anomalies}</b> anomalies found (contamination {result.contamination})</div>
+        <div><b className="num">{result.n_anomalies}</b> {w("anomalies found (contamination")} {result.contamination})</div>
       </div>
     );
   }
   return (
     <div className="panel-white" data-testid="model-result">
-      <div>Method: <span className="chip">{result.method}</span> · seasonal period {result.seasonal_period} ·
-           resampled to <span className="chip">{result.resampled_to}</span></div>
+      <div>{w("Method:")} <span className="chip">{result.method}</span> · {w("seasonal period {}, resampled to", result.seasonal_period)} <span className="chip">{result.resampled_to}</span></div>
       {result.why && <div className="help mt-1">{result.why}</div>}
       <div className="mt-2 overflow-auto">
         <table className="w-full border-collapse text-[12.5px]">
           <thead>
             <tr>
-              <th className="border-b p-1 text-left" style={{ borderColor: "var(--line)" }}>Date</th>
-              <th className="border-b p-1 text-left" style={{ borderColor: "var(--line)" }}>Forecast</th>
-              <th className="border-b p-1 text-left" style={{ borderColor: "var(--line)" }}>Range</th>
+              <th className="border-b p-1 text-left" style={{ borderColor: "var(--line)" }}>{w("Date")}</th>
+              <th className="border-b p-1 text-left" style={{ borderColor: "var(--line)" }}>{w("Forecast")}</th>
+              <th className="border-b p-1 text-left" style={{ borderColor: "var(--line)" }}>{w("Range")}</th>
             </tr>
           </thead>
           <tbody>

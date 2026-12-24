@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { api } from "../api.js";
 import { useApp } from "../App.jsx";
 import { formatNumber } from "../format.js";
+import { w } from "../words.js";
 
 export default function SettingsPage() {
   const { t, lang, setLang, datasets } = useApp();
@@ -61,9 +62,9 @@ export default function SettingsPage() {
 
       {status && (
         <div className="panel flex flex-col gap-1 text-[13px]">
-          <div className="text-[13px] font-semibold">Status</div>
-          <div className="help">Service: {status.service} · version {status.version}</div>
-          <div className="help">Data dir: {status.data_dir}</div>
+          <div className="text-[13px] font-semibold">{w("Status")}</div>
+          <div className="help">{w("Service:")} {status.service} · version {status.version}</div>
+          <div className="help">{w("Data dir:")} {status.data_dir}</div>
         </div>
       )}
 
@@ -74,7 +75,7 @@ export default function SettingsPage() {
           <div className="help">
             {available.config_error
               ? <span style={{ color: "var(--danger-ink)" }}>{available.config_error}</span>
-              : <span>Ready · capabilities used: {available.used_capabilities.join(", ") || "none yet"}</span>}
+              : <span>{w("Ready · capabilities used:")} {available.used_capabilities.join(", ") || w("none yet")}</span>}
           </div>
         )}
       </div>
@@ -109,7 +110,7 @@ export default function SettingsPage() {
                 <option key={d.name} value={d.name}>{d.name}</option>
               ))}
             </select>
-            <div className="help">Leave empty to consider all datasets.</div>
+            <div className="help">{w("Leave empty to consider all datasets.")}</div>
           </div>
           <div>
             <button type="submit" className="btn btn-primary" disabled={busy || !question.trim()} data-testid="ask-submit">

@@ -7,6 +7,7 @@ import LinkedText from "../components/LinkedText.jsx";
 import { displaySource } from "../format.js";
 import { useCopilotRefresh } from "../copilot-hooks.js";
 import OpenTable from "../components/OpenTable.jsx";
+import { w } from "../words.js";
 
 const KINDS = ["file", "folder", "url", "paste", "hoard"];
 
@@ -54,7 +55,7 @@ export default function SourcesPage() {
       try {
         options = JSON.parse(optionsRaw);
       } catch {
-        act(() => Promise.reject(new Error("Options must be valid JSON")));
+        act(() => Promise.reject(new Error(w("Options must be valid JSON"))));
         return;
       }
     }
@@ -68,7 +69,7 @@ export default function SourcesPage() {
           try {
             body.args = JSON.parse(hoardArgs);
           } catch {
-            act(() => Promise.reject(new Error("Arguments must be valid JSON")));
+            act(() => Promise.reject(new Error(w("Arguments must be valid JSON"))));
             return;
           }
         }
@@ -132,7 +133,7 @@ export default function SourcesPage() {
          onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOver(false); }} onDrop={dropped}>
       <div>
         <h1 className="text-lg font-semibold">{t("sources_title")}</h1>
-        <p className="help mt-1">CSV/TSV (incl. Spanish formats), XLSX/XLS, Parquet, JSON/NDJSON, SQLite, a folder glob, a URL, or pasted text.</p>
+        <p className="help mt-1">{w("CSV/TSV (incl. Spanish formats), XLSX/XLS, Parquet, JSON/NDJSON, SQLite, a folder glob, a URL, or pasted text.")}</p>
       </div>
 
       <form onSubmit={submit} className="panel flex flex-col gap-3" data-testid="ingest-form">
@@ -153,7 +154,7 @@ export default function SourcesPage() {
         )}
         {kind === "folder" && (
           <div>
-            <label className="label" htmlFor="src-glob">Glob pattern</label>
+            <label className="label" htmlFor="src-glob">{w("Glob pattern")}</label>
             <input id="src-glob" className="field" value={glob} onChange={(e) => setGlob(e.target.value)} placeholder="*.csv" />
           </div>
         )}
@@ -234,10 +235,10 @@ export default function SourcesPage() {
         )}
         <div>
           <label className="label" htmlFor="src-name">{t("sources_name")}</label>
-          <input id="src-name" className="field" value={name} onChange={(e) => setName(e.target.value)} placeholder="(derived from source if empty)" />
+          <input id="src-name" className="field" value={name} onChange={(e) => setName(e.target.value)} placeholder={w("(derived from source if empty)")} />
         </div>
         <details>
-          <summary className="help cursor-pointer">Advanced options (JSON)</summary>
+          <summary className="help cursor-pointer">{w("Advanced options (JSON)")}</summary>
           <textarea className="field mt-2" rows={3} value={optionsRaw} onChange={(e) => setOptionsRaw(e.target.value)}
                     placeholder='{"delimiter": ";", "encoding": "latin-1"}' />
         </details>

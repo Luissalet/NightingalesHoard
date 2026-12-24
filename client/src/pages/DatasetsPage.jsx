@@ -369,7 +369,7 @@ function LiveDatasetPage({ param }) {
                 <table className="w-full border-collapse text-[12.5px]">
                   <thead>
                     <tr>
-                      {["Column", "Type", "Nulls %", "Distinct", "Min", "Max", "Mean"].map((h) => (
+                      {(lang === "es" ? ["Columna", "Tipo", "Nulos %", "Distintos", "Mínimo", "Máximo", "Media"] : ["Column", "Type", "Nulls %", "Distinct", "Min", "Max", "Mean"]).map((h) => (
                         <th key={h} className="border-b p-1.5 text-left" style={{ borderColor: "var(--line)" }}>{h}</th>
                       ))}
                     </tr>

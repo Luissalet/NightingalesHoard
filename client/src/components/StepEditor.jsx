@@ -2,6 +2,7 @@
 import React, { useEffect, useState } from "react";
 import { api } from "../api.js";
 import { StepFieldsGrid, STEP_FIELDS, buildParams, paramsToValues } from "./StepToolbar.jsx";
+import { stepName } from "../steps.js";
 import { Modal } from "./ui.jsx";
 import TraceSummary from "./TraceSummary.jsx";
 import { useApp } from "../App.jsx";
@@ -35,7 +36,7 @@ export default function StepEditor({ dataset, step, steps, onSave, onClose, busy
   }, [dataset, wanted]);
 
   return (
-    <Modal title={`${es ? "Cambiar el paso" : "Change step"} v${step.version} · ${step.op}`} onClose={onClose} wide>
+    <Modal title={`${es ? "Cambiar el paso" : "Change step"} v${step.version} · ${stepName(step.op, lang)}`} onClose={onClose} wide>
       <form className="flex min-w-0 flex-col gap-3" data-testid="step-editor" onSubmit={(e) => { e.preventDefault(); if (next) onSave(next); }}>
         <StepFieldsGrid fields={STEP_FIELDS[step.op]} values={values} setField={(name, v) => setValues((old) => ({ ...old, [name]: v }))}
           columnNames={columns} datasets={datasets} t={t} />

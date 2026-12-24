@@ -3,6 +3,7 @@ import { api } from "../api.js";
 import { displaySource, formatNumber } from "../format.js";
 import { STEP_FIELDS } from "./StepToolbar.jsx";
 import StepEditor from "./StepEditor.jsx";
+import { stepDetail, stepName } from "../steps.js";
 
 /** The lineage/recipe side panel: every step applied to the current dataset,
  * with jump-to-version undo/redo and a recipe export (a runnable SQL script). */
@@ -152,9 +153,10 @@ export default function RecipePanel({ dataset, currentVersion, versionCount, sta
                     aria-current={s.version === currentVersion ? "step" : undefined}
                     onClick={() => openVersion(s.version)}>
               <span className="chip">v{s.version}</span>
-              <span className="font-medium" style={{ overflowWrap: "anywhere" }}>{s.op}</span>
+              <span className="font-medium" style={{ overflowWrap: "anywhere" }}>{stepName(s.op, lang)}</span>
               <span className="help num ml-auto shrink-0">{formatNumber(s.row_count, lang)} {t("common_rows")}</span>
             </button>
+            {s.version > 0 && stepDetail(s.op, s.params || {}, lang) && <p className="help px-2" style={{ overflowWrap: "anywhere" }}>{stepDetail(s.op, s.params || {}, lang)}</p>}
             {s.version > 0 && (
               <div className="flex flex-wrap justify-end gap-3 px-2 pb-1">
                 {STEP_FIELDS[s.op] && <button type="button" className="btn-link text-xs" disabled={busy} data-testid="step-edit"

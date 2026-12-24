@@ -1,5 +1,9 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from "react";
 import { api } from "../api.js";
+import { detectLang } from "../i18n.js";
+import { STEP_GROUPS, fieldLabel, optionLabel, stepName } from "../steps.js";
+import { w } from "../words.js";
+import ColumnPick, { SortPick } from "./ColumnPick.jsx";
 import AggregationFields, { GroupColumnsField, parseGroupColumns } from "./AggregationFields.jsx";
 import JoinKeyPairs from "./JoinKeyPairs.jsx";
 import JoinCoverage from "./JoinCoverage.jsx";
@@ -75,7 +79,7 @@ const STEP_FIELDS = {
     { name: "how", label: "Join type", labelKey: "join_kind", emptyLabelKey: "join_default_left", type: "select", options: ["left", "inner", "right", "full"] },
   ],
   union: [
-    { name: "other_dataset", label: "Other dataset", type: "text" },
+    { name: "other_dataset", label: "Other dataset", type: "dataset" },
     { name: "distinct", label: "Remove duplicate rows", type: "bool" },
   ],
   sort: [{ name: "by", label: 'Sort by (JSON, e.g. [{"column":"amount","desc":true}])', type: "json" }],
@@ -128,7 +132,7 @@ export function buildParams(op, values) {
       try {
         params[f.name] = JSON.parse(raw);
       } catch {
-        throw new Error(`${f.label}: must be valid JSON`);
+        throw new Error(w("{}: must be valid JSON", w(f.label)));
       }
     } else params[f.name] = raw;
   }
@@ -152,10 +156,16 @@ export function paramsToValues(op, params) {
   return values;
 }
 
+const COLUMN_LISTS = new Set(["select.columns", "drop.columns", "drop_duplicates.subset", "pivot.group_by", "unpivot.on", "window.order_by", "window.partition_by"]);
+const opOf = new WeakMap(Object.entries(STEP_FIELDS).flatMap(([op, fields]) => fields.map((f) => [f, op])));
+const listed = (value) => (Array.isArray(value) ? value : String(value ?? "").split(",")).map((name) => String(name).trim()).filter(Boolean).map((column) => ({ column }));
+
 /** The op-specific field grid shared by the dataset Recipe's step toolbar and
  * the Lab pipeline node editor, so both edit the exact same step shapes. */
 export function StepFieldsGrid({ fields, values, setField, columnNames, datasets = [], t }) {
   const id = useId();
+  const lang = detectLang();
+  const said = (f) => (f.labelKey ? t(f.labelKey) : fieldLabel(opOf.get(f), f, lang));
   const rightColumnNames = (datasets.find((item) => item.name === values.other_dataset)?.columns || []).map((column) => column.name);
   return (
     <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
@@ -165,9 +175,13 @@ export function StepFieldsGrid({ fields, values, setField, columnNames, datasets
         <AggregationFields key={f.name} value={values[f.name]} columnNames={columnNames} onChange={(value) => setField(f.name, value)} t={t} />
       ) : f.type === "join_keys" ? (
         <JoinKeyPairs key={f.name} value={values[f.name]} columnNames={columnNames} rightColumnNames={rightColumnNames} onChange={(value) => setField(f.name, value)} t={t} />
+      ) : COLUMN_LISTS.has(`${opOf.get(f)}.${f.name}`) ? (
+        <ColumnPick key={f.name} label={said(f)} chosen={listed(values[f.name])} columnNames={columnNames} onChange={(next) => setField(f.name, next.map((item) => item.column).join(", "))} t={t} />
+      ) : opOf.get(f) === "sort" ? (
+        <SortPick key={f.name} label={said(f)} value={values[f.name] ?? ""} columnNames={columnNames} onChange={(value) => setField(f.name, value)} t={t} />
       ) : (
         <div key={f.name} className={f.type === "textarea" || f.type === "json" || f.type === "kv" ? "md:col-span-2" : ""}>
-          <label className="label" htmlFor={`${id}-${f.name}`}>{f.labelKey ? t(f.labelKey) : f.label}</label>
+          <label className="label" htmlFor={`${id}-${f.name}`}>{said(f)}</label>
           {f.type === "dataset" ? (
             <select id={`${id}-${f.name}`} className="field" value={values[f.name] ?? ""} onChange={(event) => setField(f.name, event.target.value)}>
               <option value="">—</option>
@@ -177,7 +191,7 @@ export function StepFieldsGrid({ fields, values, setField, columnNames, datasets
             <select id={`${id}-${f.name}`} className="field" value={values[f.name] ?? ""} onChange={(e) => setField(f.name, e.target.value)}>
               <option value="">{f.emptyLabelKey ? t(f.emptyLabelKey) : "—"}</option>
               {f.options.map((o) => (
-                <option key={o} value={o}>{o}</option>
+                <option key={o} value={o}>{optionLabel(o, lang)}</option>
               ))}
             </select>
           ) : f.type === "column" ? (
@@ -203,6 +217,15 @@ export function StepFieldsGrid({ fields, values, setField, columnNames, datasets
       ))}
     </div>
   );
+}
+
+/** The steps to choose from, by what they touch. */
+export function StepOptions({ lang }) {
+  return STEP_GROUPS.map((group) => (
+    <optgroup key={group.en} label={lang === "es" ? group.es : group.en}>
+      {group.ops.map((op) => <option key={op} value={op}>{stepName(op, lang)}</option>)}
+    </optgroup>
+  ));
 }
 
 export default function StepToolbar({ dataset, columns, datasets = [], onApplied, lang, t }) {
@@ -281,9 +304,7 @@ export default function StepToolbar({ dataset, columns, datasets = [], onApplied
             setError(null);
           }}
         >
-          {STEP_OPS.map((o) => (
-            <option key={o} value={o}>{o}</option>
-          ))}
+          <StepOptions lang={lang} />
         </select>
       </div>
 
@@ -304,7 +325,7 @@ export default function StepToolbar({ dataset, columns, datasets = [], onApplied
       {preview && (
         <div className="panel-white text-[12.5px]" data-testid="step-preview-result">
           <div className="mb-2 flex flex-wrap gap-3">
-            <span>Rows: <span className="num">{preview.row_count_before}</span> → <span className="num font-semibold">{preview.row_count_after}</span>
+            <span>{lang === "es" ? "Filas" : "Rows"}: <span className="num">{preview.row_count_before}</span> → <span className="num font-semibold">{preview.row_count_after}</span>
               {" "}({preview.row_count_delta >= 0 ? "+" : ""}{preview.row_count_delta})</span>
             {preview.columns_added.length > 0 && <span style={{ color: "var(--ok-ink)" }}>+{preview.columns_added.join(", ")}</span>}
             {preview.columns_removed.length > 0 && <span style={{ color: "var(--danger-ink)" }}>-{preview.columns_removed.join(", ")}</span>}
