@@ -8,6 +8,7 @@ import { useCopilotActive, useCopilotRefresh } from "../copilot-hooks.js";
 const TABS = ["supervised", "clustering", "pca", "anomaly", "forecast"];
 
 function ColumnPicker({ label, columns, value, onChange, multi }) {
+  const { t } = useApp();
   if (multi) {
     return (
       <div>
@@ -18,7 +19,7 @@ function ColumnPicker({ label, columns, value, onChange, multi }) {
             <option key={c} value={c}>{c}</option>
           ))}
         </select>
-        <div className="help">Ctrl/Cmd-click to select several; leave empty to use all other columns.</div>
+        <div className="help">{t("models_multi_hint")}</div>
       </div>
     );
   }
@@ -148,7 +149,7 @@ export default function ModelsPage({ param }) {
             <ColumnPicker label={t("models_target")} columns={columnNames} value={target} onChange={setTarget} />
             <ColumnPicker label={t("models_features")} columns={columnNames.filter((c) => c !== target)} value={features} onChange={setFeatures} multi />
             <div>
-              <label className="label">Algorithm (optional)</label>
+              <label className="label">{t("models_algorithm")}</label>
               <select className="field" value={algorithm} onChange={(e) => setAlgorithm(e.target.value)}>
                 <option value="">auto</option>
                 <option value="linear">linear</option>
@@ -163,7 +164,7 @@ export default function ModelsPage({ param }) {
           <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
             <ColumnPicker label={t("models_features")} columns={columnNames} value={features} onChange={setFeatures} multi />
             <div>
-              <label className="label">k (optional; auto by silhouette)</label>
+              <label className="label">{t("models_k")}</label>
               <input className="field" type="number" value={k} onChange={(e) => setK(e.target.value)} />
             </div>
           </div>
@@ -177,45 +178,45 @@ export default function ModelsPage({ param }) {
           <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
             <ColumnPicker label={t("models_features")} columns={columnNames} value={features} onChange={setFeatures} multi />
             <div>
-              <label className="label">Contamination (0-0.5)</label>
+              <label className="label">{t("models_contamination")}</label>
               <input className="field" type="number" step="0.01" min="0" max="0.5" value={contamination} onChange={(e) => setContamination(e.target.value)} />
             </div>
           </div>
         )}
         {tab === "forecast" && (
           <div className="grid grid-cols-1 gap-2 md:grid-cols-3">
-            <ColumnPicker label="Date column" columns={columnNames} value={dateCol} onChange={setDateCol} />
-            <ColumnPicker label="Value column" columns={columnNames} value={valueCol} onChange={setValueCol} />
+            <ColumnPicker label={t("models_date_col")} columns={columnNames} value={dateCol} onChange={setDateCol} />
+            <ColumnPicker label={t("models_value_col")} columns={columnNames} value={valueCol} onChange={setValueCol} />
             <div>
-              <label className="label">Horizon (periods)</label>
+              <label className="label">{t("models_horizon")}</label>
               <input className="field" type="number" value={horizon} onChange={(e) => setHorizon(e.target.value)} />
             </div>
             <div>
-              <label className="label">Resample to</label>
+              <label className="label">{t("models_resample")}</label>
               <select className="field" value={freq} onChange={(e) => setFreq(e.target.value)}>
                 <option value="auto">auto</option>
-                <option value="day">day</option>
-                <option value="week">week</option>
-                <option value="month">month</option>
-                <option value="quarter">quarter</option>
+                <option value="day">{t("models_freq_day")}</option>
+                <option value="week">{t("models_freq_week")}</option>
+                <option value="month">{t("models_freq_month")}</option>
+                <option value="quarter">{t("models_freq_quarter")}</option>
               </select>
-              <div className="help">auto picks a grain from how far the dates span and how densely they fill it.</div>
+              <div className="help">{t("models_freq_hint")}</div>
             </div>
           </div>
         )}
         {tab !== "pca" && (
           <div className="grid grid-cols-1 gap-2 md:grid-cols-3">
             <div>
-              <label className="label">Write results to</label>
+              <label className="label">{t("models_write_to")}</label>
               <select className="field" value={writeTo} onChange={(e) => setWriteTo(e.target.value)} data-testid="model-write-to">
-                <option value="new_dataset">New dataset</option>
-                {tab !== "forecast" && <option value="new_version">New version of source dataset</option>}
-                <option value="none">Don't save (just show the result)</option>
+                <option value="new_dataset">{t("models_write_new")}</option>
+                {tab !== "forecast" && <option value="new_version">{t("models_write_version")}</option>}
+                <option value="none">{t("models_write_none")}</option>
               </select>
               <div className="help">
                 {writeTo === "new_version"
-                  ? "Writes onto the source dataset as a new version, adding the result columns to it — nothing else about the source changes."
-                  : "New dataset creates a separate dataset with the source columns plus the result columns."}
+                  ? t("models_write_version_hint")
+                  : t("models_write_new_hint")}
               </div>
             </div>
           </div>
@@ -245,6 +246,7 @@ export default function ModelsPage({ param }) {
 }
 
 function ModelResult({ tab, result }) {
+  const { t } = useApp();
   if (tab === "supervised") {
     return (
       <div className="panel-white flex flex-col gap-2" data-testid="model-result">
@@ -257,7 +259,7 @@ function ModelResult({ tab, result }) {
         </div>
         {result.feature_importance?.length > 0 && (
           <div>
-            <div className="help mb-1">Feature importance</div>
+            <div className="help mb-1">{t("models_importance")}</div>
             {result.feature_importance.slice(0, 10).map((f) => (
               <div key={f.feature} className="flex items-center gap-2 text-[12px]">
                 <span className="w-32 truncate">{f.feature}</span>

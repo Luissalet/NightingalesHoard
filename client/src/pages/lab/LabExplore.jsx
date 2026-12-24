@@ -256,7 +256,7 @@ export default function LabExplore({ dataset }) {
                   <span className="chip">{s.kind}</span>
                   <span className="font-medium">{s.column}</span>
                   <span className="help">{s.suggestion}</span>
-                  <div className="ml-auto shrink-0">
+                  <div className="ml-auto min-w-0">
                     {step ? (
                       <button type="button" className="btn btn-sm" disabled={applyingStep === s.column} onClick={() => applySuggestion(s)} data-testid={`lab-suggestion-apply-${s.column}`}>
                         {t("lab_explore_suggestions_apply")}

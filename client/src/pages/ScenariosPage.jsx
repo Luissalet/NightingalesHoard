@@ -146,24 +146,26 @@ export default function ScenariosPage({ param }) {
             {arr.type === "poisson" && <label className="text-[13px]">{t("sc_rate")}<input className="field num" style={{ width: 90 }} type="number" min="0" step="any" value={arr.rate} onChange={(e) => patch((m) => { m.arrivals.rate = Number(e.target.value); })} /></label>}
             {arr.type !== "poisson" && <span className="help">{t("sc_arr_json")}</span>}
           </div>
-          <table className="w-full text-[13px]" data-testid="sc-stations">
-            <thead><tr><th className="px-2 font-medium text-left">{t("sc_station")}</th><th className="px-2 font-medium text-right">{t("sc_servers")}</th><th className="px-2 font-medium text-left">{t("sc_service")}</th><th className="px-2 font-medium text-right">{t("sc_mean_h")}</th><th className="px-2 font-medium text-right">{t("sc_buffer")}</th><th className="px-2 font-medium text-left">{t("sc_if_full")}</th><th /></tr></thead>
-            <tbody>{model.stations.map((s, i) => {
-              const d = s.service?.dist;
-              const simple = d === "fixed" || d === "exponential";
-              return (
-                <tr key={i}>
-                  <td><input className="field" aria-label={t("sc_station")} value={s.name} onChange={(e) => setStation(i, "name", e.target.value)} /></td>
-                  <td><input className="field num" style={{ width: 64 }} type="number" min="1" value={s.servers} onChange={(e) => setStation(i, "servers", Math.max(1, Math.round(Number(e.target.value))))} /></td>
-                  <td>{simple ? <select className="field" value={d} onChange={(e) => setService(i, e.target.value, s.service.mean ?? s.service.value)}><option value="exponential">{t("sc_d_exponential")}</option><option value="fixed">{t("sc_d_fixed")}</option></select> : <span className="help">{d}</span>}</td>
-                  <td>{simple ? <input className="field num" style={{ width: 80 }} type="number" min="0" step="any" value={s.service.mean ?? s.service.value} onChange={(e) => setService(i, d, Number(e.target.value))} /> : <span className="help">JSON</span>}</td>
-                  <td><input className="field num" style={{ width: 64 }} type="number" min="0" placeholder="∞" value={s.buffer ?? ""} onChange={(e) => setStation(i, "buffer", e.target.value === "" ? null : Math.max(0, Math.round(Number(e.target.value))))} /></td>
-                  <td><select className="field" value={s.on_full || "lose"} onChange={(e) => setStation(i, "on_full", e.target.value)}><option value="lose">{t("sc_lose")}</option><option value="block">{t("sc_block")}</option></select></td>
-                  <td><button className="btn btn-sm" aria-label={t("sc_remove")} disabled={model.stations.length < 2} onClick={() => patch((m) => { m.stations.splice(i, 1); })}>✕</button></td>
-                </tr>
-              );
-            })}</tbody>
-          </table>
+          <div className="overflow-x-auto">
+            <table className="w-full text-[13px]" data-testid="sc-stations">
+              <thead><tr><th className="px-2 font-medium text-left">{t("sc_station")}</th><th className="px-2 font-medium text-right">{t("sc_servers")}</th><th className="px-2 font-medium text-left">{t("sc_service")}</th><th className="px-2 font-medium text-right">{t("sc_mean_h")}</th><th className="px-2 font-medium text-right">{t("sc_buffer")}</th><th className="px-2 font-medium text-left">{t("sc_if_full")}</th><th /></tr></thead>
+              <tbody>{model.stations.map((s, i) => {
+                const d = s.service?.dist;
+                const simple = d === "fixed" || d === "exponential";
+                return (
+                  <tr key={i}>
+                    <td><input className="field" aria-label={t("sc_station")} value={s.name} onChange={(e) => setStation(i, "name", e.target.value)} /></td>
+                    <td><input className="field num" style={{ width: 64 }} type="number" min="1" value={s.servers} onChange={(e) => setStation(i, "servers", Math.max(1, Math.round(Number(e.target.value))))} /></td>
+                    <td>{simple ? <select className="field" value={d} onChange={(e) => setService(i, e.target.value, s.service.mean ?? s.service.value)}><option value="exponential">{t("sc_d_exponential")}</option><option value="fixed">{t("sc_d_fixed")}</option></select> : <span className="help">{d}</span>}</td>
+                    <td>{simple ? <input className="field num" style={{ width: 80 }} type="number" min="0" step="any" value={s.service.mean ?? s.service.value} onChange={(e) => setService(i, d, Number(e.target.value))} /> : <span className="help">JSON</span>}</td>
+                    <td><input className="field num" style={{ width: 64 }} type="number" min="0" placeholder="∞" value={s.buffer ?? ""} onChange={(e) => setStation(i, "buffer", e.target.value === "" ? null : Math.max(0, Math.round(Number(e.target.value))))} /></td>
+                    <td><select className="field" value={s.on_full || "lose"} onChange={(e) => setStation(i, "on_full", e.target.value)}><option value="lose">{t("sc_lose")}</option><option value="block">{t("sc_block")}</option></select></td>
+                    <td><button className="btn btn-sm" aria-label={t("sc_remove")} disabled={model.stations.length < 2} onClick={() => patch((m) => { m.stations.splice(i, 1); })}>✕</button></td>
+                  </tr>
+                );
+              })}</tbody>
+            </table>
+          </div>
           <button className="btn btn-sm self-start" onClick={() => patch((m) => { m.stations.push({ name: `Station ${m.stations.length + 1}`, servers: 1, service: { dist: "exponential", mean: 0.1 } }); })}>{t("sc_add_station")}</button>
           <label className="label" htmlFor="sc-json">{t("sc_json")}</label>
           <textarea id="sc-json" className="field mono" rows={12} value={text} onChange={(e) => setText(e.target.value)} data-testid="sc-json" />
