@@ -262,7 +262,7 @@ function ModelResult({ tab, result }) {
               <div key={f.feature} className="flex items-center gap-2 text-[12px]">
                 <span className="w-32 truncate">{f.feature}</span>
                 <div className="h-2 flex-1 rounded" style={{ background: "var(--bar-bg)" }}>
-                  <div className="h-2 rounded" style={{ width: `${Math.min(100, f.importance * 100)}%`, background: "var(--accent)" }} />
+                  <div className="h-2 rounded" style={{ width: `${Math.max(0, Math.min(100, f.importance * 100))}%`, background: "var(--accent)" }} />
                 </div>
                 <span className="num shrink-0">{f.importance}</span>
               </div>
