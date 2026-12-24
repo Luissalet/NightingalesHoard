@@ -220,6 +220,7 @@ export const api = {
   datasetDerivatives: (name) => get(`/api/datasets/${encodeURIComponent(name)}/derivatives`),
   figures: () => get("/api/figures"),
   figureProjects: () => get("/api/family/figure-projects"),
+  figureTargets: (destination, q) => get("/api/family/figure-targets", { destination, q }),
   sendFigure: (body) => post("/api/figures/send", body),
   publishFigureToMemory: (id) => post(`/api/figures/${encodeURIComponent(id)}/memory`),
   figureDeliveries: (id) => get(`/api/figures/${encodeURIComponent(id)}/deliveries`),
